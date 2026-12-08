@@ -16,6 +16,10 @@ export const CONFIG = {
   // false -> share links look like https://yoursite.com/quiz.html?u=adejoke
   PRETTY_LINKS: true,
 
+  // Show "Continue with Google" on the sign-in page. Turn on only after
+  // Google is set up in Supabase (Authentication > Sign In / Providers).
+  GOOGLE_SIGN_IN: true,
+
   // Shown in the privacy notice for data requests.
   PRIVACY_CONTACT: 'adejoke@kidsthatcode.co',
 };

@@ -136,11 +136,18 @@ export function setupBanner() {
 export async function requireSession() {
   const { data } = await sb.auth.getSession();
   if (!data.session) {
-    location.replace('/login.html');
+    // If Google (or an expired link) sent someone back with an error, tell
+    // the sign-in page so it can explain instead of silently starting over.
+    const back = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+    location.replace(back.get('error') ? '/login.html?signin=failed' : '/login.html');
     return null;
   }
   return data.session;
 }
+
+// Set on the sign-in page when someone ticks "I'm 18 or older" and then
+// signs in with Google, so the dashboard can record it with their account.
+export const ADULT_KEY = 'compatible-adult-confirmed-at';
 
 // Common dialling codes. The first match for the visitor's time zone is preselected.
 export const DIAL_CODES = [

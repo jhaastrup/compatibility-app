@@ -1,13 +1,25 @@
-import { sb, $, escapeHtml, setupBanner, isDemo } from './lib.js';
+import { sb, CONFIG, $, escapeHtml, setupBanner, isDemo, ADULT_KEY } from './lib.js';
 
 setupBanner();
 
 const { data: existing } = await sb.auth.getSession();
 if (existing.session) location.replace('/dashboard.html');
 
+const googleOn = !!CONFIG.GOOGLE_SIGN_IN;
+if (googleOn) {
+  $('#google-block').hidden = false;
+  $('#lead').textContent = 'Sign in with Google, or get a sign-in link by email. No password needed. Already have an account? Same thing.';
+  $('#send').classList.replace('btn-primary', 'btn-secondary');
+}
+
 if (isDemo) {
-  $('.subtitle').textContent = 'Demo mode: no email is sent. Enter any email and you’ll go straight to your dashboard.';
+  $('#lead').textContent = 'Demo mode: nothing is sent. Use Google or any email and you’ll go straight to your dashboard.';
   $('#send').textContent = 'Continue';
+}
+
+if (new URLSearchParams(location.search).get('signin') === 'failed') {
+  $('#e-form').textContent = 'Sign-in didn’t finish. Please try again, or use the email link instead.';
+  $('#e-form').hidden = false;
 }
 
 const email = $('#email');
@@ -34,6 +46,36 @@ function lockButton(btn, seconds) {
   $(`#${el.getAttribute('aria-describedby')}`).hidden = true;
   el.classList.remove('invalid');
 }));
+
+function checkAdult() {
+  if (adult.checked) return true;
+  $('#e-adult').textContent = 'You need to be 18 or older to use this.';
+  $('#e-adult').hidden = false;
+  adult.focus();
+  return false;
+}
+
+$('#google').addEventListener('click', async () => {
+  ['e-email', 'e-adult', 'e-form'].forEach((id) => { $(`#${id}`).hidden = true; });
+  if (!checkAdult()) return;
+  // Google sign-in can't carry the 18+ confirmation itself, so remember it
+  // here and the dashboard saves it to the account after the redirect.
+  try { localStorage.setItem(ADULT_KEY, new Date().toISOString()); } catch { /* private mode */ }
+  const btn = $('#google');
+  btn.disabled = true;
+  $('#google-label').textContent = 'Opening Google…';
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: `${location.origin}/dashboard.html` },
+  });
+  if (error) {
+    console.error('Google sign-in failed:', error.status, error.message);
+    btn.disabled = false;
+    $('#google-label').textContent = 'Continue with Google';
+    $('#e-form').textContent = 'Couldn’t open Google sign-in. Please try again, or use the email link instead.';
+    $('#e-form').hidden = false;
+  }
+});
 
 $('#login').addEventListener('submit', async (e) => {
   e.preventDefault();

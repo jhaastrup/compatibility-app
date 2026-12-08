@@ -1,6 +1,6 @@
 import {
   sb, CONFIG, $, $$, escapeHtml, quizLink, waChatLink, waShareLink, copyText, toast, timeAgo,
-  requireSession, setupBanner, CONTACT_METHODS, isHandleMethod, profileLink,
+  requireSession, setupBanner, CONTACT_METHODS, isHandleMethod, profileLink, ADULT_KEY,
 } from './lib.js';
 
 setupBanner();
@@ -16,7 +16,23 @@ let questionsByQuiz = {};
 let statusFilter = 'new';
 let quizFilter = 'all';
 
+// Google sign-ins can't carry the 18+ confirmation, so the sign-in page
+// keeps it in this browser and we save it to the account here.
+function saveAdultConfirmation() {
+  let pending = null;
+  try { pending = localStorage.getItem(ADULT_KEY); } catch { return; }
+  if (!pending) return;
+  if (session.user.user_metadata?.adult_confirmed_at) {
+    try { localStorage.removeItem(ADULT_KEY); } catch { /* ignore */ }
+    return;
+  }
+  sb.auth.updateUser({ data: { adult_confirmed_at: pending } }).then(({ error }) => {
+    if (!error) { try { localStorage.removeItem(ADULT_KEY); } catch { /* ignore */ } }
+  });
+}
+
 function start() {
+  saveAdultConfirmation();
   $('#who').textContent = session.user.email || '';
   $('#signout').addEventListener('click', async () => {
     await sb.auth.signOut();

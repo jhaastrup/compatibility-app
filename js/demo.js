@@ -89,6 +89,19 @@ export function createDemoClient() {
       save(db);
       return { data: {}, error: null };
     },
+    // Demo stand-in for Google: signs in as a made-up Gmail user.
+    async signInWithOAuth({ options } = {}) {
+      await auth.signInWithOtp({ email: 'demo.user@gmail.com' });
+      location.href = options?.redirectTo || '/dashboard.html';
+      return { data: {}, error: null };
+    },
+    async updateUser({ data } = {}) {
+      const db = load();
+      if (!db.session) return { data: { user: null }, error: { message: 'Not signed in' } };
+      db.session.user.user_metadata = { ...(db.session.user.user_metadata || {}), ...(data || {}) };
+      save(db);
+      return { data: { user: db.session.user }, error: null };
+    },
     async signOut() {
       const db = load();
       db.session = null;

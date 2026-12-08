@@ -64,6 +64,18 @@ In **Authentication → URL Configuration**:
 
 > **Before you launch:** Supabase's built-in email sender only delivers to members of your Supabase team, so it works for you but not for other people. Go to **Authentication → Emails → SMTP Settings** and connect a provider such as Resend, Brevo or Amazon SES, then raise the email rate limit under **Authentication → Rate Limits**.
 
+### 3b. Sign in with Google (recommended)
+Google sign-in sends no email, so it isn't affected by email limits. The button shows when `GOOGLE_SIGN_IN: true` in `js/config.js`.
+1. In [Google Cloud Console](https://console.cloud.google.com), create a project, then open **Google Auth Platform**.
+2. **Branding:** app name, support email and developer contact email. Skip the logo for now: adding one means waiting for Google to verify it.
+3. **Audience:** choose **External**, then **Publish app** so anyone can sign in, not just test users.
+4. **Clients → Create client → Web application:**
+   - Authorized JavaScript origins: `https://yourdomain.com`
+   - Authorized redirect URIs: the **Callback URL** shown in Supabase under **Authentication → Sign In / Providers → Google**
+5. Copy the **Client ID** and **Client secret** into that Google page in Supabase, switch Google on, and save.
+
+Google's sign-in screen will mention `<project>.supabase.co` until you set up a custom domain in Supabase. To hide the button again, set `GOOGLE_SIGN_IN: false`.
+
 ### 4. Try it locally with Supabase connected
 From this folder:
 ```bash
