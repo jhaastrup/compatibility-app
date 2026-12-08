@@ -118,15 +118,20 @@ $('#login').addEventListener('submit', async (e) => {
   if (error) {
     console.error('Sign-in email failed:', error.status, error.code, error.message);
     const text = error.message || '';
+    const useGoogle = googleOn && !isDemo;
     let msg;
     if (error.status === 429 || /rate|limit|seconds/i.test(text)) {
       // Rate limited. Lock the button for a while: every extra tap counts
       // against the same limit, including for others on the same network.
       const wait = Number((text.match(/(\d+)\s*second/) || [])[1]) || 60;
-      msg = 'Lots of people are signing in right now, so new links are paused for a moment. The button will unlock shortly. No need to keep tapping.';
+      msg = useGoogle
+        ? 'Sign-in links are paused for a moment because lots of people are signing in. Use Continue with Google above to get in straight away.'
+        : 'Lots of people are signing in right now, so new links are paused for a moment. The button will unlock shortly. No need to keep tapping.';
       lockButton(btn, wait);
     } else if (/not authorized|sending|smtp|email/i.test(text) || (error.status || 0) >= 500) {
-      msg = 'We couldn’t send your sign-in email just now. That’s on our side, not yours. Please try again in a few minutes.';
+      msg = useGoogle
+        ? 'We can’t send sign-in emails right now. That’s on our side, not yours. Please use Continue with Google above instead.'
+        : 'We couldn’t send your sign-in email just now. That’s on our side, not yours. Please try again in a few minutes.';
     } else {
       msg = 'Couldn’t send the link. Check the email address and try again.';
     }

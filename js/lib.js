@@ -1,5 +1,4 @@
 import { CONFIG } from './config.js';
-import { createDemoClient, resetDemo } from './demo.js';
 
 export { CONFIG };
 
@@ -13,7 +12,7 @@ export const isDemo = !isConfigured;
 export const sb = isConfigured
   ? (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'))
     .createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY)
-  : createDemoClient();
+  : (await import('./demo.js')).createDemoClient(); // demo code only loads in demo mode
 
 export function escapeHtml(value) {
   return String(value ?? '')
@@ -128,8 +127,10 @@ export function setupBanner() {
       btn.textContent = 'Click again to erase all demo data';
       return;
     }
-    resetDemo();
-    location.href = '/';
+    import('./demo.js').then(({ resetDemo }) => {
+      resetDemo();
+      location.href = '/';
+    });
   });
 }
 

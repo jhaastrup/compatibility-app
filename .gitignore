@@ -1,0 +1,10 @@
+# Not part of the website. These stay on this computer only:
+# they're never pushed to GitHub or deployed by Netlify.
+README.md
+supabase/
+legacy/
+start-demo.command
+
+# Mac and download clutter
+.DS_Store
+Claude outputs/

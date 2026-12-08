@@ -385,6 +385,10 @@ export function createDemoClient() {
       return ok(null);
     },
 
+    record_country() {
+      return ok(null); // no network country in demo mode
+    },
+
     is_admin(_args, _db, me) {
       return ok(!!me); // in demo mode, whoever is signed in is the owner
     },
@@ -401,6 +405,7 @@ export function createDemoClient() {
       const prevFirst = lagos.format(new Date(Date.now() - (2 * days - 1) * DAY));
       const inPeriod = (x) => dayOf(x.created_at) >= first;
       const inPrev = (x) => { const k = dayOf(x.created_at); return k >= prevFirst && k < first; };
+      const inPeriodOrRecent = inPeriod;
       const count = (list, f = () => true) => list.filter(f).length;
       const today = dayOf();
       const weekAgo = Date.now() - 7 * DAY;
@@ -474,6 +479,23 @@ export function createDemoClient() {
         methods_offered: Object.fromEntries(['instagram', 'x', 'whatsapp', 'email']
           .map((m) => [m, count(live, (q) => (q.contact_methods || []).includes(m))])),
         follow_up: by(db.matches, 'status', ['new', 'contacted', 'archived']),
+        countries: (() => {
+          const tally = (rows) => Object.entries(rows.reduce((acc, r) => {
+            if (r.country) acc[r.country] = (acc[r.country] || 0) + 1;
+            return acc;
+          }, {})).map(([country, n]) => ({ country, n })).sort((a, b) => b.n - a.n || a.country.localeCompare(b.country));
+          const takers = db.attempts.filter(inPeriodOrRecent);
+          const creators = db.creator_countries || [];
+          return {
+            since: db.countries_since || nowIso(),
+            your_country: null,
+            takers: tally(takers),
+            takers_unknown: count(takers, (a) => !a.country && a.country !== undefined),
+            creators: tally(creators),
+            creators_unknown: count(creators, (r) => !r.country),
+            creators_not_seen: db.users.filter((u) => !creators.some((r) => r.user_id === u.id)).length,
+          };
+        })(),
         top_quizzes: live.map((q) => ({
           slug: q.slug,
           display_name: q.display_name,

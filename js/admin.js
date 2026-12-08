@@ -16,6 +16,15 @@ let stats = null;
 let loading = false;
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-GB');
+const regionName = (() => {
+  try {
+    const names = new Intl.DisplayNames(['en'], { type: 'region' });
+    return (code) => { try { return names.of(code) || code; } catch { return code; } };
+  } catch { return (code) => code; }
+})();
+const flag = (code) => (/^[A-Z]{2}$/.test(code)
+  ? String.fromCodePoint(...[...code].map((ch) => 0x1F1E6 + ch.charCodeAt(0) - 65))
+  : '');
 const pct = (part, whole) => (whole > 0 ? Math.round((100 * part) / whole) : 0);
 const periodName = () => (days === 7 ? 'last 7 days' : `last ${days} days`);
 const dayLabel = (iso, opts = { day: 'numeric', month: 'short' }) =>
@@ -102,6 +111,8 @@ function render() {
         <div class="table-wrap">${dailyTable()}</div>
       </details>
     </section>
+
+    ${countriesSection()}
 
     <div class="grid-2">
       <section class="panel" aria-labelledby="h-visitors">
@@ -211,13 +222,50 @@ function barList(rows, { empty } = {}) {
     const small = r.note || r.sub;
     return `
       <div class="bar-row" role="img" aria-label="${escapeHtml(label)}">
-        <div class="bar-name">${escapeHtml(r.name)}${small ? `<small>${escapeHtml(small)}</small>` : ''}</div>
+        <div class="bar-name">${r.icon ? `<span aria-hidden="true">${r.icon}</span> ` : ''}${escapeHtml(r.name)}${small ? `<small>${escapeHtml(small)}</small>` : ''}</div>
         <div class="bar-track">
           <div class="bar" style="width:${w.toFixed(2)}%"></div>
           <span class="bar-val">${fmt(v)}</span>
         </div>
       </div>`;
   }).join('')}</div>`;
+}
+
+// Top 8 countries, then "Other" and "Unknown", each with its share.
+function countryRows(list, unknown) {
+  const total = list.reduce((sum, r) => sum + r.n, 0) + (unknown || 0);
+  const share = (n) => `${pct(n, total)}%`;
+  const rows = list.slice(0, 8).map((r) => ({ icon: flag(r.country), name: regionName(r.country), value: r.n, note: share(r.n) }));
+  const rest = list.slice(8);
+  if (rest.length) {
+    const n = rest.reduce((sum, r) => sum + r.n, 0);
+    rows.push({ name: `Other (${rest.length} countries)`, value: n, note: share(n) });
+  }
+  if (unknown) rows.push({ name: 'Unknown', value: unknown, note: `${share(unknown)}, country not detected` });
+  return rows;
+}
+
+function countriesSection() {
+  const c = stats.countries;
+  if (!c) return ''; // admin.sql hasn't been re-run yet
+  const since = new Date(c.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const check = c.your_country
+    ? `Country detection is working: you’re connecting from ${flag(c.your_country)} ${escapeHtml(regionName(c.your_country))}.`
+    : 'Country detection isn’t working right now: your own visit shows as unknown.';
+  return `
+    <div class="grid-2">
+      <section class="panel" aria-labelledby="h-countries-takers">
+        <h2 id="h-countries-takers">Where quiz takers are from</h2>
+        <p class="panel-sub">${escapeHtml(capitalise(periodName()))}. Recorded since ${escapeHtml(since)}.</p>
+        ${barList(countryRows(c.takers, c.takers_unknown), { empty: 'Nobody has taken a quiz since recording started.' })}
+      </section>
+      <section class="panel" aria-labelledby="h-countries-creators">
+        <h2 id="h-countries-creators">Where creators are from</h2>
+        <p class="panel-sub">Creators who’ve opened their dashboard since ${escapeHtml(since)}.${c.creators_not_seen ? ` ${fmt(c.creators_not_seen)} haven’t been back yet.` : ''}</p>
+        ${barList(countryRows(c.creators, c.creators_unknown), { empty: 'No creators have opened their dashboard since recording started.' })}
+      </section>
+    </div>
+    <p class="fine" style="margin-top:0.75rem">${check} Countries come from network addresses, so people using a VPN show up where their VPN is.</p>`;
 }
 
 function healthPanel() {

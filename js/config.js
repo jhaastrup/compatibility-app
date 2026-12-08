@@ -12,7 +12,7 @@ export const CONFIG = {
   SUPABASE_ANON_KEY: 'sb_publishable_agJDxV3qy1rblck893JqkQ_Vp5nDweU',
 
   // true  -> share links look like https://yoursite.com/q/adejoke
-  //          (needs the rewrite in vercel.json or _redirects)
+  //          (needs the rewrite in _redirects)
   // false -> share links look like https://yoursite.com/quiz.html?u=adejoke
   PRETTY_LINKS: true,
 

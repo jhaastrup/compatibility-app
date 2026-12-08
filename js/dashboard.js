@@ -33,6 +33,8 @@ function saveAdultConfirmation() {
 
 function start() {
   saveAdultConfirmation();
+  // Country only, for the owner's "Where people are from" stats.
+  sb.rpc('record_country').then(() => {}, () => {});
   $('#who').textContent = session.user.email || '';
   $('#signout').addEventListener('click', async () => {
     await sb.auth.signOut();
