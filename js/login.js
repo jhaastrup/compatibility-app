@@ -13,6 +13,23 @@ if (isDemo) {
 const email = $('#email');
 const adult = $('#adult');
 
+function lockButton(btn, seconds) {
+  const label = btn.textContent;
+  let left = Math.min(Math.max(seconds, 5), 300);
+  btn.disabled = true;
+  const tick = () => {
+    if (left <= 0) {
+      btn.disabled = false;
+      btn.textContent = label;
+      return;
+    }
+    btn.textContent = `Try again in ${left}s`;
+    left -= 1;
+    setTimeout(tick, 1000);
+  };
+  tick();
+}
+
 [email, adult].forEach((el) => el.addEventListener('input', () => {
   $(`#${el.getAttribute('aria-describedby')}`).hidden = true;
   el.classList.remove('invalid');
@@ -57,11 +74,15 @@ $('#login').addEventListener('submit', async (e) => {
   }
 
   if (error) {
-    console.error('Sign-in email failed:', error.status, error.message);
+    console.error('Sign-in email failed:', error.status, error.code, error.message);
     const text = error.message || '';
     let msg;
-    if (/rate|limit|seconds/i.test(text)) {
-      msg = 'Too many sign-in emails just now. Wait a minute and try again.';
+    if (error.status === 429 || /rate|limit|seconds/i.test(text)) {
+      // Rate limited. Lock the button for a while: every extra tap counts
+      // against the same limit, including for others on the same network.
+      const wait = Number((text.match(/(\d+)\s*second/) || [])[1]) || 60;
+      msg = 'Lots of people are signing in right now, so new links are paused for a moment. The button will unlock shortly. No need to keep tapping.';
+      lockButton(btn, wait);
     } else if (/not authorized|sending|smtp|email/i.test(text) || (error.status || 0) >= 500) {
       msg = 'We couldn’t send your sign-in email just now. That’s on our side, not yours. Please try again in a few minutes.';
     } else {
