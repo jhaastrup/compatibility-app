@@ -15,7 +15,7 @@ let quizId = params.get('id');
 let originalSlug = null;
 let publishedInDb = false;
 let quiz = {
-  display_name: '', slug: '', headline: '', intro: '', min_age: 18, max_age: 99, threshold: 70,
+  display_name: '', slug: '', headline: '', intro: '', min_age: 18, max_age: 99, seeking: 'both', threshold: 70,
   contact_methods: ['instagram', 'x'], notify_by_email: true, is_published: false,
 };
 let questions = [];
@@ -91,6 +91,16 @@ async function init() {
   }
 }
 
+function setSeeking(value) {
+  quiz.seeking = value;
+  $$('#seeking [data-seeking]').forEach((b) => {
+    const on = b.dataset.seeking === value;
+    b.setAttribute('aria-checked', String(on));
+    b.setAttribute('aria-pressed', String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+}
+
 function fillForm() {
   $('#display_name').value = quiz.display_name;
   $('#slug').value = quiz.slug;
@@ -98,6 +108,7 @@ function fillForm() {
   $('#intro').value = quiz.intro;
   $('#min_age').value = quiz.min_age;
   $('#max_age').value = quiz.max_age;
+  setSeeking(quiz.seeking || 'both');
   $('#threshold').value = quiz.threshold;
   $('#threshold-value').textContent = `${quiz.threshold}%`;
   METHOD_ORDER.forEach((m) => { $(`#m-${m}`).checked = quiz.contact_methods.includes(m); });
@@ -145,6 +156,22 @@ function wire() {
     $('#max_age').classList.remove('invalid');
     markDirty();
   }));
+
+  $$('#seeking [data-seeking]').forEach((b) => b.addEventListener('click', () => {
+    if (quiz.seeking === b.dataset.seeking) return;
+    setSeeking(b.dataset.seeking);
+    markDirty();
+  }));
+  $('#seeking').addEventListener('keydown', (e) => {
+    const order = ['male', 'female', 'both'];
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = order[(order.indexOf(quiz.seeking) + step + order.length) % order.length];
+    setSeeking(next);
+    $(`#seeking [data-seeking="${next}"]`).focus();
+    markDirty();
+  });
 
   $('#threshold').addEventListener('input', (e) => {
     quiz.threshold = Number(e.target.value);
@@ -577,6 +604,7 @@ async function save(e) {
     intro: quiz.intro.trim() || null,
     min_age: quiz.min_age,
     max_age: quiz.max_age,
+    seeking: quiz.seeking || 'both',
     threshold: quiz.threshold,
     contact_methods: quiz.contact_methods,
     notify_by_email: quiz.notify_by_email,

@@ -90,8 +90,17 @@
           <!-- Who -->
           <section class="panel">
             <h2>Who you&rsquo;re looking for</h2>
-            <p class="panel-sub">People outside your age range won&rsquo;t match. Everyone must be 18 or older.</p>
+            <p class="panel-sub">People outside these won&rsquo;t match. Everyone must be 18 or older.</p>
             <div class="form-grid">
+              <div class="field span-2">
+                <span class="label" id="seeking-label">Looking for</span>
+                <div class="seg full" role="radiogroup" aria-labelledby="seeking-label" aria-describedby="seeking-hint" id="seeking">
+                  <button type="button" role="radio" data-seeking="male" aria-checked="false" aria-pressed="false">Men</button>
+                  <button type="button" role="radio" data-seeking="female" aria-checked="false" aria-pressed="false">Women</button>
+                  <button type="button" role="radio" data-seeking="both" aria-checked="true" aria-pressed="true">Everyone</button>
+                </div>
+                <p class="hint" id="seeking-hint">Private: it&rsquo;s never shown on your quiz. If you pick Men or Women, visitors are asked their gender before they start.</p>
+              </div>
               <div class="field">
                 <label for="min_age">Youngest</label>
                 <input id="min_age" class="input" type="number" inputmode="numeric" min="18" max="99" aria-describedby="e-age">

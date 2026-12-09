@@ -11,7 +11,7 @@ const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
 const RESERVED = ['admin', 'api', 'app', 'about', 'assets', 'builder', 'css', 'dashboard', 'help',
   'index', 'js', 'login', 'logout', 'privacy', 'quiz', 'settings', 'signup', 'static', 'support', 'terms', 'www'];
 const WEIGHTS = { dealbreaker: 5, important: 3, nice: 1 };
-const QUIZ_UPDATABLE = ['slug', 'display_name', 'headline', 'intro', 'min_age', 'max_age', 'threshold',
+const QUIZ_UPDATABLE = ['slug', 'display_name', 'headline', 'intro', 'min_age', 'max_age', 'seeking', 'threshold',
   'contact_methods', 'notify_by_email', 'is_published'];
 
 const fresh = () => ({ users: [], session: null, quizzes: [], questions: [], attempts: [], matches: [] });
@@ -54,6 +54,7 @@ function quizProblem(db, q) {
   if (!Number.isInteger(q.min_age) || !Number.isInteger(q.max_age) || q.min_age < 18 || q.max_age > 99 || q.max_age < q.min_age) {
     return fail('age_range_valid check failed', '23514');
   }
+  if (!['male', 'female', 'both'].includes(q.seeking ?? 'both')) return fail('quizzes_seeking_check failed', '23514');
   if (!Number.isInteger(q.threshold) || q.threshold < 0 || q.threshold > 100) return fail('threshold check failed', '23514');
   if (!Array.isArray(q.contact_methods) || q.contact_methods.length < 1
       || q.contact_methods.some((m) => !['instagram', 'x', 'whatsapp', 'email'].includes(m))) {
@@ -189,7 +190,7 @@ export function createDemoClient() {
         const quiz = {
           id: uuid(), owner_id: me, slug: p.slug, display_name: p.display_name,
           headline: p.headline ?? null, intro: p.intro ?? null,
-          min_age: p.min_age ?? 18, max_age: p.max_age ?? 99, threshold: p.threshold ?? 70,
+          min_age: p.min_age ?? 18, max_age: p.max_age ?? 99, seeking: p.seeking ?? 'both', threshold: p.threshold ?? 70,
           contact_methods: p.contact_methods ?? ['instagram', 'x'],
           notify_by_email: p.notify_by_email ?? true, is_published: !!p.is_published,
           view_count: 0, created_at: nowIso(), updated_at: nowIso(),
@@ -257,20 +258,23 @@ export function createDemoClient() {
       save(db);
       return ok({
         slug: quiz.slug, display_name: quiz.display_name, headline: quiz.headline, intro: quiz.intro,
-        min_age: quiz.min_age, max_age: quiz.max_age, contact_methods: [...quiz.contact_methods],
+        min_age: quiz.min_age, max_age: quiz.max_age, ask_gender: (quiz.seeking ?? 'both') !== 'both',
+        contact_methods: [...quiz.contact_methods],
         is_published: quiz.is_published,
         preview: false, // in demo you play the visitor, so you can see the whole flow
         questions: quizQuestions(db, quiz.id).map((q) => ({ id: q.id, prompt: q.prompt, options: [...q.options] })),
       });
     },
 
-    submit_attempt({ p_slug, p_age, p_answers }, db, me) {
+    submit_attempt({ p_slug, p_age, p_answers, p_gender }, db, me) {
       const age = toInt(p_age);
       if (age === null || age < 18) return ok({ ok: false, error: 'adults_only' });
       if (age > 120) return ok({ ok: false, error: 'invalid_age' });
       if (!p_answers || typeof p_answers !== 'object' || Array.isArray(p_answers)) return ok({ ok: false, error: 'invalid_answers' });
       const quiz = findQuiz(db, p_slug, me);
       if (!quiz) return ok({ ok: false, error: 'not_found' });
+      const seeking = quiz.seeking ?? 'both';
+      if (seeking !== 'both' && !['male', 'female'].includes(p_gender)) return ok({ ok: false, error: 'gender_required' });
 
       let total = 0; let earned = 0; let failedDealbreaker = false;
       const common = []; const clean = {};
@@ -291,6 +295,7 @@ export function createDemoClient() {
       const score = Math.round((100 * earned) / total);
       let reason = null;
       if (age < quiz.min_age || age > quiz.max_age) reason = 'age';
+      else if (seeking !== 'both' && p_gender !== seeking) reason = 'gender';
       else if (failedDealbreaker) reason = 'dealbreaker';
       else if (score < quiz.threshold) reason = 'score';
 
@@ -466,7 +471,7 @@ export function createDemoClient() {
             contacts: count(db.matches, on),
           };
         }),
-        reasons: by(db.attempts.filter((a) => !a.matched), 'reason', ['age', 'dealbreaker', 'score']),
+        reasons: by(db.attempts.filter((a) => !a.matched), 'reason', ['age', 'gender', 'dealbreaker', 'score']),
         ages: {
           '18-24': count(db.attempts, (a) => a.age >= 18 && a.age <= 24),
           '25-29': count(db.attempts, (a) => a.age >= 25 && a.age <= 29),
@@ -479,6 +484,12 @@ export function createDemoClient() {
         methods_offered: Object.fromEntries(['instagram', 'x', 'whatsapp', 'email']
           .map((m) => [m, count(live, (q) => (q.contact_methods || []).includes(m))])),
         follow_up: by(db.matches, 'status', ['new', 'contacted', 'archived']),
+        seeking: Object.fromEntries(['female', 'male', 'both'].map((k) => {
+          const qs = live.filter((q) => (q.seeking ?? 'both') === k);
+          const ids = new Set(qs.map((q) => q.id));
+          const takers = db.attempts.filter((a) => ids.has(a.quiz_id) && inPeriod(a));
+          return [k, { quizzes: qs.length, attempts: takers.length, matched: count(takers, (a) => a.matched) }];
+        })),
         countries: (() => {
           const tally = (rows) => Object.entries(rows.reduce((acc, r) => {
             if (r.country) acc[r.country] = (acc[r.country] || 0) + 1;

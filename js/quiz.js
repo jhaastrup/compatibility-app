@@ -9,6 +9,7 @@ const slug = readSlug();
 
 let quiz = null;
 let age = null;
+let gender = null; // only asked when the creator chose Men or Women; never saved
 let index = 0;
 const answers = {}; // { questionId: optionIndex }
 
@@ -118,17 +119,34 @@ function renderAge() {
   render(`
     ${progress(0)}
     <p class="question-counter">First, a quick check</p>
-    <h2 class="question-text">How old are you?</h2>
+    <h2 class="question-text">${quiz.ask_gender ? 'A bit about you' : 'How old are you?'}</h2>
     <form id="age-form" class="form-stack" novalidate>
+      ${quiz.ask_gender ? '<label for="age" class="field-label">How old are you?</label>' : ''}
       <input id="age" class="input pill age-input" type="number" inputmode="numeric" min="1" max="120"
              placeholder="Age" aria-label="Your age" aria-describedby="age-err" value="${age ?? ''}" data-autofocus>
       <p id="age-err" class="error-text" hidden></p>
+      ${quiz.ask_gender ? `
+        <p class="field-label" id="gender-label">I&rsquo;m a</p>
+        <div class="seg full" role="radiogroup" aria-labelledby="gender-label" aria-describedby="gender-err" id="gender">
+          <button type="button" role="radio" data-gender="male" aria-checked="${gender === 'male'}" aria-pressed="${gender === 'male'}">Man</button>
+          <button type="button" role="radio" data-gender="female" aria-checked="${gender === 'female'}" aria-pressed="${gender === 'female'}">Woman</button>
+        </div>
+        <p id="gender-err" class="error-text" hidden></p>` : ''}
       <button class="btn btn-primary btn-full" type="submit">Continue</button>
     </form>
   `);
   const input = $('#age');
   const err = $('#age-err');
   input.addEventListener('input', () => { err.hidden = true; input.classList.remove('invalid'); });
+  $$('[data-gender]', app).forEach((b) => b.addEventListener('click', () => {
+    gender = b.dataset.gender;
+    $$('[data-gender]', app).forEach((x) => {
+      const on = x === b;
+      x.setAttribute('aria-checked', String(on));
+      x.setAttribute('aria-pressed', String(on));
+    });
+    $('#gender-err').hidden = true;
+  }));
   $('#age-form').onsubmit = (e) => {
     e.preventDefault();
     const v = Number(input.value);
@@ -141,6 +159,13 @@ function renderAge() {
     }
     if (v < 18) {
       renderMessage('\u{1F319}', 'This quiz is for adults', 'You need to be 18 or older to take it.');
+      return;
+    }
+    if (quiz.ask_gender && !gender) {
+      const gErr = $('#gender-err');
+      gErr.textContent = 'Choose one to continue.';
+      gErr.hidden = false;
+      $('[data-gender]', app).focus();
       return;
     }
     if (v < quiz.min_age || v > quiz.max_age) {
@@ -208,7 +233,9 @@ async function submitAnswers() {
       <p class="subtitle" style="margin:0">Checking your compatibility…</p>
     </div>`);
 
-  const { data, error } = await sb.rpc('submit_attempt', { p_slug: slug, p_age: age, p_answers: answers });
+  const args = { p_slug: slug, p_age: age, p_answers: answers };
+  if (gender) args.p_gender = gender;
+  const { data, error } = await sb.rpc('submit_attempt', args);
   if (error || !data) {
     renderMessage('⚠️', 'Something went wrong', 'We couldn’t check your answers. Your answers are still here, so try again.', { retry: submitAnswers });
     return;
@@ -216,6 +243,10 @@ async function submitAnswers() {
   if (!data.ok) {
     if (data.error === 'rate_limited') {
       renderMessage('⏳', 'Take a breather', 'This quiz has been taken a few times from your network today. Try again tomorrow.');
+    } else if (data.error === 'gender_required') {
+      // The creator changed their settings while this person was taking it.
+      quiz.ask_gender = true;
+      renderAge();
     } else if (data.error === 'adults_only') {
       renderMessage('\u{1F319}', 'This quiz is for adults', 'You need to be 18 or older to take it.');
     } else if (data.error === 'not_found') {
@@ -257,6 +288,7 @@ async function submitAnswers() {
 
 const PREVIEW_REASONS = {
   age: 'the age is outside your range',
+  gender: 'they\u2019re not who you\u2019re looking for (men or women)',
   dealbreaker: 'at least one dealbreaker wasn\u2019t answered your way',
   score: 'the score was below your match threshold',
 };

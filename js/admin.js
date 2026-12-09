@@ -146,6 +146,7 @@ function render() {
           { name: 'Missed a dealbreaker', value: stats.reasons.dealbreaker },
           { name: 'Score too low', value: stats.reasons.score },
           { name: 'Outside the age range', value: stats.reasons.age },
+          { name: 'Not the gender wanted', value: stats.reasons.gender || 0 },
         ]), { empty: 'No non-matches yet.' })}
       </section>
 
@@ -155,6 +156,8 @@ function render() {
         ${barList(Object.entries(stats.ages).map(([band, value]) => ({ name: band, value })), { empty: 'Nobody has taken a quiz yet.' })}
       </section>
     </div>
+
+    ${seekingPanel()}
 
     <div class="grid-2">
       <section class="panel" aria-labelledby="h-methods">
@@ -266,6 +269,28 @@ function countriesSection() {
       </section>
     </div>
     <p class="fine" style="margin-top:0.75rem">${check} Countries come from network addresses, so people using a VPN show up where their VPN is.</p>`;
+}
+
+function seekingPanel() {
+  const s = stats.seeking;
+  if (!s) return ''; // admin.sql hasn't been re-run yet
+  const row = (key, name) => {
+    const g = s[key] || { quizzes: 0, attempts: 0, matched: 0 };
+    const note = g.attempts
+      ? `${fmt(g.attempts)} took ${g.quizzes === 1 ? 'it' : 'them'}, ${pct(g.matched, g.attempts)}% matched`
+      : 'nobody took them in this period';
+    return { name, value: g.quizzes, note: g.quizzes ? note : undefined };
+  };
+  const gender = stats.reasons.gender || 0;
+  return `
+    <section class="panel block" aria-labelledby="h-seeking">
+      <h2 id="h-seeking">Who creators are looking for</h2>
+      <p class="panel-sub">Live quizzes by their “Looking for” setting. Quiz takers and matches are for the ${escapeHtml(periodName())}.</p>
+      ${barList([row('female', 'Women'), row('male', 'Men'), row('both', 'Everyone')], { empty: 'No live quizzes yet.' })}
+      <p class="fine" style="margin-top:1rem">${gender
+        ? `${fmt(gender)} quiz taker${gender === 1 ? ' wasn’t' : 's weren’t'} the gender a creator wanted, all time. They’re counted under “Why people don’t match”.`
+        : 'Nobody has been turned away for gender yet.'}</p>
+    </section>`;
 }
 
 function healthPanel() {
