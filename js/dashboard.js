@@ -85,7 +85,7 @@ function renderQuizzes() {
   if (quizzes.length === 0) {
     host.innerHTML = `
       <div class="panel empty screen-enter">
-        <div class="heart-icon" aria-hidden="true">\u{1F495}</div>
+        <img class="logo-hero" src="/img/logo-mark.svg" width="76" height="76" alt="">
         <h2>Make your first quiz</h2>
         <p>Pick your questions, tick the answers you’d accept, and get a link to share. It takes about three minutes.</p>
         <a class="btn btn-primary" href="/builder.html">Create your quiz</a>

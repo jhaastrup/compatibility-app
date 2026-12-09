@@ -104,7 +104,7 @@ function renderWelcome() {
   const count = quiz.questions.length;
   const mins = Math.max(1, Math.round((count * 10) / 60));
   render(`
-    <div class="heart-icon" aria-hidden="true">\u{1F495}</div>
+    <img class="logo-hero" src="/img/logo-mark.svg" width="76" height="76" alt="">
     <h1>${headline}</h1>
     <p class="subtitle" style="white-space:pre-line">${intro}</p>
     <button class="btn btn-primary btn-full" id="start">Begin the quiz</button>
