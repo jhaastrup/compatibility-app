@@ -25,6 +25,7 @@
       <div class="wrap">
         <a class="brand" href="/dashboard.html"><img class="brand-mark" src="/img/logo-mark.svg" width="30" height="30" alt=""><span data-app-name>Compatible</span></a>
         <div class="top-actions">
+          <a class="btn btn-tip btn-sm" data-tip hidden aria-label="Support Compatible with a tip"><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg><span class="tip-label">Support</span></a>
           <a class="btn btn-ghost btn-sm" href="/admin.html" id="admin-link" hidden>Owner stats</a>
           <span class="fine hide-sm" id="who"></span>
           <button class="btn btn-ghost btn-sm" id="signout">Sign out</button>
@@ -53,7 +54,11 @@
           <div id="matches" class="match-list"></div>
         </section>
 
-        <p class="fine tip-note" data-tip hidden>Compatible is free to use. <a class="link">Support with a tip to keep us running</a>.</p>
+        <section class="panel support-card" data-tip hidden>
+          <h2>Enjoying Compatible?</h2>
+          <p>It&rsquo;s free to use. Tips help us pay for bigger servers, so we can raise the daily limits and keep it running.</p>
+          <a class="btn btn-tip"><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg>Support with a tip to keep us running</a>
+        </section>
       </div>
     </main>
   </div>

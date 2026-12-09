@@ -37,6 +37,13 @@ const tipLine = () => (TIP_URL && !quiz?.preview
   ? `<p class="fine tip-line"><a class="link" href="${escapeHtml(TIP_URL)}" target="_blank" rel="noopener">Support with a tip to keep us running</a></p>`
   : '');
 
+const TIP_HEART = '<svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg>';
+// The bigger version for end screens: one line on why, then a button.
+const tipBlock = (why = 'Compatible is free. Tips help us keep it running and raise the daily limits.') => (TIP_URL && !quiz?.preview
+  ? `<p class="fine tip-why">${why}</p>
+    <a class="btn btn-tip btn-full" href="${escapeHtml(TIP_URL)}" target="_blank" rel="noopener">${TIP_HEART}Support with a tip to keep us running</a>`
+  : '');
+
 const madeWith = () =>
   `<p class="fine made-with">Made with ${escapeHtml(CONFIG.APP_NAME)} &middot; <a class="link" href="/">Make your own</a></p>${tipLine()}`;
 
@@ -146,9 +153,7 @@ async function load() {
 // the answers it can take today. 'visitor': this person has taken enough today.
 function showDailyLimit(kind) {
   // The moment people hit a limit is when a tip matters most, so it's a button here.
-  const tip = TIP_URL ? `
-    <p class="fine tip-why">Compatible is free, so we cap how many quizzes can be answered each day to keep it running. Tips help us raise the limit.</p>
-    <a class="btn btn-secondary btn-full" href="${escapeHtml(TIP_URL)}" target="_blank" rel="noopener">Support with a tip to keep us running</a>` : '';
+  const tip = tipBlock('Compatible is free, so we cap how many quizzes can be answered each day to keep it running. Tips help us raise the limit.');
   if (kind === 'quiz') {
     renderMessage('⏳', 'Full for today', `${quiz?.display_name || 'This'}’s quiz has had all the answers it can take today. Come back tomorrow and try again.`, { cta: true, extra: tip });
   } else {
@@ -374,7 +379,7 @@ function renderNoMatch(reason, previewReason) {
       ? '<button class="btn btn-primary btn-full" id="again">Try again</button>'
       : `<a class="btn btn-primary btn-full" href="/">Make your own quiz</a>
     <p class="fine" style="margin-top:1rem">Build yours in a couple of minutes and see who matches with you.</p>
-    ${tipLine()}`}
+    ${tipBlock()}`}
   `);
   if (isDemo) {
     app.querySelector('.screen-enter').insertAdjacentHTML('beforeend',
@@ -592,7 +597,7 @@ function finish(method) {
     ${isDemo
       ? '<a class="btn btn-primary btn-full" href="/dashboard.html">Demo: see this match in the dashboard</a>'
       : '<a class="btn btn-secondary btn-full" href="/">Make your own quiz</a>'}
-    ${tipLine()}
+    ${tipBlock()}
   `);
 }
 

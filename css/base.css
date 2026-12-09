@@ -223,6 +223,9 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .logo-hero { display: block; width: 76px; height: 76px; margin: 0 auto 1.25rem; }
 .tip-line { margin-top: 1rem; }
 .tip-why { margin: 1.5rem 0 0.75rem; }
+.btn-tip { background: rgba(212, 165, 116, 0.14); color: #f6dcbc; border: 1px solid rgba(212, 165, 116, 0.6); }
+.btn-tip:hover { background: rgba(212, 165, 116, 0.26); color: #fff3e3; }
+.tip-heart { width: 1.05em; height: 1.05em; flex-shrink: 0; color: var(--rose-light); }
 /* Homepage logo: only the heart beats, the ring stays still */
 .logo-beat .beat { transform-box: fill-box; transform-origin: center; animation: heartbeat 1.3s ease-in-out infinite; }
 
