@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1a0a0e">
+  <title>Compatible &middot; Back soon</title>
+  <!-- Shown on every page while the site is in maintenance mode (see _redirects).
+       Everything is inside this file, so it works even when other files and
+       the database are unavailable. -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23c4616c'/%3E%3Cpath d='M50 66C40 59 33 53 33 46C33 41 37 37 42 37C45.5 37 48.5 39 50 42C51.5 39 54.5 37 58 37C63 37 67 41 67 46C67 53 60 59 50 66Z' fill='%23fdf6f0'/%3E%3C/svg%3E">
+  <style>
+    html, body { margin: 0; height: 100%; }
+    body {
+      background: #1a0a0e;
+      color: #fdf6f0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px; box-sizing: border-box; text-align: center;
+    }
+    main { max-width: 420px; }
+    svg { width: 76px; height: 76px; display: block; margin: 0 auto 28px; }
+    .beat { transform-box: fill-box; transform-origin: center; animation: beat 1.3s ease-in-out infinite; }
+    @keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.15); } 30% { transform: scale(1); } 45% { transform: scale(1.1); } }
+    @media (prefers-reduced-motion: reduce) { .beat { animation: none; } }
+    h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: 30px; line-height: 1.2; margin: 0 0 14px; }
+    p { font-size: 17px; line-height: 1.55; color: #e8ddd5; margin: 0 0 12px; }
+    .small { font-size: 14px; color: #b89a9f; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <main>
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="36" fill="none" stroke="#fdf6f0" stroke-opacity="0.16" stroke-width="7"/>
+      <circle cx="50" cy="50" r="36" fill="none" stroke="#e8929a" stroke-width="7" stroke-linecap="round" stroke-dasharray="192 300" transform="rotate(-90 50 50)"/>
+      <path class="beat" d="M50 66C40 59 33 53 33 46C33 41 37 37 42 37C45.5 37 48.5 39 50 42C51.5 39 54.5 37 58 37C63 37 67 41 67 46C67 53 60 59 50 66Z" fill="#fdf6f0"/>
+    </svg>
+    <h1>We&rsquo;ll be right back</h1>
+    <p>So many of you showed up that Compatible needs a short break to catch up. We&rsquo;re working on it now.</p>
+    <p>Your quizzes, answers and matches are safe. Quiz links will work again as soon as we&rsquo;re back, so please try again a little later.</p>
+    <p class="small">Thanks for your patience.</p>
+  </main>
+</body>
+</html>
