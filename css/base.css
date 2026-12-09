@@ -222,6 +222,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .not-match-icon { font-size: 3rem; margin-bottom: 1rem; opacity: 0.85; }
 .logo-hero { display: block; width: 76px; height: 76px; margin: 0 auto 1.25rem; }
 .tip-line { margin-top: 1rem; }
+.tip-why { margin: 1.5rem 0 0.75rem; }
 /* Homepage logo: only the heart beats, the ring stays still */
 .logo-beat .beat { transform-box: fill-box; transform-origin: center; animation: heartbeat 1.3s ease-in-out infinite; }
 

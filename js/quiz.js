@@ -40,13 +40,14 @@ const tipLine = () => (TIP_URL && !quiz?.preview
 const madeWith = () =>
   `<p class="fine made-with">Made with ${escapeHtml(CONFIG.APP_NAME)} &middot; <a class="link" href="/">Make your own</a></p>${tipLine()}`;
 
-function renderMessage(icon, title, text, { retry, cta } = {}) {
+function renderMessage(icon, title, text, { retry, cta, extra = '' } = {}) {
   render(`
     <div class="not-match-icon" aria-hidden="true">${icon}</div>
     <h2 class="result-title">${escapeHtml(title)}</h2>
     <p class="subtitle">${escapeHtml(text)}</p>
     ${retry ? '<button class="btn btn-primary btn-full" id="retry">Try again</button>' : ''}
     ${cta ? '<a class="btn btn-primary btn-full" href="/">Make your own quiz</a>' : ''}
+    ${extra}
   `);
   if (retry) $('#retry').onclick = retry;
 }
@@ -144,10 +145,14 @@ async function load() {
 // Daily limits keep the service free to run. 'quiz': this quiz has had all
 // the answers it can take today. 'visitor': this person has taken enough today.
 function showDailyLimit(kind) {
+  // The moment people hit a limit is when a tip matters most, so it's a button here.
+  const tip = TIP_URL ? `
+    <p class="fine tip-why">Compatible is free, so we cap how many quizzes can be answered each day to keep it running. Tips help us raise the limit.</p>
+    <a class="btn btn-secondary btn-full" href="${escapeHtml(TIP_URL)}" target="_blank" rel="noopener">Support with a tip to keep us running</a>` : '';
   if (kind === 'quiz') {
-    renderMessage('⏳', 'Full for today', `${quiz?.display_name || 'This'}’s quiz has had all the answers it can take today. Come back tomorrow and try again.`, { cta: true });
+    renderMessage('⏳', 'Full for today', `${quiz?.display_name || 'This'}’s quiz has had all the answers it can take today. Come back tomorrow and try again.`, { cta: true, extra: tip });
   } else {
-    renderMessage('⏳', 'That’s it for today', 'You’ve taken as many quizzes as you can today. Come back tomorrow to take more.', { cta: true });
+    renderMessage('⏳', 'That’s it for today', 'You’ve taken as many quizzes as you can today. Come back tomorrow to take more.', { cta: true, extra: tip });
   }
 }
 
