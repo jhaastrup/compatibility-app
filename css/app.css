@@ -8,6 +8,7 @@
 .topbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 64px; }
 .brand { font-family: 'Playfair Display', serif; font-size: 1.35rem; font-weight: 700; color: var(--cream); text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; }
 .brand-mark { width: 30px; height: 30px; flex-shrink: 0; }
+.tip-note { text-align: center; margin: 2.5rem 0 0; }
 .empty .logo-hero { margin-bottom: 0.75rem; }
 .brand span { background: linear-gradient(135deg, var(--cream), var(--gold-accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
 .top-actions { display: flex; align-items: center; gap: 0.5rem; }

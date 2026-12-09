@@ -1,5 +1,5 @@
 import {
-  sb, CONFIG, escapeHtml, $, $$, storage, DIAL_CODES, guessDialCode, toE164, setupBanner, isDemo,
+  sb, CONFIG, escapeHtml, $, $$, storage, DIAL_CODES, guessDialCode, toE164, setupBanner, isDemo, TIP_URL,
   CONTACT_METHODS, METHOD_ORDER, isHandleMethod, normalizeHandle, isValidHandle,
 } from './lib.js';
 
@@ -32,8 +32,13 @@ const progress = (fraction) =>
 
 const nameHtml = () => escapeHtml(quiz?.display_name || 'them');
 
+// Tip link (Bachs), shown only when a link is set in config.js, never in creator previews.
+const tipLine = () => (TIP_URL && !quiz?.preview
+  ? `<p class="fine tip-line"><a class="link" href="${escapeHtml(TIP_URL)}" target="_blank" rel="noopener">Support with a tip to keep us running</a></p>`
+  : '');
+
 const madeWith = () =>
-  `<p class="fine made-with">Made with ${escapeHtml(CONFIG.APP_NAME)} &middot; <a class="link" href="/">Make your own</a></p>`;
+  `<p class="fine made-with">Made with ${escapeHtml(CONFIG.APP_NAME)} &middot; <a class="link" href="/">Make your own</a></p>${tipLine()}`;
 
 function renderMessage(icon, title, text, { retry, cta } = {}) {
   render(`
@@ -47,13 +52,42 @@ function renderMessage(icon, title, text, { retry, cta } = {}) {
 }
 
 // ---------------------------------------------------------------- load
+// Visitors get the quiz from Netlify's cache (netlify/functions/quiz.mjs), so
+// opening a link doesn't reach the database. Signed-in creators previewing
+// their own quiz, demo mode, and any cache failure use the database directly.
+async function fetchQuiz() {
+  if (!isDemo) {
+    const { data: auth } = await sb.auth.getSession();
+    if (!auth?.session) {
+      try {
+        const res = await fetch(`/api/quiz?slug=${encodeURIComponent(slug)}`, { headers: { Accept: 'application/json' } });
+        if (res.ok) return { data: await res.json(), error: null, cached: true };
+        if (res.status === 404) return { data: null, error: null, cached: true };
+      } catch { /* fall through to the database */ }
+    }
+  }
+  const { data, error } = await sb.rpc('get_public_quiz', { p_slug: slug });
+  return { data, error, cached: false };
+}
+
+// Quizzes this visitor has taken today (UTC), so the daily limit can be shown
+// before they start. The database still enforces the limit.
+const todayUtc = () => new Date().toISOString().slice(0, 10);
+function takenToday() {
+  const t = store.get('quizzes-today');
+  return t && t.day === todayUtc() ? t.n : 0;
+}
+function countTakenToday(n = takenToday() + 1) {
+  store.set('quizzes-today', { day: todayUtc(), n });
+}
+
 async function load() {
   setupBanner();
   if (!slug) {
     renderMessage('\u{1F50D}', 'Quiz not found', 'This link looks incomplete. Check it and try again.', { cta: true });
     return;
   }
-  const { data, error } = await sb.rpc('get_public_quiz', { p_slug: slug });
+  const { data, error, cached } = await fetchQuiz();
   if (error) {
     renderMessage('⚠️', 'Something went wrong', 'We couldn’t load this quiz. Please try again in a moment.', { retry: load });
     return;
@@ -95,6 +129,15 @@ async function load() {
   if (quiz.closed_today) {
     showDailyLimit(quiz.closed_today);
     return;
+  }
+  if (cached && quiz.visitor_limit != null && takenToday() >= quiz.visitor_limit) {
+    showDailyLimit('visitor');
+    return;
+  }
+  if (cached) {
+    // Count 1 in N visits (N comes from the database); it adds N each time.
+    const every = Math.max(1, Number(quiz.view_sample) || 1);
+    if (Math.random() < 1 / every) sb.rpc('record_view', { p_slug: slug }).then(() => {}, () => {});
   }
   renderWelcome();
 }
@@ -258,6 +301,7 @@ async function submitAnswers() {
     if (data.error === 'quiz_daily_limit') {
       showDailyLimit('quiz');
     } else if (data.error === 'visitor_daily_limit') {
+      if (quiz?.visitor_limit != null) countTakenToday(quiz.visitor_limit);
       showDailyLimit('visitor');
     } else if (data.error === 'rate_limited') {
       renderMessage('⏳', 'Take a breather', 'This quiz has been taken a few times from your network today. Try again tomorrow.');
@@ -288,6 +332,7 @@ async function submitAnswers() {
     return;
   }
 
+  countTakenToday();
   if (data.matched) {
     const pending = {
       token: data.token,
@@ -324,7 +369,8 @@ function renderNoMatch(reason, previewReason) {
     ${quiz.preview
       ? '<button class="btn btn-primary btn-full" id="again">Try again</button>'
       : `<a class="btn btn-primary btn-full" href="/">Make your own quiz</a>
-    <p class="fine" style="margin-top:1rem">Build yours in a couple of minutes and see who matches with you.</p>`}
+    <p class="fine" style="margin-top:1rem">Build yours in a couple of minutes and see who matches with you.</p>
+    ${tipLine()}`}
   `);
   if (isDemo) {
     app.querySelector('.screen-enter').insertAdjacentHTML('beforeend',
@@ -542,6 +588,7 @@ function finish(method) {
     ${isDemo
       ? '<a class="btn btn-primary btn-full" href="/dashboard.html">Demo: see this match in the dashboard</a>'
       : '<a class="btn btn-secondary btn-full" href="/">Make your own quiz</a>'}
+    ${tipLine()}
   `);
 }
 

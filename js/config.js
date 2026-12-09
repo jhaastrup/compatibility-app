@@ -22,4 +22,8 @@ export const CONFIG = {
 
   // Shown in the privacy notice for data requests.
   PRIVACY_CONTACT: 'adejoke@kidsthatcode.co',
+
+  // Your Bachs tip link (https://...). Leave empty to hide every
+  // "Support Compatible" link on the site.
+  TIP_URL: 'https://checkout.bachs.io/pay/pl_fa44d7ddb975',
 };

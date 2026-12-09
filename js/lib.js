@@ -9,6 +9,17 @@ export const isConfigured =
 // in this browser only, so it can be tried locally with no setup.
 export const isDemo = !isConfigured;
 
+// "Support Compatible" (tips through Bachs). Only a plain https link is used.
+export const TIP_URL = /^https:\/\/[^\s"'<>]+$/.test(CONFIG.TIP_URL || '') ? CONFIG.TIP_URL : '';
+// Elements marked data-tip stay hidden until a tip link is set in config.js.
+if (TIP_URL && typeof document !== 'undefined') {
+  document.querySelectorAll('[data-tip]').forEach((el) => {
+    const a = el.matches('a') ? el : el.querySelector('a');
+    if (a) { a.href = TIP_URL; a.target = '_blank'; a.rel = 'noopener'; }
+    el.hidden = false;
+  });
+}
+
 export const sb = isConfigured
   ? (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'))
     .createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY)

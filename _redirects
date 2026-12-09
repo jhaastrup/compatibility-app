@@ -3,10 +3,10 @@
 # Old address: send every page (including /q/ quiz links) to the new domain.
 https://compatibility-app.netlify.app/*  https://compatiblequiz.com/:splat  301!
 
-# ---- MAINTENANCE MODE: ON -------------------------------------------------
-# Every page (quiz links too) shows maintenance.html, and nothing reaches
-# the database. To turn it OFF, put a # at the start of the next line and push.
-/*  /maintenance.html  503!
+# ---- MAINTENANCE MODE: OFF ------------------------------------------------
+# To turn it ON (every page shows maintenance.html and nothing reaches the
+# database), remove the # at the start of the next line and push.
+# /*  /maintenance.html  503!
 # ----------------------------------------------------------------------------
 
 # Project files that aren't part of the website stay private.

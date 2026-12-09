@@ -130,7 +130,7 @@ function renderQuizzes() {
             <a class="btn btn-primary btn-sm" href="/builder.html?id=${q.id}#publish">Make it live</a>
           </div>`}
         <div class="stats">
-          <div class="stat"><b>${s.views}</b><span>Views</span></div>
+          <div class="stat" title="Estimated from a sample of visits, to save database space"><b>${s.views}</b><span>Est. views</span></div>
           <div class="stat"><b>${s.completions}</b><span>Took the quiz</span></div>
           <div class="stat"><b>${s.matched}</b><span>Matched</span></div>
           <div class="stat"><b>${s.contacts}</b><span>Left their contact</span></div>
