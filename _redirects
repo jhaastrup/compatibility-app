@@ -1,5 +1,8 @@
 # Netlify routing rules (read top to bottom).
 
+# Old address: send every page (including /q/ quiz links) to the new domain.
+https://compatibility-app.netlify.app/*  https://compatiblequiz.com/:splat  301!
+
 # Project files that aren't part of the website stay private.
 /legacy/*            /404.html  404!
 /supabase/*          /404.html  404!
