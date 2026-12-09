@@ -6,25 +6,36 @@ const { data: existing } = await sb.auth.getSession();
 if (existing.session) location.replace('/dashboard.html');
 
 const googleOn = !!CONFIG.GOOGLE_SIGN_IN;
+// EMAIL SIGN-IN: OFF for now. Google is the only way in, so the Google
+// button always shows. To turn email back on, uncomment the EMAIL SIGN-IN
+// blocks here and in login.html.
+$('#google-block').hidden = false;
+/* EMAIL SIGN-IN: OFF
 if (googleOn) {
   $('#google-block').hidden = false;
   $('#lead').textContent = 'Sign in with Google, or get a sign-in link by email. No password needed. Already have an account? Same thing.';
   $('#send').classList.replace('btn-primary', 'btn-secondary');
 }
+*/
 
 if (isDemo) {
+  $('#lead').textContent = 'Demo mode: nothing is sent. Use Google and you’ll go straight to your dashboard.';
+  /* EMAIL SIGN-IN: OFF
   $('#lead').textContent = 'Demo mode: nothing is sent. Use Google or any email and you’ll go straight to your dashboard.';
   $('#send').textContent = 'Continue';
+  */
 }
 
 if (new URLSearchParams(location.search).get('signin') === 'failed') {
-  $('#e-form').textContent = 'Sign-in didn’t finish. Please try again, or use the email link instead.';
+  $('#e-form').textContent = 'Sign-in didn’t finish. Please try again.';
   $('#e-form').hidden = false;
 }
 
-const email = $('#email');
+// EMAIL SIGN-IN: OFF
+// const email = $('#email');
 const adult = $('#adult');
 
+/* EMAIL SIGN-IN: OFF (lockButton is only used by the email form)
 function lockButton(btn, seconds) {
   const label = btn.textContent;
   let left = Math.min(Math.max(seconds, 5), 300);
@@ -41,8 +52,10 @@ function lockButton(btn, seconds) {
   };
   tick();
 }
+*/
 
-[email, adult].forEach((el) => el.addEventListener('input', () => {
+// EMAIL SIGN-IN: OFF. Was: [email, adult].forEach(...)
+[adult].forEach((el) => el.addEventListener('input', () => {
   $(`#${el.getAttribute('aria-describedby')}`).hidden = true;
   el.classList.remove('invalid');
 }));
@@ -56,7 +69,7 @@ function checkAdult() {
 }
 
 $('#google').addEventListener('click', async () => {
-  ['e-email', 'e-adult', 'e-form'].forEach((id) => { $(`#${id}`).hidden = true; });
+  ['e-adult', 'e-form'].forEach((id) => { $(`#${id}`).hidden = true; });
   if (!checkAdult()) return;
   // Google sign-in can't carry the 18+ confirmation itself, so remember it
   // here and the dashboard saves it to the account after the redirect.
@@ -72,11 +85,16 @@ $('#google').addEventListener('click', async () => {
     console.error('Google sign-in failed:', error.status, error.message);
     btn.disabled = false;
     $('#google-label').textContent = 'Continue with Google';
-    $('#e-form').textContent = 'Couldn’t open Google sign-in. Please try again, or use the email link instead.';
+    $('#e-form').textContent = 'Couldn’t open Google sign-in. Please try again.';
     $('#e-form').hidden = false;
   }
 });
 
+// With the email form off, the form only holds the 18+ box and the Google
+// button, so it should never submit the page.
+$('#login').addEventListener('submit', (e) => e.preventDefault());
+
+/* EMAIL SIGN-IN: OFF
 $('#login').addEventListener('submit', async (e) => {
   e.preventDefault();
   ['e-email', 'e-adult', 'e-form'].forEach((id) => { $(`#${id}`).hidden = true; });
@@ -148,3 +166,4 @@ $('#login').addEventListener('submit', async (e) => {
       <a class="btn btn-secondary btn-full" href="/login.html">Use a different email</a>
     </div>`;
 });
+*/
