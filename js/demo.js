@@ -131,7 +131,8 @@ export function createDemoClient() {
     insert(p) { this.op = 'insert'; this.payload = p; return this; }
     update(p) { this.op = 'update'; this.payload = p; return this; }
     delete() { this.op = 'delete'; return this; }
-    eq(col, val) { this.filters.push([col, val]); return this; }
+    eq(col, val) { this.filters.push((r) => String(r[col]) === String(val)); return this; }
+    in(col, vals) { const set = new Set(vals.map(String)); this.filters.push((r) => set.has(String(r[col]))); return this; }
     order(col, { ascending = true } = {}) { this.orders.push([col, ascending]); return this; }
     single() { this.mode = 'single'; return this; }
     maybeSingle() { this.mode = 'maybe'; return this; }
@@ -173,7 +174,7 @@ export function createDemoClient() {
       }
       const mine = new Set(db.quizzes.filter((q) => q.owner_id === me).map((q) => q.id));
       const visible = (r) => (this.table === 'quizzes' ? r.owner_id === me : mine.has(r.quiz_id));
-      const matches = (r) => visible(r) && this.filters.every(([c, v]) => String(r[c]) === String(v));
+      const matches = (r) => visible(r) && this.filters.every((f) => f(r));
 
       if (this.op === 'select') {
         let rows = db[this.table].filter(matches);

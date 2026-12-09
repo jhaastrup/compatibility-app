@@ -47,14 +47,25 @@ function start() {
 }
 
 async function loadAll() {
-  const [qz, st, mt, qs] = await Promise.all([
+  const [qz, st] = await Promise.all([
     sb.from('quizzes').select('*').order('created_at'),
     sb.rpc('my_quiz_stats'),
+  ]);
+
+  // Ask only for this creator's quizzes. The access rules would hide other
+  // people's rows anyway, but without this filter the database has to read
+  // every creator's questions and matches to find them.
+  const ids = (qz.data || []).map((q) => q.id);
+  const none = { data: [], error: null };
+  const [mt, qs] = ids.length ? await Promise.all([
     sb.from('matches')
       .select('id, quiz_id, name, contact_method, contact_value, note, score, status, created_at, attempt:attempts(answers)')
+      .in('quiz_id', ids)
       .order('created_at', { ascending: false }),
-    sb.from('questions').select('id, quiz_id, prompt, options, accepted, importance, position').order('position'),
-  ]);
+    sb.from('questions').select('id, quiz_id, prompt, options, accepted, importance, position')
+      .in('quiz_id', ids)
+      .order('position'),
+  ]) : [none, none];
 
   if (qz.error || mt.error || qs.error) {
     $('#quizzes').innerHTML = `
