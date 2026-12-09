@@ -395,6 +395,10 @@ export function createDemoClient() {
       return ok(null); // no network country in demo mode
     },
 
+    save_quota() {
+      return ok({ used: 0, limit: null }); // no daily limits in demo mode
+    },
+
     is_admin(_args, _db, me) {
       return ok(!!me); // in demo mode, whoever is signed in is the owner
     },

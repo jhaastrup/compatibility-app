@@ -92,7 +92,21 @@ async function load() {
     renderMessage('\u{1F319}', 'You’ve taken this one', `You’ve already taken ${quiz.display_name}’s quiz. Why not make your own and see who matches with you?`, { cta: true });
     return;
   }
+  if (quiz.closed_today) {
+    showDailyLimit(quiz.closed_today);
+    return;
+  }
   renderWelcome();
+}
+
+// Daily limits keep the service free to run. 'quiz': this quiz has had all
+// the answers it can take today. 'visitor': this person has taken enough today.
+function showDailyLimit(kind) {
+  if (kind === 'quiz') {
+    renderMessage('⏳', 'Full for today', `${quiz?.display_name || 'This'}’s quiz has had all the answers it can take today. Come back tomorrow and try again.`, { cta: true });
+  } else {
+    renderMessage('⏳', 'That’s it for today', 'You’ve taken as many quizzes as you can today. Come back tomorrow to take more.', { cta: true });
+  }
 }
 
 // ---------------------------------------------------------------- welcome + age
@@ -241,7 +255,11 @@ async function submitAnswers() {
     return;
   }
   if (!data.ok) {
-    if (data.error === 'rate_limited') {
+    if (data.error === 'quiz_daily_limit') {
+      showDailyLimit('quiz');
+    } else if (data.error === 'visitor_daily_limit') {
+      showDailyLimit('visitor');
+    } else if (data.error === 'rate_limited') {
       renderMessage('⏳', 'Take a breather', 'This quiz has been taken a few times from your network today. Try again tomorrow.');
     } else if (data.error === 'gender_required') {
       // The creator changed their settings while this person was taking it.

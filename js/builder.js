@@ -596,6 +596,17 @@ async function save(e) {
   $('#save').disabled = true;
   updateSaveBar();
 
+  // Creators can save a limited number of times a day. Check first, so a
+  // save is never left half done.
+  const { data: quota } = await sb.rpc('save_quota');
+  if (quota && quota.limit !== null && quota.used >= quota.limit) {
+    toast(`You’ve saved ${quota.limit} times today, the daily limit. Your changes are still here; save them tomorrow.`, 'error');
+    saving = false;
+    $('#save').disabled = false;
+    updateSaveBar();
+    return;
+  }
+
   const wantLive = $('#is_published').checked;
   const fields = {
     display_name: quiz.display_name.trim(),
@@ -676,6 +687,8 @@ function handleSaveError(err) {
   } else if (/slug/i.test(msg) && err?.code === '23514') {
     setSlugStatus('invalid', 'That link name isn’t allowed. Try another.');
     toast('That link name isn’t allowed.', 'error');
+  } else if (/daily_save_limit/i.test(msg)) {
+    toast('You’ve reached today’s save limit. Your changes are still here; save them tomorrow.', 'error');
   } else if (/up to 5 quizzes/i.test(msg)) {
     toast('You can have up to 5 quizzes.', 'error');
   } else if (/JWT|not authenticated|permission/i.test(msg)) {
