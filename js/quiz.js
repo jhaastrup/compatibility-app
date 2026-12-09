@@ -52,18 +52,17 @@ function renderMessage(icon, title, text, { retry, cta } = {}) {
 }
 
 // ---------------------------------------------------------------- load
-// Visitors get the quiz from Netlify's cache (netlify/functions/quiz.mjs), so
-// opening a link doesn't reach the database. Signed-in creators previewing
-// their own quiz, demo mode, and any cache failure use the database directly.
+// Visitors load the quiz with get_public_quiz_cached: a read-only call that
+// writes nothing, so opening a link costs the database no disk writes (views
+// are sampled separately below). Signed-in creators previewing their own
+// quiz, demo mode, and any failure use get_public_quiz instead.
+// ("cached" = the read-only route; there is no Netlify function any more.)
 async function fetchQuiz() {
   if (!isDemo) {
     const { data: auth } = await sb.auth.getSession();
     if (!auth?.session) {
-      try {
-        const res = await fetch(`/api/quiz?slug=${encodeURIComponent(slug)}`, { headers: { Accept: 'application/json' } });
-        if (res.ok) return { data: await res.json(), error: null, cached: true };
-        if (res.status === 404) return { data: null, error: null, cached: true };
-      } catch { /* fall through to the database */ }
+      const { data, error } = await sb.rpc('get_public_quiz_cached', { p_slug: slug });
+      if (!error) return { data, error: null, cached: true };
     }
   }
   const { data, error } = await sb.rpc('get_public_quiz', { p_slug: slug });
