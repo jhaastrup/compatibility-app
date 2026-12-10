@@ -37,7 +37,13 @@
       <div class="wrap">
         <a class="brand" href="/"><img class="brand-mark" src="/img/logo-mark.svg" width="30" height="30" alt=""><span data-app-name>Compatible</span></a>
         <div class="top-actions">
-          <a class="btn btn-tip btn-sm" data-tip hidden aria-label="Support Compatible with a tip"><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg><span class="tip-label">Support</span></a>
+          <details class="tip-menu" data-tip hidden>
+            <summary class="btn btn-tip btn-sm" aria-label="Support Compatible with a tip"><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg><span class="tip-label">Support</span></summary>
+            <div class="tip-menu-list">
+              <a data-tip-link="ngn">Tip in &#8358;</a>
+              <a data-tip-link="usd">Tip in $</a>
+            </div>
+          </details>
           <a class="btn btn-ghost btn-sm" href="/login.html" id="nav-signin">Sign in</a>
         </div>
       </div>
@@ -48,7 +54,10 @@
         <aside class="support-strip screen-enter" data-tip hidden aria-label="Support Compatible">
           <svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg>
           <p><strong>Compatible is free for everyone.</strong> <span class="strip-long">A small tip helps us pay for bigger servers, so we can raise the daily limits and keep it running.</span><span class="strip-short">Tips keep it running and raise the daily limits.</span></p>
-          <a class="btn btn-tip btn-sm">Support with a tip</a>
+          <div class="tip-pair">
+            <a class="btn btn-tip btn-sm" data-tip-link="ngn">Tip in &#8358;</a>
+            <a class="btn btn-tip btn-sm" data-tip-link="usd">Tip in $</a>
+          </div>
         </aside>
 
         <section class="hero screen-enter">
@@ -114,7 +123,10 @@
         <section class="panel support-card" data-tip hidden>
           <h2>Keep Compatible free</h2>
           <p>Compatible is free for everyone. Tips help us pay for bigger servers, so we can raise the daily limits and keep it running.</p>
-          <a class="btn btn-tip"><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg>Support with a tip to keep us running</a>
+          <div class="tip-pair">
+            <a class="btn btn-tip" data-tip-link="ngn"><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg>Tip in &#8358;</a>
+            <a class="btn btn-tip" data-tip-link="usd"><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg>Tip in $</a>
+          </div>
         </section>
       </div>
     </main>
@@ -122,7 +134,7 @@
     <footer class="footer">
       <div class="wrap">
         <p class="fine">&copy; <span id="year"></span> <span data-app-name>Compatible</span></p>
-        <p class="fine"><a class="link" href="/privacy.html">Privacy</a><span data-tip hidden> &middot; <a class="link">Support with a tip to keep us running</a></span></p>
+        <p class="fine"><a class="link" href="/privacy.html">Privacy</a><span data-tip hidden> &middot; <a class="link" data-tip-link="ngn">Tip in &#8358;</a> &middot; <a class="link" data-tip-link="usd">Tip in $</a></span></p>
       </div>
     </footer>
   </div>

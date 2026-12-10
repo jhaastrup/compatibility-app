@@ -226,6 +226,18 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .btn-tip { background: rgba(212, 165, 116, 0.14); color: #f6dcbc; border: 1px solid rgba(212, 165, 116, 0.6); }
 .btn-tip:hover { background: rgba(212, 165, 116, 0.26); color: #fff3e3; }
 .tip-heart { width: 1.05em; height: 1.05em; flex-shrink: 0; color: var(--rose-light); }
+/* "Tip in ₦" and "Tip in $" side by side */
+.tip-pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+.tip-pair .btn { white-space: nowrap; }
+.card .tip-pair .btn { flex: 1 1 0; min-width: 7.5rem; padding-left: 1rem; padding-right: 1rem; }
+/* Top-bar "Support" button that opens a small ₦ / $ menu */
+.tip-menu { position: relative; }
+.tip-menu > summary { list-style: none; cursor: pointer; }
+.tip-menu > summary::-webkit-details-marker { display: none; }
+.tip-menu[open] > summary { background: rgba(212, 165, 116, 0.26); }
+.tip-menu-list { position: absolute; right: 0; top: calc(100% + 0.5rem); z-index: 40; min-width: 9.5rem; display: flex; flex-direction: column; gap: 2px; padding: 0.4rem; background: rgba(45, 17, 24, 0.97); border: 1px solid rgba(212, 165, 116, 0.45); border-radius: 14px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); }
+.tip-menu-list a { display: block; padding: 0.65rem 0.85rem; border-radius: 10px; color: #f6dcbc; text-decoration: none; font-weight: 600; font-size: 0.92rem; white-space: nowrap; }
+.tip-menu-list a:hover, .tip-menu-list a:focus-visible { background: rgba(212, 165, 116, 0.18); color: #fff3e3; }
 /* Homepage logo: only the heart beats, the ring stays still */
 .logo-beat .beat { transform-box: fill-box; transform-origin: center; animation: heartbeat 1.3s ease-in-out infinite; }
 

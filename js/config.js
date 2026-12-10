@@ -23,7 +23,10 @@ export const CONFIG = {
   // Shown in the privacy notice for data requests.
   PRIVACY_CONTACT: 'adejoke@kidsthatcode.co',
 
-  // Your Bachs tip link (https://...). Leave empty to hide every
+  // Tip links (https://...). TIP_URL is the naira link (Bachs) and shows as
+  // "Tip in ₦"; TIP_URL_USD is the dollar link (Selar) and shows as "Tip in $".
+  // Leave one empty to hide that button; leave both empty to hide every
   // "Support Compatible" link on the site.
   TIP_URL: 'https://checkout.bachs.io/pay/pl_fa44d7ddb975',
+  TIP_URL_USD: 'https://selar.com/showlove/compatible',
 };

@@ -9,15 +9,35 @@ export const isConfigured =
 // in this browser only, so it can be tried locally with no setup.
 export const isDemo = !isConfigured;
 
-// "Support Compatible" (tips through Bachs). Only a plain https link is used.
-export const TIP_URL = /^https:\/\/[^\s"'<>]+$/.test(CONFIG.TIP_URL || '') ? CONFIG.TIP_URL : '';
-// Elements marked data-tip stay hidden until a tip link is set in config.js.
-if (TIP_URL && typeof document !== 'undefined') {
-  document.querySelectorAll('[data-tip]').forEach((el) => {
-    const a = el.matches('a') ? el : el.querySelector('a');
-    if (a) { a.href = TIP_URL; a.target = '_blank'; a.rel = 'noopener'; }
-    el.hidden = false;
+// "Support Compatible": naira tips through Bachs, dollar tips through Selar.
+// Only plain https links are used.
+const httpsOnly = (url) => (/^https:\/\/[^\s"'<>]+$/.test(url || '') ? url : '');
+export const TIP_URL = httpsOnly(CONFIG.TIP_URL);         // "Tip in ₦"
+export const TIP_URL_USD = httpsOnly(CONFIG.TIP_URL_USD); // "Tip in $"
+export const HAS_TIP = Boolean(TIP_URL || TIP_URL_USD);
+export const tipUrl = (currency) => (currency === 'usd' ? TIP_URL_USD : TIP_URL);
+
+// Fills every <a data-tip-link="ngn|usd"> with its link, and hides one whose link isn't set.
+export function wireTipLinks(root = document) {
+  root.querySelectorAll('a[data-tip-link]').forEach((a) => {
+    const url = tipUrl(a.dataset.tipLink);
+    a.hidden = !url;
+    if (url) { a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
   });
+}
+
+// Elements marked data-tip stay hidden until a tip link is set in config.js.
+if (HAS_TIP && typeof document !== 'undefined') {
+  document.querySelectorAll('[data-tip]').forEach((el) => { el.hidden = false; });
+  wireTipLinks();
+  // The top-bar "Support" menu closes when you tap outside it, press Escape, or pick a link.
+  const closeMenus = (except) => document.querySelectorAll('details.tip-menu[open]')
+    .forEach((d) => { if (d !== except) d.open = false; });
+  document.addEventListener('click', (e) => {
+    const menu = e.target.closest?.('details.tip-menu');
+    if (!menu || e.target.closest('a')) closeMenus(null); else closeMenus(menu);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenus(null); });
 }
 
 export const sb = isConfigured

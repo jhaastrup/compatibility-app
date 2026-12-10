@@ -1,5 +1,5 @@
 import {
-  sb, CONFIG, escapeHtml, $, $$, storage, DIAL_CODES, guessDialCode, toE164, setupBanner, isDemo, TIP_URL,
+  sb, CONFIG, escapeHtml, $, $$, storage, DIAL_CODES, guessDialCode, toE164, setupBanner, isDemo, TIP_URL, TIP_URL_USD,
   CONTACT_METHODS, METHOD_ORDER, isHandleMethod, normalizeHandle, isValidHandle,
 } from './lib.js';
 
@@ -32,16 +32,23 @@ const progress = (fraction) =>
 
 const nameHtml = () => escapeHtml(quiz?.display_name || 'them');
 
-// Tip link (Bachs), shown only when a link is set in config.js, never in creator previews.
-const tipLine = () => (TIP_URL && !quiz?.preview
-  ? `<p class="fine tip-line"><a class="link" href="${escapeHtml(TIP_URL)}" target="_blank" rel="noopener">Support with a tip to keep us running</a></p>`
+// Tip links: "Tip in ₦" (Bachs) and "Tip in $" (Selar), each shown only when its link is set
+// in config.js, and never in creator previews.
+const TIPS = [['₦', TIP_URL], ['$', TIP_URL_USD]].filter(([, url]) => url);
+const showTips = () => TIPS.length > 0 && !quiz?.preview;
+const tipLink = (cls, label, url) =>
+  `<a class="${cls}" href="${escapeHtml(url)}" target="_blank" rel="noopener">${label}</a>`;
+
+// Small links under the welcome screen.
+const tipLine = () => (showTips()
+  ? `<p class="fine tip-line">Keep us running with a tip: ${TIPS.map(([cur, url]) => tipLink('link', `Tip in ${cur}`, url)).join(' &middot; ')}</p>`
   : '');
 
 const TIP_HEART = '<svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg>';
-// The bigger version for end screens: one line on why, then a button.
-const tipBlock = (why = 'Compatible is free. Tips help us keep it running and raise the daily limits.') => (TIP_URL && !quiz?.preview
+// The bigger version for end screens: one line on why, then the buttons.
+const tipBlock = (why = 'Compatible is free. Tips help us keep it running and raise the daily limits.') => (showTips()
   ? `<p class="fine tip-why">${why}</p>
-    <a class="btn btn-tip btn-full" href="${escapeHtml(TIP_URL)}" target="_blank" rel="noopener">${TIP_HEART}Support with a tip to keep us running</a>`
+    <div class="tip-pair">${TIPS.map(([cur, url]) => tipLink('btn btn-tip', `${TIP_HEART}Tip in ${cur}`, url)).join('')}</div>`
   : '');
 
 const madeWith = () =>
