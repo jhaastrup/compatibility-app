@@ -438,6 +438,11 @@ export function createDemoClient() {
           creators: db.users.length,
           active_today: count(db.users, (u) => u.last_sign_in_at && dayOf(u.last_sign_in_at) === today),
           active_7d: count(db.users, (u) => u.last_sign_in_at && new Date(u.last_sign_in_at).getTime() >= weekAgo),
+          // Demo has no sessions, so "last seen" is the last sign-in.
+          returning_today: count(db.users, (u) => u.last_sign_in_at && dayOf(u.created_at) < today && dayOf(u.last_sign_in_at) === today),
+          returning_7d: count(db.users, (u) => u.last_sign_in_at && new Date(u.last_sign_in_at).getTime() >= weekAgo && dayOf(u.last_sign_in_at) > dayOf(u.created_at)),
+          returned_ever: count(db.users, (u) => u.last_sign_in_at && dayOf(u.last_sign_in_at) > dayOf(u.created_at)),
+          signed_up_before_today: count(db.users, (u) => dayOf(u.created_at) < today),
           creators_with_quiz: new Set(db.quizzes.map((q) => q.owner_id)).size,
           creators_live: new Set(live.map((q) => q.owner_id)).size,
           creators_with_match: new Set(db.matches.map((m) => ownerOf.get(m.quiz_id))).size,

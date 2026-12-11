@@ -3,7 +3,6 @@ import { sb, CONFIG, $, $$, escapeHtml, quizLink, requireSession, setupBanner } 
 setupBanner();
 $$('[data-app-name]').forEach((el) => { el.textContent = CONFIG.APP_NAME; });
 
-const RESEND_DAILY_LIMIT = 100;
 const SERIES = [
   { key: 'attempts', name: 'Took a quiz', color: 'var(--series-1)' },
   { key: 'matched', name: 'Matched', color: 'var(--series-2)' },
@@ -95,6 +94,7 @@ function render() {
   content.innerHTML = `
     <section class="kpis" aria-label="Headline numbers">
       ${kpi('Creators', t.creators, p.signups, p.prev_signups, 'signed up')}
+      ${returningKpi(t)}
       ${kpi('Quizzes', t.quizzes, p.quizzes, p.prev_quizzes, 'created', `${fmt(t.quizzes_live)} live, ${fmt(t.drafts)} draft`)}
       ${kpi('Quiz takers', t.attempts, p.attempts, p.prev_attempts, 'took a quiz')}
       ${kpi('Matches', t.matched, p.matched, p.prev_matched, 'matched')}
@@ -137,6 +137,17 @@ function render() {
         ])}
       </section>
     </div>
+
+    <section class="panel block" aria-labelledby="h-returning">
+      <h2 id="h-returning">Do creators come back?</h2>
+      <p class="panel-sub">A creator is returning when they use Compatible on a later day than the one they signed up on (Lagos time). Counted from sign-ins and app activity, so these are minimums.</p>
+      ${barList([
+        { name: 'Active today', value: t.active_today, note: 'signed in or used the app today' },
+        { name: 'Came back today', value: t.returning_today, note: `${pct(t.returning_today, t.active_today)}% of today’s active creators` },
+        { name: 'Came back in the last 7 days', value: t.returning_7d, note: `${pct(t.returning_7d, t.active_7d)}% of this week’s active creators` },
+        { name: 'Ever came back', value: t.returned_ever, note: `${pct(t.returned_ever, t.signed_up_before_today)}% of creators who signed up before today` },
+      ])}
+    </section>
 
     <div class="grid-2">
       <section class="panel" aria-labelledby="h-reasons">
@@ -196,6 +207,17 @@ function render() {
 }
 
 function capitalise(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+// Headline tile for returning creators (no period comparison: see "Do creators come back?").
+function returningKpi(t) {
+  return `
+    <div class="panel kpi">
+      <p class="kpi-label">Returning creators</p>
+      <p class="kpi-value">${fmt(t.returning_today)}</p>
+      <p class="kpi-sub">came back today</p>
+      <p class="kpi-delta">${fmt(t.returning_7d)} in the last 7 days · ${pct(t.returned_ever, t.signed_up_before_today)}% have ever come back</p>
+    </div>`;
+}
 
 function kpi(label, total, now, before, verb, extra) {
   let delta = '';
@@ -295,23 +317,14 @@ function seekingPanel() {
 
 function healthPanel() {
   const t = stats.totals;
-  const used = t.active_today;
-  const share = Math.min(100, pct(used, RESEND_DAILY_LIMIT));
-  const near = share >= 80;
+  // The "sign-in emails today" meter was removed when email sign-in was switched
+  // off (Google only). Bring it back from git history if email sign-in returns.
   return `
     <section class="panel block" aria-labelledby="h-health">
       <h2 id="h-health">Health check</h2>
       <p class="panel-sub">Things to keep an eye on.</p>
-      <div>
-        <div style="display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; font-size:0.85rem">
-          <span style="color:var(--cream-muted)">Sign-in emails today (about)</span>
-          <span style="color:var(--cream); font-weight:600">${fmt(used)} of ${RESEND_DAILY_LIMIT}${near ? ' · ⚠ close to the limit' : ''}</span>
-        </div>
-        <div class="meter${near ? ' warn' : ''}" role="meter" aria-valuemin="0" aria-valuemax="${RESEND_DAILY_LIMIT}" aria-valuenow="${used}" aria-label="Sign-in emails today"><div style="width:${share}%"></div></div>
-        <p class="fine">Creators who signed in today. Each sign-in uses one of Resend’s ${RESEND_DAILY_LIMIT} free emails a day; unused links also count, so the real number can be a bit higher. Exact count: Resend → Emails.</p>
-      </div>
       <div class="facts">
-        <div class="fact"><b>${fmt(t.active_7d)}</b><span>creators signed in this week</span></div>
+        <div class="fact"><b>${fmt(t.active_7d)}</b><span>creators active in the last 7 days</span></div>
         <div class="fact"><b>${t.avg_questions ?? '–'}</b><span>questions per live quiz, on average</span></div>
         <div class="fact"><b>${t.avg_score != null ? `${t.avg_score}%` : '–'}</b><span>average quiz score</span></div>
         <div class="fact"><b>${t.avg_match_score != null ? `${t.avg_match_score}%` : '–'}</b><span>average score when matched</span></div>
