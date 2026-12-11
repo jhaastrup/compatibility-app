@@ -17,6 +17,44 @@ export const TIP_URL_USD = httpsOnly(CONFIG.TIP_URL_USD); // "Tip in $"
 export const HAS_TIP = Boolean(TIP_URL || TIP_URL_USD);
 export const tipUrl = (currency) => (currency === 'usd' ? TIP_URL_USD : TIP_URL);
 
+// Sponsor slot (CONFIG.SPONSOR): null when not set, when its link isn't a plain
+// https link, or once its `until` date has passed.
+export const SPONSOR = (() => {
+  const s = CONFIG.SPONSOR;
+  if (!s || !s.title || !httpsOnly(s.url)) return null;
+  if (s.until && Date.now() > Date.parse(s.until)) return null;
+  return s;
+})();
+
+// The sponsor's link with utm_ tags; `spot` says where on Compatible it was clicked.
+function sponsorUrl(spot) {
+  const u = new URL(SPONSOR.url);
+  u.searchParams.set('utm_source', 'compatiblequiz');
+  u.searchParams.set('utm_medium', 'sponsored');
+  if (SPONSOR.campaign) u.searchParams.set('utm_campaign', SPONSOR.campaign);
+  u.searchParams.set('utm_content', spot);
+  return u.href;
+}
+
+export function sponsorCard(spot) {
+  if (!SPONSOR) return '';
+  return `<aside class="sponsor-card" aria-label="Sponsored">
+    <p class="sponsor-label">Sponsored</p>
+    <h3 class="sponsor-title">${escapeHtml(SPONSOR.title)}</h3>
+    <p class="sponsor-text">${escapeHtml(SPONSOR.text)}</p>
+    <a class="btn btn-secondary btn-sm sponsor-cta" href="${escapeHtml(sponsorUrl(spot))}" target="_blank" rel="noopener sponsored">${escapeHtml(SPONSOR.cta || 'Learn more')} &rarr;</a>
+    ${SPONSOR.note ? `<p class="sponsor-note">${escapeHtml(SPONSOR.note)}</p>` : ''}
+  </aside>`;
+}
+
+// Static pages: <div data-sponsor="spot-name" hidden></div> is filled with the card.
+if (SPONSOR && typeof document !== 'undefined') {
+  document.querySelectorAll('[data-sponsor]').forEach((el) => {
+    el.innerHTML = sponsorCard(el.dataset.sponsor);
+    el.hidden = false;
+  });
+}
+
 // Fills every <a data-tip-link="ngn|usd"> with its link, and hides one whose link isn't set.
 export function wireTipLinks(root = document) {
   root.querySelectorAll('a[data-tip-link]').forEach((a) => {

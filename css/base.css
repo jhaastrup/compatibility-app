@@ -226,6 +226,15 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .btn-tip { background: rgba(212, 165, 116, 0.14); color: #f6dcbc; border: 1px solid rgba(212, 165, 116, 0.6); }
 .btn-tip:hover { background: rgba(212, 165, 116, 0.26); color: #fff3e3; }
 .tip-heart { width: 1.05em; height: 1.05em; flex-shrink: 0; color: var(--rose-light); }
+/* Sponsor card: quiz end screens, dashboard, landing page */
+.sponsor-card { margin: 1.75rem 0 0; padding: 1.05rem 1.15rem 1.1rem; border-radius: 18px; text-align: left; background: rgba(253, 246, 240, 0.045); border: 1px solid rgba(253, 246, 240, 0.14); }
+.sponsor-label { margin: 0 0 0.35rem; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+.sponsor-title { margin: 0 0 0.35rem; font-size: 1.05rem; font-weight: 600; line-height: 1.35; color: var(--text-primary); font-family: inherit; }
+.sponsor-text { margin: 0 0 0.85rem; font-size: 0.9rem; line-height: 1.55; color: var(--text-secondary); }
+.sponsor-cta { white-space: nowrap; }
+.sponsor-note { margin: 0.6rem 0 0; font-size: 0.76rem; color: var(--text-muted); }
+.sponsor-slot { max-width: 760px; margin: 0 auto 2.5rem; }
+.sponsor-slot > .sponsor-card { margin-top: 0; }
 /* "Tip in ₦" and "Tip in $" side by side */
 .tip-pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
 .tip-pair .btn { white-space: nowrap; }

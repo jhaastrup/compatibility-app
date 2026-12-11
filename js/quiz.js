@@ -1,5 +1,5 @@
 import {
-  sb, CONFIG, escapeHtml, $, $$, storage, DIAL_CODES, guessDialCode, toE164, setupBanner, isDemo, TIP_URL, TIP_URL_USD,
+  sb, CONFIG, escapeHtml, $, $$, storage, DIAL_CODES, guessDialCode, toE164, setupBanner, isDemo, TIP_URL, TIP_URL_USD, sponsorCard,
   CONTACT_METHODS, METHOD_ORDER, isHandleMethod, normalizeHandle, isValidHandle,
 } from './lib.js';
 
@@ -38,6 +38,9 @@ const TIPS = [['₦', TIP_URL], ['$', TIP_URL_USD]].filter(([, url]) => url);
 const showTips = () => TIPS.length > 0 && !quiz?.preview;
 const tipLink = (cls, label, url) =>
   `<a class="${cls}" href="${escapeHtml(url)}" target="_blank" rel="noopener">${label}</a>`;
+
+// Sponsor card on end screens (never in creator previews).
+const sponsor = (spot) => (quiz?.preview ? '' : sponsorCard(spot));
 
 // Small links under the welcome screen.
 const tipLine = () => (showTips()
@@ -160,7 +163,8 @@ async function load() {
 // the answers it can take today. 'visitor': this person has taken enough today.
 function showDailyLimit(kind) {
   // The moment people hit a limit is when a tip matters most, so it's a button here.
-  const tip = tipBlock('Compatible is free, so we cap how many quizzes can be answered each day to keep it running. Tips help us raise the limit.');
+  const tip = tipBlock('Compatible is free, so we cap how many quizzes can be answered each day to keep it running. Tips help us raise the limit.')
+    + sponsor(kind === 'quiz' ? 'quiz-full' : 'quiz-visitor-limit');
   if (kind === 'quiz') {
     renderMessage('⏳', 'Full for today', `${quiz?.display_name || 'This'}’s quiz has had all the answers it can take today. Come back tomorrow and try again.`, { cta: true, extra: tip });
   } else {
@@ -386,7 +390,8 @@ function renderNoMatch(reason, previewReason) {
       ? '<button class="btn btn-primary btn-full" id="again">Try again</button>'
       : `<a class="btn btn-primary btn-full" href="/">Make your own quiz</a>
     <p class="fine" style="margin-top:1rem">Build yours in a couple of minutes and see who matches with you.</p>
-    ${tipBlock()}`}
+    ${tipBlock()}
+    ${sponsor('quiz-no-match')}`}
   `);
   if (isDemo) {
     app.querySelector('.screen-enter').insertAdjacentHTML('beforeend',
@@ -605,6 +610,7 @@ function finish(method) {
       ? '<a class="btn btn-primary btn-full" href="/dashboard.html">Demo: see this match in the dashboard</a>'
       : '<a class="btn btn-secondary btn-full" href="/">Make your own quiz</a>'}
     ${tipBlock()}
+    ${sponsor('quiz-sent')}
   `);
 }
 
