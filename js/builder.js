@@ -14,9 +14,12 @@ const params = new URLSearchParams(location.search);
 let quizId = params.get('id');
 let originalSlug = null;
 let publishedInDb = false;
+// Whether the database has the "Show my quiz to people near me" column yet
+// (supabase/explore.sql). Until it does, the switch is only saved when on.
+let exploreInDb = false;
 let quiz = {
   display_name: '', slug: '', headline: '', intro: '', min_age: 18, max_age: 99, seeking: 'both', threshold: 70,
-  contact_methods: ['instagram', 'x'], notify_by_email: true, is_published: false,
+  contact_methods: ['instagram', 'x'], notify_by_email: true, is_published: false, in_explore: false,
 };
 let questions = [];
 let dirty = false;
@@ -58,6 +61,7 @@ async function init() {
       $('#loading').innerHTML = `<div class="panel empty"><h2>Quiz not found</h2><p>It may have been deleted.</p><a class="btn btn-primary" href="/dashboard.html">Back to dashboard</a></div>`;
       return;
     }
+    exploreInDb = 'in_explore' in qRes.data;
     quiz = { ...quiz, ...qRes.data, headline: qRes.data.headline || '', intro: qRes.data.intro || '' };
     originalSlug = quiz.slug;
     publishedInDb = quiz.is_published;
@@ -113,6 +117,8 @@ function fillForm() {
   $('#threshold-value').textContent = `${quiz.threshold}%`;
   METHOD_ORDER.forEach((m) => { $(`#m-${m}`).checked = quiz.contact_methods.includes(m); });
   $('#notify').checked = quiz.notify_by_email;
+  $('#in_explore').checked = !!quiz.in_explore;
+  $('#explore-stopped').hidden = !(quiz.in_explore && quiz.explore_hidden);
   $('#is_published').checked = quiz.is_published;
   updateHeadlinePlaceholder();
 }
@@ -186,6 +192,7 @@ function wire() {
   }));
 
   $('#notify').addEventListener('change', (e) => { quiz.notify_by_email = e.target.checked; markDirty(); });
+  $('#in_explore').addEventListener('change', (e) => { quiz.in_explore = e.target.checked; markDirty(); });
   $('#is_published').addEventListener('change', (e) => { quiz.is_published = e.target.checked; markDirty(); });
   $('#pub-copy').addEventListener('click', async () => {
     toast((await copyText($('#pub-link-input').value)) ? 'Link copied' : 'Couldn’t copy. Select the link and copy it.');
@@ -620,6 +627,8 @@ async function save(e) {
     contact_methods: quiz.contact_methods,
     notify_by_email: quiz.notify_by_email,
   };
+  // New quizzes start with it off in the database, so it only needs sending when on.
+  if (exploreInDb || quiz.in_explore) fields.in_explore = !!quiz.in_explore;
 
   try {
     if (!quizId) {

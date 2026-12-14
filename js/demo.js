@@ -12,7 +12,7 @@ const RESERVED = ['admin', 'api', 'app', 'about', 'assets', 'builder', 'css', 'd
   'index', 'js', 'login', 'logout', 'privacy', 'quiz', 'settings', 'signup', 'static', 'support', 'terms', 'www'];
 const WEIGHTS = { dealbreaker: 5, important: 3, nice: 1 };
 const QUIZ_UPDATABLE = ['slug', 'display_name', 'headline', 'intro', 'min_age', 'max_age', 'seeking', 'threshold',
-  'contact_methods', 'notify_by_email', 'is_published'];
+  'contact_methods', 'notify_by_email', 'is_published', 'in_explore'];
 
 const fresh = () => ({ users: [], session: null, quizzes: [], questions: [], attempts: [], matches: [] });
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -193,7 +193,7 @@ export function createDemoClient() {
           headline: p.headline ?? null, intro: p.intro ?? null,
           min_age: p.min_age ?? 18, max_age: p.max_age ?? 99, seeking: p.seeking ?? 'both', threshold: p.threshold ?? 70,
           contact_methods: p.contact_methods ?? ['instagram', 'x'],
-          notify_by_email: p.notify_by_email ?? true, is_published: !!p.is_published,
+          notify_by_email: p.notify_by_email ?? true, is_published: !!p.is_published, in_explore: !!p.in_explore,
           view_count: 0, created_at: nowIso(), updated_at: nowIso(),
         };
         const problem = quizProblem(db, quiz);
@@ -393,6 +393,30 @@ export function createDemoClient() {
 
     record_country() {
       return ok(null); // no network country in demo mode
+    },
+
+    // Mirrors explore_quizzes() in supabase/explore.sql, without countries or
+    // daily counts. In demo you play every role, so your own quizzes are
+    // suggested too (the real one never suggests a creator's own quiz).
+    explore_quizzes({ p_exclude = [], p_age = null, p_gender = null, p_limit = 3 }, db) {
+      const skip = new Set((p_exclude || []).map((x) => String(x).toLowerCase()));
+      const list = db.quizzes
+        .filter((q) => q.is_published && q.in_explore && !skip.has(q.slug))
+        .filter((q) => p_age == null || (p_age >= q.min_age && p_age <= q.max_age))
+        .filter((q) => !['male', 'female'].includes(p_gender) || (q.seeking ?? 'both') === 'both' || q.seeking === p_gender)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, Math.min(Math.max(p_limit || 3, 1), 6))
+        .map((q) => ({
+          slug: q.slug, display_name: q.display_name, headline: q.headline || null,
+          questions: quizQuestions(db, q.id).length, local: false,
+        }));
+      return ok({ country: null, quizzes: list });
+    },
+
+    report_quiz({ p_slug, p_reason }, db) {
+      if (!['offensive', 'sexual', 'spam', 'underage', 'other'].includes(p_reason)) return fail('invalid_reason', '22023');
+      if (!findQuiz(db, p_slug, null)) return fail('quiz_not_found', 'P0002');
+      return ok('ok'); // demo: nothing is stored
     },
 
     save_quota() {

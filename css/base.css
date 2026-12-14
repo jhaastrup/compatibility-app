@@ -235,6 +235,25 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .sponsor-note { margin: 0.6rem 0 0; font-size: 0.76rem; color: var(--text-muted); }
 .sponsor-slot { max-width: 760px; margin: 0 auto 2.5rem; }
 .sponsor-slot > .sponsor-card { margin-top: 0; }
+/* "Take another quiz": suggested quizzes on the quiz end screens */
+.explore { margin: 1.9rem 0 0; text-align: left; }
+.explore-title { margin: 0; font-family: inherit; font-size: 1.05rem; font-weight: 600; color: var(--text-primary); text-align: center; }
+.explore-sub { margin: 0.25rem 0 0.85rem; font-size: 0.82rem; color: var(--text-muted); text-align: center; }
+.explore-list { display: flex; flex-direction: column; gap: 0.6rem; }
+.explore-card { display: block; padding: 0.85rem 1rem; border-radius: 16px; text-decoration: none; background: var(--glass-bg); border: 1px solid var(--glass-border); transition: background 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease); }
+.explore-card:hover, .explore-card:focus-visible { background: var(--glass-strong); border-color: rgba(232, 146, 154, 0.5); transform: translateY(-1px); }
+.explore-name { display: block; font-weight: 600; font-size: 0.98rem; line-height: 1.35; color: var(--text-primary); overflow-wrap: anywhere; }
+.explore-name::after { content: " \2192"; color: var(--rose-light); }
+.explore-meta { display: block; margin-top: 0.25rem; font-size: 0.8rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+.explore-near { color: var(--gold-accent); font-weight: 600; }
+/* "Report this quiz" (only for people who came from a suggestion) */
+.report { margin: 1.5rem 0 0; }
+.report > summary { cursor: pointer; display: inline-block; text-decoration: underline; text-underline-offset: 3px; color: var(--text-muted); }
+.report[open] > summary { margin-bottom: 0.5rem; }
+.report-reasons { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-top: 0.5rem; }
+.report-reasons .btn { font-size: 0.82rem; padding: 0.45rem 0.85rem; border: 1px solid var(--glass-border); background: var(--glass-bg); }
+.report-reasons .btn:hover, .report-reasons .btn:focus-visible { border-color: rgba(232, 146, 154, 0.5); }
+.report-done { margin-top: 1.5rem; }
 /* "Tip in ₦" and "Tip in $" side by side */
 .tip-pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
 .tip-pair .btn { white-space: nowrap; }

@@ -1,5 +1,6 @@
 import {
   sb, CONFIG, escapeHtml, $, $$, storage, DIAL_CODES, guessDialCode, toE164, setupBanner, isDemo, TIP_URL, TIP_URL_USD, sponsorCard,
+  quizLink,
   CONTACT_METHODS, METHOD_ORDER, isHandleMethod, normalizeHandle, isValidHandle,
 } from './lib.js';
 
@@ -57,6 +58,116 @@ const tipBlock = (why = 'Compatible is free. Tips help us keep it running and ra
 const madeWith = () =>
   `<p class="fine made-with">Made with ${escapeHtml(CONFIG.APP_NAME)} &middot; <a class="link" href="/">Make your own</a></p>${tipLine()}`;
 
+// ---------------------------------------------------------------- take another quiz
+// End screens suggest up to 3 other live quizzes, people in the visitor's
+// country first (explore_quizzes in supabase/explore.sql). Only quizzes whose
+// creators switched on "Show my quiz to people near me" are ever suggested.
+// Never in creator previews, and not once the visitor has used up today's quizzes.
+const fromExplore = new URLSearchParams(location.search).get('from') === 'explore';
+
+// Quizzes this visitor has already taken in this browser, so they aren't suggested again.
+function takenSlugs() {
+  const out = new Set([slug]);
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('taken:')) out.add(k.slice(6));
+    }
+  } catch { /* storage blocked */ }
+  return [...out].slice(-200);
+}
+
+const canExplore = () => !!quiz && !quiz.preview
+  && !(quiz.visitor_limit != null && takenToday() >= quiz.visitor_limit);
+const exploreSlot = () => (canExplore()
+  ? '<section class="explore" id="explore" aria-labelledby="explore-title" hidden></section>' : '');
+
+function exploreHref(s) {
+  const url = new URL(quizLink(s));
+  url.searchParams.set('from', 'explore');
+  return url.pathname + url.search;
+}
+function regionName(code) {
+  try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || null; } catch { return null; }
+}
+
+let explorePromise = null; // one request per page view
+async function fillExplore() {
+  const box = $('#explore');
+  if (!box) return;
+  if (!explorePromise) {
+    const args = { p_exclude: takenSlugs(), p_limit: 3 };
+    if (age) args.p_age = age;
+    if (gender) args.p_gender = gender;
+    explorePromise = sb.rpc('explore_quizzes', args)
+      .then(({ data, error }) => (error ? null : data), () => null);
+  }
+  const data = await explorePromise;
+  const list = Array.isArray(data?.quizzes) ? data.quizzes : [];
+  if (!list.length || !box.isConnected) return;
+  const anyLocal = list.some((q) => q.local);
+  const place = anyLocal && data.country ? regionName(data.country) : null;
+  const mixed = anyLocal && !list.every((q) => q.local);
+  const sub = place
+    ? (mixed ? `From people in ${place} first` : `From people in ${place}`)
+    : 'From other people on Compatible';
+  box.innerHTML = `
+    <h3 class="explore-title" id="explore-title">Take another quiz</h3>
+    <p class="explore-sub">${escapeHtml(sub)}</p>
+    <div class="explore-list">${list.map((q) => {
+      const n = Math.max(1, Number(q.questions) || 1);
+      const mins = Math.max(1, Math.round((n * 10) / 60));
+      const title = q.headline || `Are you a match for ${q.display_name}?`;
+      return `<a class="explore-card" href="${escapeHtml(exploreHref(q.slug))}">
+        <span class="explore-name">${escapeHtml(title)}</span>
+        <span class="explore-meta">${escapeHtml(q.display_name)} &middot; ${n} questions &middot; about ${mins} min${mixed && q.local ? ' &middot; <span class="explore-near">Near you</span>' : ''}</span>
+      </a>`;
+    }).join('')}</div>`;
+  box.hidden = false;
+}
+
+// "Report this quiz" for people who arrived from a suggestion. After 3 reports
+// from different people a quiz stops being suggested (report_quiz).
+const REPORT_REASONS = [
+  ['offensive', 'Hateful or offensive'],
+  ['sexual', 'Sexual or explicit'],
+  ['spam', 'Spam or a scam'],
+  ['underage', 'Made by someone under 18'],
+  ['other', 'Something else'],
+];
+const reportBlock = () => {
+  if (!fromExplore || quiz?.preview) return '';
+  if (store.get(`reported:${slug}`)) return '<p class="fine report-done">Thanks, you reported this quiz.</p>';
+  return `<details class="report">
+      <summary class="fine">Report this quiz</summary>
+      <p class="fine">What&rsquo;s wrong with it?</p>
+      <div class="report-reasons">${REPORT_REASONS.map(([k, label]) =>
+        `<button type="button" class="btn btn-ghost btn-sm" data-report="${k}">${label}</button>`).join('')}</div>
+    </details>`;
+};
+function wireReport() {
+  const box = $('.report', app);
+  if (!box) return;
+  $$('[data-report]', box).forEach((b) => b.addEventListener('click', async () => {
+    $$('[data-report]', box).forEach((x) => { x.disabled = true; });
+    const { error } = await sb.rpc('report_quiz', { p_slug: slug, p_reason: b.dataset.report })
+      .then((r) => r, () => ({ error: true }));
+    if (error) {
+      $$('[data-report]', box).forEach((x) => { x.disabled = false; });
+      if (!$('.report-err', box)) box.insertAdjacentHTML('beforeend', '<p class="fine error-text report-err">Couldn&rsquo;t send that. Please try again.</p>');
+      return;
+    }
+    store.set(`reported:${slug}`, true);
+    box.outerHTML = '<p class="fine report-done">Thanks for telling us. We&rsquo;ll stop suggesting quizzes that people report.</p>';
+  }));
+}
+
+// After any render: fill in suggestions and wire up the report link, if present.
+function afterRender() {
+  fillExplore();
+  wireReport();
+}
+
 function renderMessage(icon, title, text, { retry, cta, extra = '' } = {}) {
   render(`
     <div class="not-match-icon" aria-hidden="true">${icon}</div>
@@ -67,6 +178,7 @@ function renderMessage(icon, title, text, { retry, cta, extra = '' } = {}) {
     ${extra}
   `);
   if (retry) $('#retry').onclick = retry;
+  afterRender();
 }
 
 // ---------------------------------------------------------------- load
@@ -136,11 +248,11 @@ async function load() {
 
   const taken = isDemo ? null : store.get(`taken:${slug}`);
   if (taken === 'sent' || taken === 'match') {
-    renderMessage('\u{1F48C}', 'You’ve already matched', `You matched with ${quiz.display_name} and shared your details. Fingers crossed!`, { cta: true });
+    renderMessage('\u{1F48C}', 'You’ve already matched', `You matched with ${quiz.display_name} and shared your details. Fingers crossed!`, { cta: true, extra: exploreSlot() });
     return;
   }
   if (taken === 'nomatch') {
-    renderMessage('\u{1F319}', 'You’ve taken this one', `You’ve already taken ${quiz.display_name}’s quiz. Why not make your own and see who matches with you?`, { cta: true });
+    renderMessage('\u{1F319}', 'You’ve taken this one', `You’ve already taken ${quiz.display_name}’s quiz. Why not make your own and see who matches with you?`, { cta: true, extra: exploreSlot() });
     return;
   }
   if (quiz.closed_today) {
@@ -166,7 +278,7 @@ function showDailyLimit(kind) {
   const tip = tipBlock('Compatible is free, so we cap how many quizzes can be answered each day to keep it running. Tips help us raise the limit.')
     + sponsor(kind === 'quiz' ? 'quiz-full' : 'quiz-visitor-limit');
   if (kind === 'quiz') {
-    renderMessage('⏳', 'Full for today', `${quiz?.display_name || 'This'}’s quiz has had all the answers it can take today. Come back tomorrow and try again.`, { cta: true, extra: tip });
+    renderMessage('⏳', 'Full for today', `${quiz?.display_name || 'This'}’s quiz has had all the answers it can take today. Come back tomorrow and try again.`, { cta: true, extra: exploreSlot() + tip + reportBlock() });
   } else {
     renderMessage('⏳', 'That’s it for today', 'You’ve taken as many quizzes as you can today. Come back tomorrow to take more.', { cta: true, extra: tip });
   }
@@ -188,8 +300,10 @@ function renderWelcome() {
     <p class="fine" style="margin-top:1rem">${count} questions &middot; about ${mins} min &middot; 18+ only</p>
     <p class="fine" style="margin-top:0.5rem">By starting, you agree that your answers are used to check if you and ${nameHtml()} match. Some questions may be personal. <a class="link" href="/privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
     ${madeWith()}
+    ${reportBlock()}
   `);
   $('#start').onclick = renderAge;
+  wireReport();
 }
 
 function renderAge() {
@@ -246,6 +360,7 @@ function renderAge() {
       return;
     }
     if (v < quiz.min_age || v > quiz.max_age) {
+      age = v; // only used to suggest quizzes they can take
       renderNoMatch('age');
       return;
     }
@@ -390,9 +505,12 @@ function renderNoMatch(reason, previewReason) {
       ? '<button class="btn btn-primary btn-full" id="again">Try again</button>'
       : `<a class="btn btn-primary btn-full" href="/">Make your own quiz</a>
     <p class="fine" style="margin-top:1rem">Build yours in a couple of minutes and see who matches with you.</p>
+    ${exploreSlot()}
     ${tipBlock()}
-    ${sponsor('quiz-no-match')}`}
+    ${sponsor('quiz-no-match')}
+    ${reportBlock()}`}
   `);
+  afterRender();
   if (isDemo) {
     app.querySelector('.screen-enter').insertAdjacentHTML('beforeend',
       '<button class="btn btn-ghost btn-sm" id="demo-again" style="margin-top:1rem">Demo: take it again</button>');
@@ -609,9 +727,12 @@ function finish(method) {
     ${isDemo
       ? '<a class="btn btn-primary btn-full" href="/dashboard.html">Demo: see this match in the dashboard</a>'
       : '<a class="btn btn-secondary btn-full" href="/">Make your own quiz</a>'}
+    ${exploreSlot()}
     ${tipBlock()}
     ${sponsor('quiz-sent')}
+    ${reportBlock()}
   `);
+  afterRender();
 }
 
 function celebrate() {

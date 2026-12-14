@@ -88,6 +88,49 @@ async function loadAll() {
   renderMatches();
 }
 
+// ---------------------------------------------------------------- take another quiz (opt-in)
+// Live quizzes that aren't suggested to other people yet get a one-tap prompt.
+// "Not now" hides it for that quiz in this browser.
+const exploreDismissKey = (id) => `explore-not-now:${id}`;
+function exploreDismissed(id) {
+  try { return !!localStorage.getItem(exploreDismissKey(id)); } catch { return false; }
+}
+function exploreNote(q) {
+  if (!q.is_published || !('in_explore' in q)) return ''; // database not updated yet
+  if (q.in_explore && q.explore_hidden) {
+    return `<div class="explore-note"><p>We&rsquo;ve stopped suggesting this quiz to other people because several of them reported it. Your own link still works.</p></div>`;
+  }
+  if (q.in_explore || exploreDismissed(q.id)) return '';
+  return `
+    <div class="explore-note">
+      <p><b>Let people near you find this quiz.</b> We&rsquo;ll suggest it to people in your country when they finish someone else&rsquo;s quiz. You can switch it off any time in Edit quiz.</p>
+      <div class="note-actions">
+        <button type="button" class="btn btn-primary btn-sm" data-explore-on="${q.id}">Show my quiz</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-explore-later="${q.id}">Not now</button>
+      </div>
+    </div>`;
+}
+function wireExploreNotes(host) {
+  $$('[data-explore-on]', host).forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const id = b.dataset.exploreOn;
+    const { error } = await sb.from('quizzes').update({ in_explore: true }).eq('id', id);
+    if (error) {
+      b.disabled = false;
+      toast('Couldn’t switch that on. Please try again.');
+      return;
+    }
+    const q = quizzes.find((x) => x.id === id);
+    if (q) q.in_explore = true;
+    renderQuizzes();
+    toast('Done. People near you can now find your quiz.');
+  }));
+  $$('[data-explore-later]', host).forEach((b) => b.addEventListener('click', () => {
+    try { localStorage.setItem(exploreDismissKey(b.dataset.exploreLater), '1'); } catch { /* ignore */ }
+    renderQuizzes();
+  }));
+}
+
 // ---------------------------------------------------------------- quizzes
 function renderQuizzes() {
   const host = $('#quizzes');
@@ -124,7 +167,8 @@ function renderQuizzes() {
             <input class="input" readonly value="${escapeHtml(link)}" aria-label="Your quiz link">
             <button class="btn btn-secondary btn-sm" data-copy="${escapeHtml(link)}">Copy link</button>
             <a class="btn btn-whatsapp btn-sm" href="${escapeHtml(waShareLink(share))}" target="_blank" rel="noopener">Share on WhatsApp</a>
-          </div>` : `
+          </div>
+          ${exploreNote(q)}` : `
           <div class="draft-note">
             <p><b>Not live yet.</b> Nobody can open this quiz until you switch on “Make it live”. You’ll get your share link straight after.</p>
             <a class="btn btn-primary btn-sm" href="/builder.html?id=${q.id}#publish">Make it live</a>
@@ -145,6 +189,7 @@ function renderQuizzes() {
   $$('[data-copy]', host).forEach((b) => b.addEventListener('click', async () => {
     toast((await copyText(b.dataset.copy)) ? 'Link copied' : 'Couldn’t copy. Select the link and copy it.');
   }));
+  wireExploreNotes(host);
 }
 
 // ---------------------------------------------------------------- matches
