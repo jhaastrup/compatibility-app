@@ -15,7 +15,15 @@
   .topbar .btn-tip { padding: 0.55rem 0.7rem; }
   .topbar .btn-tip .tip-label { display: none; }
   .topbar .btn-ghost { padding: 0.5rem 0.6rem; }
+  .topbar .top-actions { gap: 0.2rem; }
+  .top-actions .btn { white-space: nowrap; }
+  .topbar .label-long { display: none; }
+  /* The dashboard bar has the most buttons: keep just the logo when the owner link shows too. */
+  .topbar:has(#admin-link:not([hidden])) .brand span { display: none; }
 }
+@media (min-width: 481px) { .topbar .label-short { display: none; } }
+@media (max-width: 420px) { .brand { font-size: 1.15rem; } }
+@media (max-width: 350px) { .topbar:has(#explore-link) .brand span { display: none; } }
 .support-card h2 { font-family: 'Playfair Display', serif; }
 .support-card p { color: var(--text-secondary); margin: 0.35rem auto 1.1rem; max-width: 34rem; }
 /* Landing page: support strip at the top, above the hero. */
