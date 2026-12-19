@@ -203,6 +203,7 @@ main.page { flex: 1; padding: 2rem 0 6rem; }
 .hero h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); max-width: 760px; margin: 0 auto 1.25rem; }
 .hero .subtitle { max-width: 560px; margin: 0 auto 2rem; font-size: 1.1rem; }
 .hero .btn-group { margin-bottom: 1rem; }
+.hero-explore { margin: 0.9rem 0 0; font-size: 0.95rem; }
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 2.5rem 0; }
 .step .eyebrow { color: var(--gold-accent); }
 .step h3 { font-size: 1.25rem; color: var(--cream); margin: 0.5rem 0; }
@@ -224,6 +225,31 @@ main.page { flex: 1; padding: 2rem 0 6rem; }
 .prose p, .prose li { color: var(--text-secondary); line-height: 1.75; font-size: 0.95rem; }
 .prose ul { padding-left: 1.2rem; margin: 0.5rem 0; }
 .notice { background: rgba(212, 165, 116, 0.12); border: 1px solid rgba(212, 165, 116, 0.35); border-radius: 14px; padding: 0.8rem 1rem; color: var(--cream); font-size: 0.85rem; margin-bottom: 1.5rem; }
+
+/* Explore page */
+.explore-head p { max-width: 580px; }
+.explore-about { max-width: 540px; }
+.explore-about-fields { display: flex; flex-wrap: wrap; gap: 1.25rem 2rem; align-items: flex-end; margin-bottom: 1.25rem; }
+.explore-about .field-label, .browse-filter .field-label { display: block; font-size: 0.85rem; font-weight: 500; color: var(--cream-muted); margin: 0 0 0.45rem; }
+.explore-about .optional { color: var(--text-muted); font-weight: 400; }
+.explore-age { width: 120px; font-size: 1.2rem; text-align: center; -moz-appearance: textfield; appearance: textfield; }
+.explore-age::-webkit-inner-spin-button, .explore-age::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.explore-about .error-text { margin: -0.5rem 0 1rem; }
+.browse-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 0.9rem; }
+.browse-filter { display: flex; flex-direction: column; min-width: 240px; }
+.browse-who { color: var(--text-secondary); font-size: 0.9rem; margin: 0; }
+.link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--rose-light); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link-btn:hover { color: var(--cream); }
+.browse-count { color: var(--text-muted); font-size: 0.85rem; margin: 0 0 1rem; }
+.browse-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+.browse-card { display: flex; flex-direction: column; gap: 0.4rem; min-height: 140px; padding: 1.15rem 1.25rem; border-radius: 18px; text-decoration: none; background: var(--glass-bg); border: 1px solid var(--glass-border); transition: background 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease); }
+.browse-card:hover, .browse-card:focus-visible { background: var(--glass-strong); border-color: rgba(232, 146, 154, 0.5); transform: translateY(-2px); }
+.browse-name { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rose-light); overflow-wrap: anywhere; }
+.browse-title { flex: 1; font-family: 'Playfair Display', serif; font-size: 1.15rem; line-height: 1.3; color: var(--cream); overflow-wrap: anywhere; }
+.browse-meta { font-size: 0.8rem; color: var(--text-secondary); }
+.browse-more { text-align: center; margin-top: 1.5rem; }
+.explore-cta { margin-top: 2.5rem; text-align: center; }
+.explore-cta p { color: var(--text-secondary); max-width: 480px; margin: 0.25rem auto 1.25rem; }
 
 @media (max-width: 760px) {
   .stats { grid-template-columns: repeat(2, 1fr); }

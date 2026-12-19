@@ -103,7 +103,7 @@ function exploreNote(q) {
   if (q.in_explore || exploreDismissed(q.id)) return '';
   return `
     <div class="explore-note">
-      <p><b>Let people near you find this quiz.</b> We&rsquo;ll suggest it to people in your country when they finish someone else&rsquo;s quiz. You can switch it off any time in Edit quiz.</p>
+      <p><b>Let people near you find this quiz.</b> It will appear on the Explore page, and we&rsquo;ll suggest it to people in your country when they finish someone else&rsquo;s quiz. You can switch it off any time in Edit quiz.</p>
       <div class="note-actions">
         <button type="button" class="btn btn-primary btn-sm" data-explore-on="${q.id}">Show my quiz</button>
         <button type="button" class="btn btn-ghost btn-sm" data-explore-later="${q.id}">Not now</button>

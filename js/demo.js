@@ -413,6 +413,23 @@ export function createDemoClient() {
       return ok({ country: null, quizzes: list });
     },
 
+    // Mirrors browse_quizzes() in supabase/browse.sql, without countries,
+    // daily counts or a seeded order. Your own quizzes show too, as above.
+    browse_quizzes({ p_age = null, p_gender = null, p_exclude = [], p_offset = 0, p_limit = 12 }, db) {
+      const skip = new Set((p_exclude || []).map((x) => String(x).toLowerCase()));
+      const all = db.quizzes
+        .filter((q) => q.is_published && q.in_explore && !skip.has(q.slug))
+        .filter((q) => p_age == null || (p_age >= q.min_age && p_age <= q.max_age))
+        .filter((q) => !['male', 'female'].includes(p_gender) || (q.seeking ?? 'both') === 'both' || q.seeking === p_gender);
+      const page = all.slice(Math.max(0, p_offset || 0), Math.max(0, p_offset || 0) + Math.min(Math.max(p_limit || 12, 1), 24))
+        .map((q) => ({ slug: q.slug, display_name: q.display_name, headline: q.headline || null, questions: quizQuestions(db, q.id).length, country: null }));
+      return ok({ visitor_country: null, country: null, total: all.length, all_total: all.length, countries: [], quizzes: page });
+    },
+
+    count_explore() {
+      return ok(null); // demo: nothing is counted
+    },
+
     report_quiz({ p_slug, p_reason }, db) {
       if (!['offensive', 'sexual', 'spam', 'underage', 'other'].includes(p_reason)) return fail('invalid_reason', '22023');
       if (!findQuiz(db, p_slug, null)) return fail('quiz_not_found', 'P0002');

@@ -246,6 +246,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .explore-name::after { content: " \2192"; color: var(--rose-light); }
 .explore-meta { display: block; margin-top: 0.25rem; font-size: 0.8rem; color: var(--text-secondary); overflow-wrap: anywhere; }
 .explore-near { color: var(--gold-accent); font-weight: 600; }
+.explore-all { margin: 0.9rem 0 0; text-align: center; font-size: 0.88rem; }
 /* "Report this quiz" (only for people who came from a suggestion) */
 .report { margin: 1.5rem 0 0; }
 .report > summary { cursor: pointer; display: inline-block; text-decoration: underline; text-underline-offset: 3px; color: var(--text-muted); }

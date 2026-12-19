@@ -63,7 +63,13 @@ const madeWith = () =>
 // country first (explore_quizzes in supabase/explore.sql). Only quizzes whose
 // creators switched on "Show my quiz to people near me" are ever suggested.
 // Never in creator previews, and not once the visitor has used up today's quizzes.
-const fromExplore = new URLSearchParams(location.search).get('from') === 'explore';
+// from=explore: opened from an end-of-quiz suggestion; from=browse: from the Explore page.
+const fromParam = new URLSearchParams(location.search).get('from');
+const fromExplore = fromParam === 'explore' || fromParam === 'browse';
+// Daily totals of how often suggestions and Explore are used (supabase/browse.sql).
+const sourceKind = fromParam === 'browse' ? 'browse' : fromParam === 'explore' ? 'suggest' : null;
+const EXPLORE_URL = ['localhost', '127.0.0.1', ''].includes(location.hostname) ? '/explore.html' : '/explore';
+const countExplore = (kind) => sb.rpc('count_explore', { p_kind: kind }).then(() => {}, () => {});
 
 // Quizzes this visitor has already taken in this browser, so they aren't suggested again.
 function takenSlugs() {
@@ -122,7 +128,8 @@ async function fillExplore() {
         <span class="explore-name">${escapeHtml(title)}</span>
         <span class="explore-meta">${escapeHtml(q.display_name)} &middot; ${n} questions &middot; about ${mins} min${mixed && q.local ? ' &middot; <span class="explore-near">Near you</span>' : ''}</span>
       </a>`;
-    }).join('')}</div>`;
+    }).join('')}</div>
+    <p class="explore-all"><a class="link" href="${EXPLORE_URL}">See more quizzes</a></p>`;
   box.hidden = false;
 }
 
@@ -268,6 +275,7 @@ async function load() {
     const every = Math.max(1, Number(quiz.view_sample) || 1);
     if (Math.random() < 1 / every) sb.rpc('record_view', { p_slug: slug }).then(() => {}, () => {});
   }
+  if (sourceKind && !quiz.preview) countExplore(`${sourceKind}_open`);
   renderWelcome();
 }
 
@@ -359,6 +367,9 @@ function renderAge() {
       $('[data-gender]', app).focus();
       return;
     }
+    // Lets Explore show quizzes that fit them without asking again (this tab only).
+    const tab = storage('session');
+    tab.set('explore-me', { age: v, gender: gender || tab.get('explore-me')?.gender || null });
     if (v < quiz.min_age || v > quiz.max_age) {
       age = v; // only used to suggest quizzes they can take
       renderNoMatch('age');
@@ -468,6 +479,7 @@ async function submitAnswers() {
   }
 
   countTakenToday();
+  if (sourceKind) countExplore(`${sourceKind}_done`);
   if (data.matched) {
     const pending = {
       token: data.token,
