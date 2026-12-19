@@ -55,6 +55,75 @@ const tipBlock = (why = 'Compatible is free. Tips help us keep it running and ra
     <div class="tip-pair">${TIPS.map(([cur, url]) => tipLink('btn btn-tip', `${TIP_HEART}Tip in ${cur}`, url)).join('')}</div>`
   : '');
 
+// Tips are on trust: Bachs and Selar can't tell us who paid, so tapping a
+// tip button counts as a tip in this browser for 30 days.
+const TIPPED_KEY = 'tipped-at';
+const TIP_MEMORY_MS = 30 * 24 * 60 * 60 * 1000;
+function tippedRecently() {
+  const at = Number(store.get(TIPPED_KEY));
+  return Number.isFinite(at) && at > 0 && Date.now() - at < TIP_MEMORY_MS;
+}
+// Daily totals of tip taps, kept with the Explore totals (supabase/tip-counts.sql):
+// tip_ask_shown, tip_nomatch, tip_nothanks, tip_sent.
+const countTip = (kind) => countExplore(kind);
+const tipButtons = () => `<div class="tip-pair">${TIPS.map(([cur, url]) => tipLink('btn btn-tip-strong', `${TIP_HEART}Tip in ${cur}`, url)).join('')}</div>`;
+const tipThanks = () => `<p class="fine tip-thanks">${TIP_HEART}<span>Thanks for supporting Compatible.</span></p>`;
+
+// After a match is sent: "Enjoying Compatible?" and the tip buttons.
+const tipCard = () => {
+  if (!showTips()) return '';
+  if (tippedRecently()) return tipThanks();
+  return `<section class="tip-card" aria-labelledby="tip-card-title">
+      <p class="tip-card-title" id="tip-card-title">Enjoying Compatible?</p>
+      <p class="tip-card-text">Support Compatible with a tip. It keeps it free and running for everyone.</p>
+      ${tipButtons()}
+    </section>`;
+};
+function wireTipCard() {
+  $$('.tip-card a', app).forEach((a) => a.addEventListener('click', () => {
+    store.set(TIPPED_KEY, Date.now());
+    countTip('tip_sent');
+  }));
+}
+
+// No match: "Tip and we'll show you more quizzes you're likely to match with",
+// with a small "No thank you". A tip shows up to 6 suggestions, No thank you
+// the usual 3. Without suggestions to offer it's the ordinary tip block.
+let tipAskState = null; // null | 'asking' | 'tipped' | 'skipped'
+function tipAskHtml() {
+  tipAskState = null;
+  if (!showTips()) return '';
+  if (!canExplore()) return tipBlock();
+  if (tippedRecently()) return tipThanks();
+  tipAskState = 'asking';
+  return `<section class="tip-ask" id="tip-ask" aria-labelledby="tip-ask-title">
+      <p class="tip-ask-title" id="tip-ask-title">Find someone you match with</p>
+      <p class="tip-ask-text">Tip Compatible and we’ll show you more quizzes from people you’re likely to match with.</p>
+      ${tipButtons()}
+      <button type="button" class="tip-skip" id="tip-skip">No thank you</button>
+    </section>`;
+}
+function wireTipAsk() {
+  const ask = $('#tip-ask', app);
+  if (!ask) return;
+  $$('a', ask).forEach((a) => a.addEventListener('click', () => {
+    if (tipAskState !== 'asking') return;
+    tipAskState = 'tipped';
+    store.set(TIPPED_KEY, Date.now());
+    countTip('tip_nomatch');
+    ask.outerHTML = tipThanks();
+    showSuggestions();
+  }));
+  $('#tip-skip', ask).addEventListener('click', () => {
+    if (tipAskState !== 'asking') return;
+    tipAskState = 'skipped';
+    countTip('tip_nothanks');
+    ask.remove();
+    showSuggestions();
+    $('#explore-title')?.focus();
+  });
+}
+
 const madeWith = () =>
   `<p class="fine made-with">Made with ${escapeHtml(CONFIG.APP_NAME)} &middot; <a class="link" href="/">Make your own</a></p>${tipLine()}`;
 
@@ -85,8 +154,8 @@ function takenSlugs() {
 
 const canExplore = () => !!quiz && !quiz.preview
   && !(quiz.visitor_limit != null && takenToday() >= quiz.visitor_limit);
-const exploreSlot = () => (canExplore()
-  ? '<section class="explore" id="explore" aria-labelledby="explore-title" hidden></section>' : '');
+const exploreSlot = ({ more = false } = {}) => (canExplore()
+  ? `<section class="explore" id="explore" aria-labelledby="explore-title"${more ? ' data-more="1"' : ''} hidden></section>` : '');
 
 function exploreHref(s) {
   const url = new URL(quizLink(s));
@@ -98,11 +167,12 @@ function regionName(code) {
 }
 
 let explorePromise = null; // one request per page view
+let exploreData = null;     // { data, list } once loaded
 async function fillExplore() {
   const box = $('#explore');
   if (!box) return;
   if (!explorePromise) {
-    const args = { p_exclude: takenSlugs(), p_limit: 3 };
+    const args = { p_exclude: takenSlugs(), p_limit: 6 };
     if (age) args.p_age = age;
     if (gender) args.p_gender = gender;
     explorePromise = sb.rpc('explore_quizzes', args)
@@ -110,7 +180,34 @@ async function fillExplore() {
   }
   const data = await explorePromise;
   const list = Array.isArray(data?.quizzes) ? data.quizzes : [];
-  if (!list.length || !box.isConnected) return;
+  if (!box.isConnected) return;
+  const ask = $('#tip-ask', app);
+  if (ask && tipAskState === 'asking') {
+    // Only promise "more" when there are more than the usual 3 to give.
+    if (list.length <= 3) {
+      tipAskState = null;
+      ask.outerHTML = tipBlock();
+    } else {
+      exploreData = { data, list };
+      countTip('tip_ask_shown');
+      return; // wait for Tip or No thank you
+    }
+  }
+  if (!list.length) return;
+  exploreData = { data, list };
+  showSuggestions();
+}
+
+// Draws the suggestions: up to 6 after a tip (or for someone who tipped
+// recently, on the no-match screen), otherwise 3.
+function showSuggestions() {
+  const box = $('#explore');
+  if (!box || !exploreData || !box.isConnected) return;
+  // The asking screen shows nothing until Tip or No thank you.
+  if ($('#tip-ask', app) && tipAskState === 'asking') return;
+  const more = box.dataset.more === '1' && tippedRecently();
+  const { data } = exploreData;
+  const list = exploreData.list.slice(0, more ? 6 : 3);
   const anyLocal = list.some((q) => q.local);
   const place = anyLocal && data.country ? regionName(data.country) : null;
   const mixed = anyLocal && !list.every((q) => q.local);
@@ -118,7 +215,7 @@ async function fillExplore() {
     ? (mixed ? `From people in ${place} first` : `From people in ${place}`)
     : 'From other people on Compatible';
   box.innerHTML = `
-    <h3 class="explore-title" id="explore-title">Take another quiz</h3>
+    <h3 class="explore-title" id="explore-title" tabindex="-1">${more ? 'More quizzes you could match with' : 'Take another quiz'}</h3>
     <p class="explore-sub">${escapeHtml(sub)}</p>
     <div class="explore-list">${list.map((q) => {
       const n = Math.max(1, Number(q.questions) || 1);
@@ -515,13 +612,14 @@ function renderNoMatch(reason, previewReason) {
     ${previewReason ? `<p class="hint" style="margin:-1rem 0 1.5rem">Preview only: no match because ${PREVIEW_REASONS[previewReason] || 'of the answers'}. Visitors don\u2019t see this reason.</p>` : ''}
     ${quiz.preview
       ? '<button class="btn btn-primary btn-full" id="again">Try again</button>'
-      : `<a class="btn btn-primary btn-full" href="/">Make your own quiz</a>
+      : `${tipAskHtml()}
+    ${exploreSlot({ more: true })}
+    <a class="btn btn-secondary btn-full nomatch-make" href="/">Make your own quiz</a>
     <p class="fine" style="margin-top:1rem">Build yours in a couple of minutes and see who matches with you.</p>
-    ${exploreSlot()}
-    ${tipBlock()}
     ${sponsor('quiz-no-match')}
     ${reportBlock()}`}
   `);
+  wireTipAsk();
   afterRender();
   if (isDemo) {
     app.querySelector('.screen-enter').insertAdjacentHTML('beforeend',
@@ -736,14 +834,15 @@ function finish(method) {
     <div class="heart-icon" aria-hidden="true">\u{1F48C}</div>
     <h2 class="result-title">Sent!</h2>
     <p class="subtitle">${nameHtml()} has your details now. If it feels right, they’ll reach out on ${CONTACT_METHODS[method]?.via || 'the details you left'}.${isHandleMethod(method) ? ' Keep an eye on your message requests too.' : ''} Good luck!</p>
+    ${tipCard()}
     ${isDemo
       ? '<a class="btn btn-primary btn-full" href="/dashboard.html">Demo: see this match in the dashboard</a>'
       : '<a class="btn btn-secondary btn-full" href="/">Make your own quiz</a>'}
     ${exploreSlot()}
-    ${tipBlock()}
     ${sponsor('quiz-sent')}
     ${reportBlock()}
   `);
+  wireTipCard();
   afterRender();
 }
 
