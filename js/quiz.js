@@ -69,13 +69,13 @@ const countTip = (kind) => countExplore(kind);
 const tipButtons = () => `<div class="tip-pair">${TIPS.map(([cur, url]) => tipLink('btn btn-tip-strong', `${TIP_HEART}Tip in ${cur}`, url)).join('')}</div>`;
 const tipThanks = () => `<p class="fine tip-thanks">${TIP_HEART}<span>Thanks for supporting Compatible.</span></p>`;
 
-// After a match is sent: "Enjoying Compatible?" and the tip buttons.
+// After a match is sent: "Enjoying Compatible?" and the tip buttons, every
+// time (someone who tipped before can still tip again).
 const tipCard = () => {
   if (!showTips()) return '';
-  if (tippedRecently()) return tipThanks();
   return `<section class="tip-card" aria-labelledby="tip-card-title">
       <p class="tip-card-title" id="tip-card-title">Enjoying Compatible?</p>
-      <p class="tip-card-text">Support Compatible with a tip. It keeps it free and running for everyone.</p>
+      <p class="tip-card-text">Tip us to help keep the servers running and Compatible free for everyone.</p>
       ${tipButtons()}
     </section>`;
 };
