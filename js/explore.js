@@ -1,7 +1,7 @@
 // Explore: browse live quizzes from people who switched on "Show my quiz to
 // people near me", filtered by the visitor's age (and gender, if they say) and
 // by country. Uses browse_quizzes() in supabase/browse.sql.
-import { sb, CONFIG, $, $$, escapeHtml, storage, quizLink, setupBanner } from './lib.js';
+import { sb, CONFIG, $, $$, escapeHtml, storage, quizLink, setupBanner, TIP_URL, TIP_URL_USD } from './lib.js';
 
 const session = storage('session');
 const PAGE = 12;
@@ -134,18 +134,66 @@ function countryOptions(data) {
   return opts.join('');
 }
 
-function card(q, showCountry) {
+// A small flag for the creator's country (img/flags, from flag-icons, MIT).
+// The country's name is its alt text and tooltip.
+function flag(code) {
+  const c = String(code || '').toLowerCase();
+  if (!/^[a-z]{2}$/.test(c) || c === 'xx' || c === 't1') return '';
+  const name = escapeHtml(regionName(code) || code);
+  return `<img class="ex-flag" src="/img/flags/${c}.png" width="21" height="16" alt="${name}" title="${name}" loading="lazy" onerror="this.remove()">`;
+}
+
+// The same colour for the same name every time.
+function hue(name) {
+  let h = 0;
+  for (const ch of String(name || '')) h = (h + ch.codePointAt(0)) % 997;
+  return h % 4;
+}
+
+const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg>';
+
+function card(q, visitorCountry) {
   const n = Math.max(1, Number(q.questions) || 1);
   const mins = Math.max(1, Math.round((n * 10) / 60));
   const title = q.headline || `Are you a match for ${q.display_name}?`;
   const url = new URL(quizLink(q.slug));
   url.searchParams.set('from', 'browse');
-  const place = showCountry && q.country ? ` &middot; ${escapeHtml(regionName(q.country))}` : '';
-  return `<a class="browse-card" href="${escapeHtml(url.pathname + url.search)}">
-      <span class="browse-name">${escapeHtml(q.display_name)}</span>
-      <span class="browse-title">${escapeHtml(title)}</span>
-      <span class="browse-meta">${n} questions &middot; about ${mins} min${place}</span>
+  const name = String(q.display_name || '');
+  const initial = escapeHtml((Array.from(name.trim())[0] || '?').toUpperCase());
+  const near = visitorCountry && q.country === visitorCountry ? '<span class="ex-near">Near you</span>' : '';
+  // The age range they're looking for ("18+" when it's open-ended).
+  const lo = Number(q.min_age);
+  const hi = Number(q.max_age);
+  const ages = Number.isInteger(lo) && Number.isInteger(hi)
+    ? `<span class="ex-ages">${hi >= 99 ? `${lo}+` : `Ages ${lo}–${hi}`}</span>` : '';
+  // Two of their questions, as a taste of the quiz.
+  const sample = Array.isArray(q.sample) ? q.sample.filter((x) => typeof x === 'string' && x.trim()).slice(0, 2) : [];
+  const chips = sample.length
+    ? `<span class="ex-chips">${sample.map((x) => `<span class="ex-chip">${escapeHtml(x)}</span>`).join('')}</span>` : '';
+  return `<a class="ex-card" href="${escapeHtml(url.pathname + url.search)}">
+      <span class="ex-head">
+        <span class="ex-avatar ex-hue-${hue(name)}" aria-hidden="true">${initial}</span>
+        <span class="ex-who"><span class="ex-name">${escapeHtml(name)}</span><span class="ex-place">${flag(q.country)}${near}${ages}</span></span>
+      </span>
+      <span class="ex-title">${escapeHtml(title)}</span>
+      ${chips}
+      <span class="ex-foot"><span>${n} questions &middot; about ${mins} min</span><span class="ex-take">Take quiz${ARROW}</span></span>
     </a>`;
+}
+
+// "Explore is free. Tips keep it that way." with the tip links, after the third card.
+const TIPS = [['₦', TIP_URL], ['$', TIP_URL_USD]].filter(([, url]) => url);
+const tipCard = () => (TIPS.length ? `<div class="ex-tip">
+    <span class="ex-tip-heart" aria-hidden="true">${HEART}</span>
+    <p class="ex-tip-text"><b>Explore is free</b><span>Tips keep it that way.</span></p>
+    <span class="ex-tip-btns">${TIPS.map(([cur, url]) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">Tip in ${cur}</a>`).join('')}</span>
+  </div>` : '');
+
+function cardsHtml(data) {
+  const cards = loaded.map((q) => card(q, data.visitor_country));
+  cards.splice(Math.min(3, cards.length), 0, tipCard());
+  return cards.join('');
 }
 
 function render(data) {
@@ -153,7 +201,7 @@ function render(data) {
   const who = `${me.age}${me.gender === 'male' ? ' · man' : me.gender === 'female' ? ' · woman' : ''}`;
   let body;
   if (loaded.length) {
-    body = `<div class="browse-grid">${loaded.map((q) => card(q, !data.country)).join('')}</div>
+    body = `<div class="ex-grid">${cardsHtml(data)}</div>
       ${loaded.length < total ? '<div class="browse-more"><button type="button" class="btn btn-secondary" id="more">Show more</button></div>' : ''}`;
   } else if (data.country && Number(data.all_total) > 0) {
     body = `<div class="panel empty">

@@ -6,6 +6,8 @@
 // Scoring and validation mirror supabase/schema.sql.
 // =====================================================================
 
+import { STARTER_PROMPTS } from './question-bank.js';
+
 const KEY = 'compatible-demo-db-v1';
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
 const RESERVED = ['admin', 'api', 'app', 'about', 'assets', 'builder', 'css', 'dashboard', 'help',
@@ -250,6 +252,12 @@ export function createDemoClient() {
     && (q.is_published || q.owner_id === me));
   const quizQuestions = (db, quizId) => db.questions.filter((q) => q.quiz_id === quizId)
     .sort((a, b) => a.position - b.position || (a.created_at < b.created_at ? -1 : 1));
+  // Like browse_quizzes(): two questions for the Explore card, preferring ones
+  // that aren't from the ready-made starter set.
+  const sampleQuestions = (db, quizId) => quizQuestions(db, quizId)
+    .map((x, i) => ({ prompt: x.prompt, i, common: STARTER_PROMPTS.includes(x.prompt) }))
+    .sort((a, b) => Number(a.common) - Number(b.common) || a.i - b.i)
+    .slice(0, 2).map((x) => x.prompt.slice(0, 90));
 
   const RPC = {
     get_public_quiz({ p_slug }, db, me) {
@@ -422,7 +430,10 @@ export function createDemoClient() {
         .filter((q) => p_age == null || (p_age >= q.min_age && p_age <= q.max_age))
         .filter((q) => !['male', 'female'].includes(p_gender) || (q.seeking ?? 'both') === 'both' || q.seeking === p_gender);
       const page = all.slice(Math.max(0, p_offset || 0), Math.max(0, p_offset || 0) + Math.min(Math.max(p_limit || 12, 1), 24))
-        .map((q) => ({ slug: q.slug, display_name: q.display_name, headline: q.headline || null, questions: quizQuestions(db, q.id).length, country: null }));
+        .map((q) => ({
+          slug: q.slug, display_name: q.display_name, headline: q.headline || null, questions: quizQuestions(db, q.id).length, country: null,
+          min_age: q.min_age, max_age: q.max_age, sample: sampleQuestions(db, q.id),
+        }));
       return ok({ visitor_country: null, country: null, total: all.length, all_total: all.length, countries: [], quizzes: page });
     },
 

@@ -26,18 +26,22 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/explore.css">
 </head>
-<body>
-  <div class="orb orb-1"></div>
-  <div class="orb orb-2"></div>
-  <div class="orb orb-3"></div>
-
+<body class="ex-body">
   <div class="shell">
     <header class="topbar">
       <div class="wrap">
         <a class="brand" href="/"><img class="brand-mark" src="/img/logo-mark.svg" width="30" height="30" alt=""><span data-app-name>Compatible</span></a>
         <div class="top-actions">
           <a class="btn btn-ghost btn-sm" href="/login.html" id="nav-signin">Make your quiz</a>
+          <details class="tip-menu" data-tip hidden>
+            <summary class="btn btn-sm tip-pill" aria-label="Tip to support Compatible"><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg><span class="tip-word">Tip</span></summary>
+            <div class="tip-menu-list">
+              <a data-tip-link="ngn">Tip in &#8358;</a>
+              <a data-tip-link="usd">Tip in $</a>
+            </div>
+          </details>
         </div>
       </div>
     </header>
@@ -46,8 +50,8 @@
       <div class="wrap">
         <div class="page-head explore-head">
           <div>
-            <h1>Explore quizzes</h1>
-            <p>Take quizzes from people looking for someone like you. If you match, you can leave them a way to reach you.</p>
+            <h1>Explore</h1>
+            <p>Quizzes from people looking for someone like you. If you match, you can leave them a way to reach you.</p>
           </div>
         </div>
 

@@ -26,119 +26,126 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/landing.css">
 </head>
-<body>
-  <div class="orb orb-1"></div>
-  <div class="orb orb-2"></div>
-  <div class="orb orb-3"></div>
-
+<body class="lp-body">
   <div class="shell">
     <header class="topbar">
       <div class="wrap">
         <a class="brand" href="/"><img class="brand-mark" src="/img/logo-mark.svg" width="30" height="30" alt=""><span data-app-name>Compatible</span></a>
         <div class="top-actions">
+          <a class="btn btn-ghost btn-sm" href="/explore">Explore</a>
+          <a class="btn btn-ghost btn-sm" href="/login.html" id="nav-signin">Sign in</a>
           <details class="tip-menu" data-tip hidden>
-            <summary class="btn btn-tip btn-sm" aria-label="Support Compatible with a tip"><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg><span class="tip-label">Support</span></summary>
+            <summary class="btn btn-sm tip-pill" aria-label="Tip to support Compatible"><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg><span class="tip-word">Tip</span></summary>
             <div class="tip-menu-list">
               <a data-tip-link="ngn">Tip in &#8358;</a>
               <a data-tip-link="usd">Tip in $</a>
             </div>
           </details>
-          <a class="btn btn-ghost btn-sm" href="/explore">Explore</a>
-          <a class="btn btn-ghost btn-sm" href="/login.html" id="nav-signin">Sign in</a>
         </div>
       </div>
     </header>
 
-    <main class="page">
+    <main class="page lp">
       <div class="wrap">
-        <aside class="support-strip screen-enter" data-tip hidden aria-label="Support Compatible">
-          <svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg>
-          <p><strong>Compatible is free for everyone.</strong> <span class="strip-long">A small tip helps us pay for bigger servers, so we can raise the daily limits and keep it running.</span><span class="strip-short">Tips keep it running and raise the daily limits.</span></p>
-          <div class="tip-pair">
-            <a class="btn btn-tip btn-sm" data-tip-link="ngn">Tip in &#8358;</a>
-            <a class="btn btn-tip btn-sm" data-tip-link="usd">Tip in $</a>
+        <section class="lp-hero">
+          <div class="lp-hero-text screen-enter">
+            <!-- Update these totals by hand now and then (last set 21 Dec 2026). -->
+            <p class="lp-proof"><span class="lp-proof-dot" aria-hidden="true"></span>157,000+ quizzes taken in 181 countries</p>
+            <h1 class="lp-title">Find out who you&rsquo;re <em>actually</em> compatible with</h1>
+            <p class="lp-lead">Write the questions that matter to you, share one link, and only hear from people who match.</p>
+            <div class="lp-ctas">
+              <a class="lp-btn lp-btn-rose" href="/login.html" id="cta-main">Make your quiz, free</a>
+              <a class="lp-btn lp-btn-soft" href="/explore">Take someone&rsquo;s quiz</a>
+            </div>
+            <p class="lp-fine">18+ only &middot; takes about 3 minutes to set up</p>
           </div>
-        </aside>
 
-        <section class="hero screen-enter">
-          <svg class="logo-hero logo-beat" viewBox="0 0 100 100" width="76" height="76" aria-hidden="true"><circle cx="50" cy="50" r="36" fill="none" stroke="#fdf6f0" stroke-opacity="0.16" stroke-width="7"/><circle cx="50" cy="50" r="36" fill="none" stroke="#e8929a" stroke-width="7" stroke-linecap="round" stroke-dasharray="192 300" transform="rotate(-90 50 50)"/><path class="beat" d="M50 66C40 59 33 53 33 46C33 41 37 37 42 37C45.5 37 48.5 39 50 42C51.5 39 54.5 37 58 37C63 37 67 41 67 46C67 53 60 59 50 66Z" fill="#fdf6f0"/></svg>
-          <h1>Find out who you&rsquo;re actually compatible with</h1>
-          <p class="subtitle">Write the questions that matter to you, share one link, and only hear from the people who match. They leave their Instagram or X handle &mdash; you see who they are and decide whether to say hi.</p>
-          <div class="btn-group">
-            <a class="btn btn-primary" href="/login.html" id="cta-main">Create your quiz</a>
-            <a class="btn btn-secondary" href="#how">How it works</a>
-          </div>
-          <p class="fine">Free &middot; 18+ only &middot; takes about 3 minutes to set up</p>
-          <p class="hero-explore"><a class="link" href="/explore">Or take quizzes from people looking for someone like you</a></p>
-        </section>
-
-        <section id="how" class="steps">
-          <div class="panel step">
-            <p class="eyebrow">Step 1</p>
-            <h3>Build your quiz</h3>
-            <p>Pick from ready-made questions or write your own. Tick the answers you&rsquo;d accept and mark your dealbreakers.</p>
-          </div>
-          <div class="panel step">
-            <p class="eyebrow">Step 2</p>
-            <h3>Share your link</h3>
-            <p>Put it in your bio or on your WhatsApp status. Visitors never see your answers, so they can&rsquo;t game it.</p>
-          </div>
-          <div class="panel step">
-            <p class="eyebrow">Step 3</p>
-            <h3>Meet your matches</h3>
-            <p>People who match leave their Instagram or X handle. One tap opens their profile &mdash; your details stay private.</p>
+          <div class="lp-preview" aria-hidden="true">
+            <div class="lp-q-card">
+              <div class="lp-q-bar"><span></span></div>
+              <p class="lp-q-count">Question 3 of 6</p>
+              <p class="lp-q-text">Do you want children?</p>
+              <p class="lp-q-opt is-picked">Yes</p>
+              <p class="lp-q-opt">Maybe someday</p>
+              <p class="lp-q-opt">No</p>
+            </div>
+            <div class="lp-m-card">
+              <p class="lp-m-label">It&rsquo;s a match</p>
+              <p class="lp-m-score">92%</p>
+              <p class="lp-m-text">You and Tobi line up on what matters most.</p>
+            </div>
           </div>
         </section>
 
-        <div class="sponsor-slot" data-sponsor="home" hidden></div>
-
-        <section class="panel preview" aria-label="Example question">
-          <p class="question-counter">Question 4 of 10</p>
-          <h3>When a disagreement happens, what do you usually do?</h3>
-          <div class="option-btn">Talk it out calmly, right away</div>
-          <div class="option-btn">Take some space, then talk</div>
-          <div class="option-btn">Let it go and move on</div>
+        <section class="lp-stats" aria-label="Compatible so far">
+          <div class="lp-stat"><b>157k+</b><span>quizzes taken</span></div>
+          <div class="lp-stat"><b>50k+</b><span>matches</span></div>
+          <div class="lp-stat"><b>181</b><span>countries</span></div>
         </section>
 
-        <section class="features">
-          <div class="panel feature">
-            <h3>Answers stay private</h3>
-            <p>Scoring happens on the server. Visitors only find out whether you matched, never what you answered.</p>
-          </div>
-          <div class="panel feature">
-            <h3>Dealbreakers, not points</h3>
-            <p>Mark each question as a dealbreaker, important, or nice to have, and choose how close a match needs to be.</p>
-          </div>
-          <div class="panel feature">
-            <h3>Socials, not phone numbers</h3>
-            <p>Matches leave an Instagram or X handle (or WhatsApp or email, if you allow it). They agree before anything is shared.</p>
-          </div>
-          <div class="panel feature">
-            <h3>Your matches in one place</h3>
-            <p>See each match&rsquo;s score, note and answers, and mark who you&rsquo;ve contacted.</p>
+        <section class="lp-section" id="how" aria-labelledby="how-title">
+          <h2 class="lp-h2" id="how-title">How it works</h2>
+          <ol class="lp-steps">
+            <li class="lp-step">
+              <span class="lp-step-num" aria-hidden="true">1</span>
+              <div><h3>Build your quiz</h3><p>Pick ready-made questions or write your own, and tick the answers you&rsquo;d accept.</p></div>
+            </li>
+            <li class="lp-step">
+              <span class="lp-step-num" aria-hidden="true">2</span>
+              <div><h3>Share one link</h3><p>Put it in your bio or WhatsApp status. Nobody sees your answers, so they can&rsquo;t game it.</p></div>
+            </li>
+            <li class="lp-step">
+              <span class="lp-step-num" aria-hidden="true">3</span>
+              <div><h3>Only matches reach you</h3><p>They leave their Instagram, X or WhatsApp. You decide whether to say hi.</p></div>
+            </li>
+          </ol>
+        </section>
+
+        <section class="lp-section" aria-labelledby="why-title">
+          <h2 class="lp-h2" id="why-title">Why it feels different</h2>
+          <div class="lp-why">
+            <div class="lp-why-row">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+              <div><h3>Your answers stay private</h3><p>Scoring happens on our server. Visitors only learn whether they matched, never what you answered.</p></div>
+            </div>
+            <div class="lp-why-row">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>
+              <div><h3>Dealbreakers, not points</h3><p>Mark what truly matters and choose how close a match needs to be.</p></div>
+            </div>
+            <div class="lp-why-row">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+              <div><h3>Socials, not phone numbers</h3><p>Matches leave a handle (or WhatsApp or email, if you allow it). They agree before anything is shared.</p></div>
+            </div>
           </div>
         </section>
 
-        <section style="text-align:center; margin-top:2rem">
-          <a class="btn btn-primary" href="/login.html">Create your quiz</a>
+        <section class="lp-band">
+          <h2>Ready to see who matches?</h2>
+          <a class="lp-btn lp-btn-cream" href="/login.html">Make your quiz</a>
         </section>
 
-        <section class="panel support-card" data-tip hidden>
-          <h2>Keep Compatible free</h2>
-          <p>Compatible is free for everyone. Tips help us pay for bigger servers, so we can raise the daily limits and keep it running.</p>
-          <div class="tip-pair">
-            <a class="btn btn-tip" data-tip-link="ngn"><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg>Tip in &#8358;</a>
-            <a class="btn btn-tip" data-tip-link="usd"><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg>Tip in $</a>
+        <section class="lp-support" data-tip hidden aria-labelledby="support-title">
+          <div class="lp-support-head">
+            <span class="lp-support-avatar" aria-hidden="true">A</span>
+            <h2 id="support-title">Keep Compatible free</h2>
+          </div>
+          <p>Hi, I&rsquo;m Adejoke. I built Compatible on my own and it&rsquo;s free for everyone. Tips pay for the servers that keep it fast and let more people take quizzes each day.</p>
+          <div class="lp-support-btns">
+            <a class="lp-btn lp-btn-gold" data-tip-link="ngn"><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg>Tip in &#8358;</a>
+            <a class="lp-btn lp-btn-gold-line" data-tip-link="usd">Tip in $</a>
           </div>
         </section>
+
+        <div class="sponsor-slot lp-sponsor" data-sponsor="home" hidden></div>
       </div>
     </main>
 
     <footer class="footer">
       <div class="wrap">
         <p class="fine">&copy; <span id="year"></span> <span data-app-name>Compatible</span></p>
-        <p class="fine"><a class="link" href="/privacy.html">Privacy</a><span data-tip hidden> &middot; <a class="link" data-tip-link="ngn">Tip in &#8358;</a> &middot; <a class="link" data-tip-link="usd">Tip in $</a></span></p>
+        <p class="fine"><a class="link" href="/privacy.html">Privacy</a></p>
       </div>
     </footer>
   </div>
