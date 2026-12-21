@@ -441,6 +441,14 @@ export function createDemoClient() {
       return ok(null); // demo: nothing is counted
     },
 
+    get_site_stats(args, db) {
+      const countries = new Set(db.attempts.map((a) => a.country).filter((c) => /^[A-Z]{2}$/.test(c || '')));
+      return ok({
+        quizzes_taken: db.attempts.length, matches: db.attempts.filter((a) => a.matched).length,
+        countries: countries.size, updated_at: new Date().toISOString(),
+      });
+    },
+
     report_quiz({ p_slug, p_reason }, db) {
       if (!['offensive', 'sexual', 'spam', 'underage', 'other'].includes(p_reason)) return fail('invalid_reason', '22023');
       if (!findQuiz(db, p_slug, null)) return fail('quiz_not_found', 'P0002');

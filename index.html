@@ -51,8 +51,9 @@
       <div class="wrap">
         <section class="lp-hero">
           <div class="lp-hero-text screen-enter">
-            <!-- Update these totals by hand now and then (last set 21 Dec 2026). -->
-            <p class="lp-proof"><span class="lp-proof-dot" aria-hidden="true"></span>157,000+ quizzes taken in 181 countries</p>
+            <!-- Live totals replace these when the page loads (get_site_stats, refreshed every 15 minutes).
+                 These typed-in numbers only show if that can't be reached. -->
+            <p class="lp-proof"><span class="lp-proof-dot" aria-hidden="true"></span><span><span data-stat="quizzes-long">205,000+</span> quizzes taken in <span data-stat="countries">183</span> countries</span></p>
             <h1 class="lp-title">Find out who you&rsquo;re <em>actually</em> compatible with</h1>
             <p class="lp-lead">Write the questions that matter to you, share one link, and only hear from people who match.</p>
             <div class="lp-ctas">
@@ -80,9 +81,9 @@
         </section>
 
         <section class="lp-stats" aria-label="Compatible so far">
-          <div class="lp-stat"><b>157k+</b><span>quizzes taken</span></div>
-          <div class="lp-stat"><b>50k+</b><span>matches</span></div>
-          <div class="lp-stat"><b>181</b><span>countries</span></div>
+          <div class="lp-stat"><b data-stat="quizzes-short">205k+</b><span>quizzes taken</span></div>
+          <div class="lp-stat"><b data-stat="matches-short">68k+</b><span>matches</span></div>
+          <div class="lp-stat"><b data-stat="countries">183</b><span>countries</span></div>
         </section>
 
         <section class="lp-section" id="how" aria-labelledby="how-title">
@@ -151,8 +152,37 @@
   </div>
 
   <script type="module">
-    import { CONFIG, sb, setupBanner } from '/js/lib.js';
+    import { CONFIG, sb, setupBanner, storage } from '/js/lib.js';
     setupBanner();
+
+    // Live totals. The database recounts every 15 minutes; this browser keeps
+    // the last answer for 10 minutes so coming back doesn't ask again.
+    const STATS_KEY = 'compatible-site-stats';
+    const store = storage();
+    const roundDown = (n, step) => Math.floor(n / step) * step;
+    const long = (n) => (n >= 1000 ? `${roundDown(n, 1000).toLocaleString('en-US')}+` : String(n));
+    const short = (n) => (n >= 1e6 ? `${roundDown(n / 1e6, 0.1).toFixed(1).replace(/\.0$/, '')}M+`
+      : n >= 1000 ? `${Math.floor(n / 1000)}k+` : String(n));
+    function showStats(s) {
+      const q = Number(s?.quizzes_taken);
+      const m = Number(s?.matches);
+      const c = Number(s?.countries);
+      if (!(q > 0) || !(c > 0)) return false;
+      const set = (key, text) => document.querySelectorAll(`[data-stat="${key}"]`).forEach((el) => { el.textContent = text; });
+      set('quizzes-long', long(q));
+      set('quizzes-short', short(q));
+      if (m > 0) set('matches-short', short(m));
+      set('countries', String(c));
+      return true;
+    }
+    (async () => {
+      const kept = store.get(STATS_KEY);
+      if (kept && Date.now() - kept.at < 10 * 60 * 1000 && showStats(kept.s)) return;
+      try {
+        const { data, error } = await sb.rpc('get_site_stats');
+        if (!error && showStats(data)) store.set(STATS_KEY, { at: Date.now(), s: data });
+      } catch { /* keep the typed-in numbers */ }
+    })();
     document.querySelectorAll('[data-app-name]').forEach((el) => { el.textContent = CONFIG.APP_NAME; });
     document.title = `${CONFIG.APP_NAME} — find out who you’re actually compatible with`;
     document.getElementById('year').textContent = new Date().getFullYear();
