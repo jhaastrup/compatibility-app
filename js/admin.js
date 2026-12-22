@@ -176,6 +176,7 @@ function render() {
         <p class="panel-sub">Contacts left, all time. Under each: how many live quizzes offer it.</p>
         ${barList(sortDesc([
           { name: 'Instagram', value: stats.contact_methods.instagram, sub: `offered by ${fmt(stats.methods_offered.instagram)}` },
+          { name: 'Snapchat', value: stats.contact_methods.snapchat ?? 0, sub: `offered by ${fmt(stats.methods_offered.snapchat ?? 0)}` },
           { name: 'X', value: stats.contact_methods.x, sub: `offered by ${fmt(stats.methods_offered.x)}` },
           { name: 'WhatsApp', value: stats.contact_methods.whatsapp, sub: `offered by ${fmt(stats.methods_offered.whatsapp)}` },
           { name: 'Email', value: stats.contact_methods.email, sub: `offered by ${fmt(stats.methods_offered.email)}` },

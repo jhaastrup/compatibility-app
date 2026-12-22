@@ -738,7 +738,7 @@ function renderMatch(pending, { resumed = false } = {}) {
           <input id="c-handle" class="input" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="120"
                  placeholder="yourhandle" aria-describedby="e-handle c-handle-hint">
         </div>
-        <p class="hint" id="c-handle-hint">Your handle or a link to your profile. ${n} will be able to see your public profile.</p>
+        <p class="hint" id="c-handle-hint">${method === 'snapchat' ? 'Your username or your Snapchat link.' : `Your handle or a link to your profile. ${n} will be able to see your public profile.`}</p>
         <p id="e-handle" class="error-text" hidden></p>
       </div>
 
@@ -764,9 +764,17 @@ function renderMatch(pending, { resumed = false } = {}) {
         <textarea id="c-note" class="textarea" maxlength="500" placeholder="Say hi, or share something about you…"></textarea>
       </div>
 
+      <div class="qz-safety" role="note" aria-labelledby="safety-title">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.4-3 8.3-7 9.5C8 19.3 5 15.4 5 11V6z"/><path d="M12 8v4.5M12 15.8v.2"/></svg>
+        <div>
+          <p class="qz-safety-title" id="safety-title">Before you share</p>
+          <p>${escapeHtml(CONFIG.APP_NAME)} only helps you and ${n} find each other. Anything that happens after this, like chats, calls or meeting up, happens outside ${escapeHtml(CONFIG.APP_NAME)}, and ${escapeHtml(CONFIG.APP_NAME)} isn’t responsible for it. Only share your details if you’re sure, and take care when getting to know someone new.</p>
+        </div>
+      </div>
+
       <div class="field">
         <label class="check"><input type="checkbox" id="c-consent" aria-describedby="e-consent">
-          <span>I agree to share my name, contact details and quiz answers with ${n} so they can reach me.
+          <span>I agree to share my name, contact details and quiz answers with ${n} so they can reach me, and I understand that what happens after that is between us, not ${escapeHtml(CONFIG.APP_NAME)}.
           <a class="link" href="/privacy.html" target="_blank" rel="noopener">Privacy notice</a></span></label>
         <p id="e-consent" class="error-text" hidden></p>
       </div>
@@ -820,6 +828,9 @@ function renderMatch(pending, { resumed = false } = {}) {
     $('#f-handle').hidden = !isHandleMethod(method);
     if (isHandleMethod(method)) {
       $('#c-handle-label').textContent = CONTACT_METHODS[method].field;
+      $('#c-handle-hint').textContent = method === 'snapchat'
+        ? 'Your username or your Snapchat link.'
+        : `Your handle or a link to your profile. ${quiz.display_name} will be able to see your public profile.`;
       $('#e-handle').hidden = true;
       $('#c-handle-wrap').classList.remove('invalid');
     }
@@ -843,9 +854,10 @@ function renderMatch(pending, { resumed = false } = {}) {
       const site = CONTACT_METHODS[method].label;
       if (!raw) { showErr('e-handle', `Add your ${site} handle.`); $('#c-handle-wrap').classList.add('invalid'); ok = false; firstBad ??= '#c-handle'; }
       else if (!isValidHandle(method, value)) {
-        showErr('e-handle', method === 'instagram'
-          ? 'That doesn\u2019t look like an Instagram handle. Use letters, numbers, dots or underscores.'
-          : 'That doesn\u2019t look like an X handle. Use up to 15 letters, numbers or underscores.');
+        showErr('e-handle', {
+          instagram: 'That doesn\u2019t look like an Instagram handle. Use letters, numbers, dots or underscores.',
+          snapchat: 'That doesn\u2019t look like a Snapchat username. Use 3 to 15 letters, numbers, dots, dashes or underscores, starting with a letter.',
+        }[method] || 'That doesn\u2019t look like an X handle. Use up to 15 letters, numbers or underscores.');
         $('#c-handle-wrap').classList.add('invalid'); ok = false; firstBad ??= '#c-handle';
       }
     } else if (method === 'whatsapp') {
@@ -883,6 +895,7 @@ function renderMatch(pending, { resumed = false } = {}) {
 
     switch (data.error) {
       case 'invalid_instagram':
+      case 'invalid_snapchat':
       case 'invalid_x':
         showErr('e-handle', 'That handle doesn\u2019t look right. Check it and try again.');
         $('#c-handle-wrap').classList.add('invalid');
@@ -910,7 +923,7 @@ function finish(method) {
   render(`
     <div class="qz-sent-icon" aria-hidden="true">${ICON_CHECK}</div>
     <h2 class="result-title">Sent to ${nameHtml()}</h2>
-    <p class="subtitle">${nameHtml()} has your details now. If it feels right, they’ll reach out on ${CONTACT_METHODS[method]?.via || 'the details you left'}.${isHandleMethod(method) ? ' Keep an eye on your message requests too.' : ''} Good luck!</p>
+    <p class="subtitle">${nameHtml()} has your details now. If it feels right, they’ll reach out on ${CONTACT_METHODS[method]?.via || 'the details you left'}.${method === 'snapchat' ? ' Keep an eye on your friend requests too.' : isHandleMethod(method) ? ' Keep an eye on your message requests too.' : ''} Good luck!</p>
     ${tipCard()}
     ${exploreSlot({ more: true })}
     ${isDemo

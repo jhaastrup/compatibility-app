@@ -139,6 +139,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .btn-instagram:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(220, 39, 67, 0.4); }
 .btn-x { background: #000; color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); }
 .btn-x:hover { transform: translateY(-2px); background: #111; }
+.btn-snapchat { background: #fffc00; color: #111; font-weight: 700; }
+.btn-snapchat:hover { transform: translateY(-2px); background: #fff633; }
 .btn-danger { background: rgba(255, 138, 138, 0.14); color: var(--danger); border: 1px solid rgba(255, 138, 138, 0.3); }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
 

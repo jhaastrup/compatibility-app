@@ -264,30 +264,36 @@ export const IMPORTANCE = {
 };
 
 // How matches can reach a creator. Order here is the order shown everywhere.
-export const METHOD_ORDER = ['instagram', 'x', 'whatsapp', 'email'];
+export const METHOD_ORDER = ['instagram', 'snapchat', 'x', 'whatsapp', 'email'];
 export const CONTACT_METHODS = {
   instagram: { label: 'Instagram', field: 'Instagram handle', via: 'Instagram' },
+  snapchat: { label: 'Snapchat', field: 'Snapchat username', via: 'Snapchat' },
   x: { label: 'X', field: 'X (Twitter) handle', via: 'X' },
   whatsapp: { label: 'WhatsApp', field: 'WhatsApp number', via: 'WhatsApp' },
   email: { label: 'Email', field: 'Email', via: 'email' },
 };
-export const isHandleMethod = (m) => m === 'instagram' || m === 'x';
+export const isHandleMethod = (m) => m === 'instagram' || m === 'snapchat' || m === 'x';
 
 // Accepts "@name", "name" or a pasted profile link and returns just the handle.
 export function normalizeHandle(method, raw) {
   let v = String(raw || '').trim();
   v = v.replace(/^(https?:\/\/)?(www\.|m\.|mobile\.)?(instagram\.com|instagr\.am|x\.com|twitter\.com)\//i, '');
+  v = v.replace(/^(https?:\/\/)?(www\.)?snapchat\.com\/(add\/)?/i, ''); // snapchat.com/add/name or snapchat.com/@name
   v = v.replace(/[/?#].*$/, '');
   v = v.replace(/^@+/, '');
-  return method === 'instagram' ? v.toLowerCase() : v;
+  return method === 'instagram' || method === 'snapchat' ? v.toLowerCase() : v;
 }
 
 export function isValidHandle(method, handle) {
   if (method === 'instagram') return /^[a-z0-9._]{1,30}$/.test(handle) && /[a-z0-9]/.test(handle);
+  // Snapchat: 3 to 15 characters, starting with a letter and ending with a letter or number.
+  if (method === 'snapchat') return /^[a-z][a-z0-9._-]{1,13}[a-z0-9]$/.test(handle);
   return /^[A-Za-z0-9_]{1,15}$/.test(handle);
 }
 
 export function profileLink(method, handle) {
   const h = encodeURIComponent(handle);
-  return method === 'instagram' ? `https://www.instagram.com/${h}/` : `https://x.com/${h}`;
+  if (method === 'instagram') return `https://www.instagram.com/${h}/`;
+  if (method === 'snapchat') return `https://www.snapchat.com/add/${h}`;
+  return `https://x.com/${h}`;
 }

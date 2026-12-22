@@ -59,7 +59,7 @@ function quizProblem(db, q) {
   if (!['male', 'female', 'both'].includes(q.seeking ?? 'both')) return fail('quizzes_seeking_check failed', '23514');
   if (!Number.isInteger(q.threshold) || q.threshold < 0 || q.threshold > 100) return fail('threshold check failed', '23514');
   if (!Array.isArray(q.contact_methods) || q.contact_methods.length < 1
-      || q.contact_methods.some((m) => !['instagram', 'x', 'whatsapp', 'email'].includes(m))) {
+      || q.contact_methods.some((m) => !['instagram', 'snapchat', 'x', 'whatsapp', 'email'].includes(m))) {
     return fail('contact_methods check failed', '23514');
   }
   return null;
@@ -347,6 +347,13 @@ export function createDemoClient() {
         } else if (!/^[A-Za-z0-9_]{1,15}$/.test(value)) {
           return ok({ ok: false, error: 'invalid_x' });
         }
+      } else if (p_method === 'snapchat') {
+        value = value
+          .replace(/^(https?:\/\/)?(www\.)?snapchat\.com\/(add\/)?/i, '')
+          .replace(/[/?#].*$/, '')
+          .replace(/^@+/, '')
+          .toLowerCase();
+        if (!/^[a-z][a-z0-9._-]{1,13}[a-z0-9]$/.test(value)) return ok({ ok: false, error: 'invalid_snapchat' });
       } else if (p_method === 'email') {
         value = value.toLowerCase();
         if (value.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) return ok({ ok: false, error: 'invalid_email' });
@@ -550,8 +557,8 @@ export function createDemoClient() {
           '40-49': count(db.attempts, (a) => a.age >= 40 && a.age <= 49),
           '50+': count(db.attempts, (a) => a.age >= 50),
         },
-        contact_methods: by(db.matches, 'contact_method', ['instagram', 'x', 'whatsapp', 'email']),
-        methods_offered: Object.fromEntries(['instagram', 'x', 'whatsapp', 'email']
+        contact_methods: by(db.matches, 'contact_method', ['instagram', 'snapchat', 'x', 'whatsapp', 'email']),
+        methods_offered: Object.fromEntries(['instagram', 'snapchat', 'x', 'whatsapp', 'email']
           .map((m) => [m, count(live, (q) => (q.contact_methods || []).includes(m))])),
         follow_up: by(db.matches, 'status', ['new', 'contacted', 'archived']),
         seeking: Object.fromEntries(['female', 'male', 'both'].map((k) => {

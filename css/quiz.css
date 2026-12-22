@@ -136,6 +136,12 @@
 .qz .check input[type="checkbox"]:checked::after { opacity: 1; }
 .qz .check input[type="checkbox"]:focus-visible { outline: 2px solid var(--rose-light); outline-offset: 2px; }
 
+/* "Before you share": Compatible only introduces people */
+.qz-safety { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.85rem 0.9rem; border-radius: 14px; background: rgba(241, 207, 166, 0.08); border: 1px solid rgba(241, 207, 166, 0.3); }
+.qz-safety svg { flex: none; width: 22px; height: 22px; margin-top: 1px; fill: none; stroke: var(--qz-gold-soft); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.qz-safety p { font-size: 0.84rem; line-height: 1.5; color: rgba(253, 246, 240, 0.85); }
+.qz-safety .qz-safety-title { font-size: 0.88rem; font-weight: 700; color: var(--cream); margin-bottom: 0.15rem; }
+
 /* Sent */
 .qz-sent-icon { width: 60px; height: 60px; margin: 0 auto 1rem; border-radius: 50%; background: rgba(127, 209, 168, 0.16); border: 1.5px solid rgba(127, 209, 168, 0.5); display: flex; align-items: center; justify-content: center; }
 .qz-sent-icon svg { width: 28px; height: 28px; fill: none; stroke: #9be0bd; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }

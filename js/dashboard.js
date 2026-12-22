@@ -249,8 +249,8 @@ function matchCard(m) {
   let contactClass;
   if (isHandle) {
     contactHref = profileLink(method, m.contact_value);
-    contactLabel = method === 'instagram' ? 'View Instagram profile' : 'View X profile';
-    contactClass = method === 'instagram' ? 'btn-instagram' : 'btn-x';
+    contactLabel = { instagram: 'View Instagram profile', snapchat: 'Add on Snapchat' }[method] || 'View X profile';
+    contactClass = { instagram: 'btn-instagram', snapchat: 'btn-snapchat' }[method] || 'btn-x';
   } else if (isWa) {
     contactHref = waChatLink(m.contact_value, greeting);
     contactLabel = 'Say hi on WhatsApp';
