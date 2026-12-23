@@ -52,15 +52,6 @@
 
         <div id="quizzes"><div class="spinner" role="status" aria-label="Loading"></div></div>
 
-        <section id="matches-section" hidden>
-          <h2 class="section-title">Matches <span class="pill-tag pill-new" id="new-count" hidden></span></h2>
-          <div class="toolbar">
-            <div class="seg" role="group" aria-label="Filter matches" id="status-filter"></div>
-            <select class="select" id="quiz-filter" aria-label="Filter by quiz" style="max-width:240px" hidden></select>
-          </div>
-          <div id="matches" class="match-list"></div>
-        </section>
-
         <section class="panel explore-about about-card" id="about-card" hidden>
           <h2>About you</h2>
           <p class="panel-sub">Explore uses this to show quizzes you could match, so it doesn&rsquo;t ask every time. It&rsquo;s never shown on your quiz.</p>
@@ -85,6 +76,15 @@
               <button type="button" class="btn btn-ghost btn-sm" id="about-clear" hidden>Forget this</button>
             </div>
           </form>
+        </section>
+
+        <section id="matches-section" hidden>
+          <h2 class="section-title">Matches <span class="pill-tag pill-new" id="new-count" hidden></span></h2>
+          <div class="toolbar">
+            <div class="seg" role="group" aria-label="Filter matches" id="status-filter"></div>
+            <select class="select" id="quiz-filter" aria-label="Filter by quiz" style="max-width:240px" hidden></select>
+          </div>
+          <div id="matches" class="match-list"></div>
         </section>
 
         <div class="sponsor-slot" data-sponsor="dashboard" hidden></div>
