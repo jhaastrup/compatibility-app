@@ -210,6 +210,9 @@ main.page { flex: 1; padding: 2rem 0 6rem; }
 .explore-age { width: 120px; font-size: 1.2rem; text-align: center; -moz-appearance: textfield; appearance: textfield; }
 .explore-age::-webkit-inner-spin-button, .explore-age::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .explore-about .error-text { margin: -0.5rem 0 1rem; }
+/* The same fields on the dashboard (About you), full width like the other panels */
+.about-card.explore-about { max-width: none; margin: 2rem 0; }
+.about-card .about-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .browse-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 0.9rem; }
 .browse-filter { display: flex; flex-direction: column; min-width: 240px; }
 .browse-who { color: var(--text-secondary); font-size: 0.9rem; margin: 0; }

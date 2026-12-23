@@ -219,6 +219,30 @@ export async function requireSession() {
 // signs in with Google, so the dashboard can record it with their account.
 export const ADULT_KEY = 'compatible-adult-confirmed-at';
 
+// Age and gender for Explore. Signed-in people can keep them on their account
+// (from the dashboard, or the first time they fill them in on Explore) so
+// Explore doesn't ask on every visit. Kept in the account's metadata and never
+// shown on their quiz. The age is saved with the day it was given, so it goes
+// up by itself each year.
+export function aboutFromUser(user) {
+  const m = user?.user_metadata || {};
+  const age = Number(m.explore_age);
+  if (!Number.isInteger(age) || age < 18 || age > 99) return null;
+  const set = Date.parse(m.explore_age_set || '');
+  const years = Number.isFinite(set) ? Math.max(0, Math.floor((Date.now() - set) / (365.25 * 864e5))) : 0;
+  const gender = m.explore_gender === 'male' || m.explore_gender === 'female' ? m.explore_gender : null;
+  return { age: Math.min(age + years, 99), gender };
+}
+
+// about: { age, gender } to save, or null to forget them. Resolves to true when saved.
+export async function saveAboutToAccount(about) {
+  const data = about
+    ? { explore_age: about.age, explore_age_set: new Date().toISOString().slice(0, 10), explore_gender: about.gender || null }
+    : { explore_age: null, explore_age_set: null, explore_gender: null };
+  const { error } = await sb.auth.updateUser({ data }).then((r) => r, () => ({ error: true }));
+  return !error;
+}
+
 // Common dialling codes. The first match for the visitor's time zone is preselected.
 export const DIAL_CODES = [
   { code: '234', label: '+234 Nigeria', zones: ['Africa/Lagos'] },

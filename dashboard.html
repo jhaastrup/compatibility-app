@@ -61,6 +61,32 @@
           <div id="matches" class="match-list"></div>
         </section>
 
+        <section class="panel explore-about about-card" id="about-card" hidden>
+          <h2>About you</h2>
+          <p class="panel-sub">Explore uses this to show quizzes you could match, so it doesn&rsquo;t ask every time. It&rsquo;s never shown on your quiz.</p>
+          <form id="about-form" novalidate>
+            <div class="explore-about-fields">
+              <div class="field">
+                <label for="about-age" class="field-label">Your age</label>
+                <input id="about-age" class="input explore-age" type="number" inputmode="numeric" min="18" max="99" aria-describedby="about-err">
+              </div>
+              <div class="field">
+                <p class="field-label" id="about-gender-label">I&rsquo;m a <span class="optional">(optional)</span></p>
+                <div class="seg" role="radiogroup" aria-labelledby="about-gender-label" id="about-gender">
+                  <button type="button" role="radio" data-gender="male">Man</button>
+                  <button type="button" role="radio" data-gender="female">Woman</button>
+                  <button type="button" role="radio" data-gender="">Skip</button>
+                </div>
+              </div>
+            </div>
+            <p id="about-err" class="error-text" hidden></p>
+            <div class="about-actions">
+              <button type="submit" class="btn btn-primary btn-sm" id="about-save">Save</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="about-clear" hidden>Forget this</button>
+            </div>
+          </form>
+        </section>
+
         <div class="sponsor-slot" data-sponsor="dashboard" hidden></div>
 
         <section class="panel support-card" data-tip hidden>

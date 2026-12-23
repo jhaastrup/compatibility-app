@@ -1,7 +1,10 @@
 // Explore: browse live quizzes from people who switched on "Show my quiz to
 // people near me", filtered by the visitor's age (and gender, if they say) and
 // by country. Uses browse_quizzes() in supabase/browse.sql.
-import { sb, CONFIG, $, $$, escapeHtml, storage, quizLink, setupBanner, TIP_URL, TIP_URL_USD } from './lib.js';
+import {
+  sb, CONFIG, $, $$, escapeHtml, storage, quizLink, setupBanner, TIP_URL, TIP_URL_USD, toast,
+  aboutFromUser, saveAboutToAccount,
+} from './lib.js';
 
 const session = storage('session');
 const local = storage();
@@ -17,6 +20,7 @@ $('#year').textContent = new Date().getFullYear();
 
 const app = $('#explore-app');
 let me = session.get(ME_KEY);       // set here, or by a quiz the visitor took in this tab
+let user = null;                    // the signed-in account, if any (its saved age wins over the tab's)
 let country = null;                 // null = the visitor's own country, 'ALL' = everywhere
 let loaded = [];
 let total = 0;
@@ -56,7 +60,9 @@ function renderAboutYou(message = '') {
   app.innerHTML = `
     <form class="panel explore-about" id="about" novalidate>
       <h2>First, a bit about you</h2>
-      <p class="panel-sub">So we only show quizzes you could match. We don&rsquo;t save it.</p>
+      <p class="panel-sub">${user
+        ? 'So we only show quizzes you could match. We&rsquo;ll remember it on your account, so Explore won&rsquo;t ask again. You can change it in your dashboard.'
+        : 'So we only show quizzes you could match. We don&rsquo;t save it.'}</p>
       <div class="explore-about-fields">
         <div class="field">
           <label for="age" class="field-label">How old are you?</label>
@@ -97,6 +103,9 @@ function renderAboutYou(message = '') {
     }
     me = { age: Math.min(v, 99), gender: picked };
     session.set(ME_KEY, me);
+    if (user) {
+      saveAboutToAccount(me).then((ok) => { if (ok) toast('Saved to your account. Explore won\u2019t ask again.'); });
+    }
     country = null;
     load(true);
   });
@@ -291,16 +300,23 @@ function render(data) {
 
 // ---------------------------------------------------------------- start
 (async () => {
-  const { data } = await sb.auth.getSession();
-  if (data?.session) {
+  const { data } = await sb.auth.getSession().then((r) => r, () => ({ data: null }));
+  user = data?.session?.user || null;
+  if (user) {
     $('#nav-signin').textContent = 'Dashboard';
     $$('a[href="/login.html"]').forEach((a) => { a.href = '/dashboard.html'; });
   }
+  // Signed in with an age saved on the account: no need to ask.
+  const saved = aboutFromUser(user);
+  if (saved) {
+    me = saved;
+    session.set(ME_KEY, me);
+  }
+  count('browse_view');
+  if (usedUpToday()) renderUsedUp();
+  else if (me && Number(me.age) >= 18) { if (!showSavedList()) load(true); }
+  else renderAboutYou();
 })();
-count('browse_view');
-if (usedUpToday()) renderUsedUp();
-else if (me && Number(me.age) >= 18) { if (!showSavedList()) load(true); }
-else renderAboutYou();
 
 // The back button can bring this page back exactly as it was left. Catch up
 // without asking the database: used up for today, or a quiz taken since.

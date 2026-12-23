@@ -1,6 +1,7 @@
 import {
   sb, CONFIG, $, $$, escapeHtml, quizLink, waChatLink, waShareLink, copyText, toast, timeAgo,
   requireSession, setupBanner, CONTACT_METHODS, isHandleMethod, profileLink, ADULT_KEY,
+  aboutFromUser, saveAboutToAccount,
 } from './lib.js';
 
 setupBanner();
@@ -33,6 +34,7 @@ function saveAdultConfirmation() {
 
 function start() {
   saveAdultConfirmation();
+  setupAbout();
   // Country only, for the owner's "Where people are from" stats.
   sb.rpc('record_country').then(() => {}, () => {});
   $('#who').textContent = session.user.email || '';
@@ -44,6 +46,59 @@ function start() {
   loadAll();
   // Only the site owner sees the link to the owner dashboard.
   sb.rpc('is_admin').then(({ data }) => { if (data === true) $('#admin-link').hidden = false; });
+}
+
+// "About you": the age and gender Explore uses, saved on the account (lib.js).
+function setupAbout() {
+  const card = $('#about-card');
+  if (!card) return;
+  const age = $('#about-age');
+  const err = $('#about-err');
+  let gender = null;
+  const showGender = () => $$('#about-gender [data-gender]').forEach((b) => {
+    const on = (b.dataset.gender || null) === gender;
+    b.setAttribute('aria-pressed', on);
+    b.setAttribute('aria-checked', on);
+  });
+  const fill = (about) => {
+    age.value = about?.age ?? '';
+    gender = about?.gender ?? null;
+    showGender();
+    $('#about-clear').hidden = !about;
+  };
+  fill(aboutFromUser(session.user));
+  card.hidden = false;
+
+  $$('#about-gender [data-gender]').forEach((b) => b.addEventListener('click', () => {
+    gender = b.dataset.gender || null;
+    showGender();
+  }));
+  $('#about-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const v = Number(age.value);
+    if (!Number.isInteger(v) || v < 18 || v > 99) {
+      err.textContent = Number.isInteger(v) && v > 0 && v < 18
+        ? 'Compatible is for adults, so this needs to be 18 or more.'
+        : 'Enter your age in years.';
+      err.hidden = false;
+      age.focus();
+      return;
+    }
+    err.hidden = true;
+    const btn = $('#about-save');
+    btn.disabled = true;
+    const ok = await saveAboutToAccount({ age: v, gender });
+    btn.disabled = false;
+    if (!ok) { toast('Couldn\u2019t save that. Try again.', 'error'); return; }
+    $('#about-clear').hidden = false;
+    toast('Saved. Explore will use this.');
+  });
+  $('#about-clear').addEventListener('click', async () => {
+    if (!(await saveAboutToAccount(null))) { toast('Couldn\u2019t do that. Try again.', 'error'); return; }
+    fill(null);
+    err.hidden = true;
+    toast('Forgotten. Explore will ask again.');
+  });
 }
 
 async function loadAll() {
