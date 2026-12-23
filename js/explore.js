@@ -5,7 +5,7 @@ import { sb, CONFIG, $, $$, escapeHtml, storage, quizLink, setupBanner, TIP_URL,
 
 const session = storage('session');
 const local = storage();
-const PAGE = 12;
+const PAGE = 24; // the most browse_quizzes returns; each load costs about the same whatever the size
 const ME_KEY = 'explore-me';    // { age, gender } for this browser tab only
 const SEED_KEY = 'explore-seed'; // keeps the order the same while paging
 const LIST_KEY = 'explore-list'; // the list as last loaded, for coming back to it
