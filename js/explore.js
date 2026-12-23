@@ -3,7 +3,7 @@
 // by country. Uses browse_quizzes() in supabase/browse.sql.
 import {
   sb, CONFIG, $, $$, escapeHtml, storage, quizLink, setupBanner, TIP_URL, TIP_URL_USD, toast,
-  aboutFromUser, saveAboutToAccount,
+  aboutFromUser, saveAboutToAccount, GENDER_LETTER, currentUser,
 } from './lib.js';
 
 const session = storage('session');
@@ -12,6 +12,7 @@ const PAGE = 24; // the most browse_quizzes returns; each load costs about the s
 const ME_KEY = 'explore-me';    // { age, gender } for this browser tab only
 const SEED_KEY = 'explore-seed'; // keeps the order the same while paging
 const LIST_KEY = 'explore-list'; // the list as last loaded, for coming back to it
+const FROM_KEY = 'explore-from'; // "Quizzes from": 'male', 'female' or everyone (null)
 const LIST_MS = 10 * 60 * 1000;
 
 setupBanner();
@@ -21,6 +22,7 @@ $('#year').textContent = new Date().getFullYear();
 const app = $('#explore-app');
 let me = session.get(ME_KEY);       // set here, or by a quiz the visitor took in this tab
 let user = null;                    // the signed-in account, if any (its saved age wins over the tab's)
+let from = ['male', 'female'].includes(session.get(FROM_KEY)) ? session.get(FROM_KEY) : null;
 let country = null;                 // null = the visitor's own country, 'ALL' = everywhere
 let loaded = [];
 let total = 0;
@@ -75,6 +77,7 @@ function renderAboutYou(message = '') {
             <button type="button" role="radio" data-gender="female" aria-checked="${g === 'female'}" aria-pressed="${g === 'female'}">Woman</button>
             <button type="button" role="radio" data-gender="" aria-checked="${!g}" aria-pressed="${!g}">Skip</button>
           </div>
+          ${user ? '<p class="field-hint">If you have a quiz, this shows on it in Explore as M or F.</p>' : ''}
         </div>
       </div>
       <p id="age-err" class="error-text" ${message ? '' : 'hidden'}>${escapeHtml(message)}</p>
@@ -104,7 +107,11 @@ function renderAboutYou(message = '') {
     me = { age: Math.min(v, 99), gender: picked };
     session.set(ME_KEY, me);
     if (user) {
-      saveAboutToAccount(me).then((ok) => { if (ok) toast('Saved to your account. Explore won\u2019t ask again.'); });
+      // Keep a "don't show my gender" they chose on the dashboard, maybe on another device.
+      const about = { ...me };
+      currentUser()
+        .then((fresh) => saveAboutToAccount({ ...about, shown: aboutFromUser(fresh || user)?.shown === false ? false : true }))
+        .then((ok) => { if (ok) toast('Saved to your account. Explore won\u2019t ask again.'); });
     }
     country = null;
     load(true);
@@ -122,6 +129,7 @@ async function load(fresh) {
   }
   const args = { p_country: country, p_age: me.age, p_exclude: takenSlugs(), p_seed: seed(), p_offset: loaded.length, p_limit: PAGE };
   if (me.gender) args.p_gender = me.gender;
+  if (from) args.p_from = from;
   const { data, error } = await sb.rpc('browse_quizzes', args).then((r) => r, () => ({ error: true }));
   busy = false;
   if (error || !data) {
@@ -144,14 +152,14 @@ async function load(fresh) {
 // filled up in the meantime says so when it's opened.
 function saveList(data) {
   const { quizzes, ...rest } = data;
-  session.set(LIST_KEY, { at: Date.now(), age: me.age, gender: me.gender ?? null, seed: seed(), country, data: rest, loaded, total });
+  session.set(LIST_KEY, { at: Date.now(), age: me.age, gender: me.gender ?? null, from, seed: seed(), country, data: rest, loaded, total });
 }
 
 function showSavedList() {
   const s = session.get(LIST_KEY);
   const old = Date.now() - Number(s?.at);
   if (!s || !(old >= 0 && old < LIST_MS) || !s.data || !Array.isArray(s.loaded)) return false;
-  if (s.age !== me.age || (s.gender ?? null) !== (me.gender ?? null) || s.seed !== seed()) return false;
+  if (s.age !== me.age || (s.gender ?? null) !== (me.gender ?? null) || (s.from ?? null) !== from || s.seed !== seed()) return false;
   const taken = new Set(takenSlugs());
   const kept = s.loaded.filter((q) => q && q.slug && !taken.has(q.slug));
   if (!kept.length) return false;
@@ -226,6 +234,9 @@ function card(q, visitorCountry) {
   url.searchParams.set('from', 'browse');
   const name = String(q.display_name || '');
   const initial = escapeHtml((Array.from(name.trim())[0] || '?').toUpperCase());
+  // "M" or "F" when the creator shows their gender (dashboard, About you).
+  const g = GENDER_LETTER[q.creator_gender];
+  const sex = g ? `<span class="ex-sex ex-sex-${g[0].toLowerCase()}" title="${g[1]}"><span aria-hidden="true">${g[0]}</span><span class="sr-only">${g[1]}</span></span>` : '';
   const near = visitorCountry && q.country === visitorCountry ? '<span class="ex-near">Near you</span>' : '';
   // The age range they're looking for ("18+" when it's open-ended).
   const lo = Number(q.min_age);
@@ -239,7 +250,7 @@ function card(q, visitorCountry) {
   return `<a class="ex-card" href="${escapeHtml(url.pathname + url.search)}">
       <span class="ex-head">
         <span class="ex-avatar ex-hue-${hue(name)}" aria-hidden="true">${initial}</span>
-        <span class="ex-who"><span class="ex-name">${escapeHtml(name)}</span><span class="ex-place">${flag(q.country)}${near}${ages}</span></span>
+        <span class="ex-who"><span class="ex-name-row"><span class="ex-name">${escapeHtml(name)}</span>${sex}</span><span class="ex-place">${flag(q.country)}${near}${ages}</span></span>
       </span>
       <span class="ex-title">${escapeHtml(title)}</span>
       ${chips}
@@ -268,6 +279,12 @@ function render(data) {
   if (loaded.length) {
     body = `<div class="ex-grid">${cardsHtml(data)}</div>
       ${loaded.length < total ? '<div class="browse-more"><button type="button" class="btn btn-secondary" id="more">Show more</button></div>' : ''}`;
+  } else if (from) {
+    body = `<div class="panel empty">
+        <h2>No quizzes from ${from === 'male' ? 'men' : 'women'} fit you yet</h2>
+        <p class="panel-sub">Creators have only just started showing their gender, so more appear every day.</p>
+        <button type="button" class="btn btn-secondary" id="see-everyone">Show everyone</button>
+      </div>`;
   } else if (data.country && Number(data.all_total) > 0) {
     body = `<div class="panel empty">
         <h2>No quizzes from ${escapeHtml(here)} fit you yet</h2>
@@ -282,15 +299,32 @@ function render(data) {
   }
   app.innerHTML = `
     <div class="browse-bar">
-      <label class="browse-filter">
-        <span class="field-label">Country</span>
-        <select class="select" id="country">${countryOptions(data)}</select>
-      </label>
+      <div class="browse-filters">
+        <label class="browse-filter">
+          <span class="field-label">Country</span>
+          <select class="select" id="country">${countryOptions(data)}</select>
+        </label>
+        <label class="browse-filter">
+          <span class="field-label">Quizzes from</span>
+          <select class="select" id="from">
+            <option value=""${from ? '' : ' selected'}>Everyone</option>
+            <option value="male"${from === 'male' ? ' selected' : ''}>Men</option>
+            <option value="female"${from === 'female' ? ' selected' : ''}>Women</option>
+          </select>
+        </label>
+      </div>
       <p class="browse-who">Showing quizzes for ${escapeHtml(who)} &middot; <button type="button" class="link-btn" id="change">Change</button></p>
     </div>
-    <p class="browse-count" role="status">${total === 1 ? '1 quiz' : `${total} quizzes`}${here ? ` from people in ${escapeHtml(here)}` : ''}</p>
+    <p class="browse-count" role="status">${total === 1 ? '1 quiz' : `${total} quizzes`}${from ? ` from ${from === 'male' ? 'men' : 'women'}` : here ? ' from people' : ''}${here ? ` in ${escapeHtml(here)}` : ''}${from ? '<span class="browse-note"> &middot; only creators who show their gender</span>' : ''}</p>
     ${body}`;
   $('#country').addEventListener('change', (e) => { country = e.target.value; load(true); });
+  $('#from').addEventListener('change', (e) => {
+    from = ['male', 'female'].includes(e.target.value) ? e.target.value : null;
+    session.set(FROM_KEY, from);
+    load(true);
+  });
+  const everyone = $('#see-everyone');
+  if (everyone) everyone.addEventListener('click', () => { from = null; session.set(FROM_KEY, null); load(true); });
   $('#change').addEventListener('click', () => renderAboutYou());
   const more = $('#more');
   if (more) more.addEventListener('click', () => { more.disabled = true; load(false); });

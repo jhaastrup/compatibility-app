@@ -82,6 +82,13 @@ export function createDemoClient() {
     async getSession() {
       return { data: { session: load().session }, error: null };
     },
+    // Like Auth's getUser(): the account as stored now, not as the session saved it.
+    async getUser() {
+      const db = load();
+      if (!db.session) return { data: { user: null }, error: { message: 'Not signed in' } };
+      const row = db.users.find((u) => u.id === db.session.user.id);
+      return { data: { user: { ...db.session.user, user_metadata: { ...(row?.user_metadata || db.session.user.user_metadata || {}) } } }, error: null };
+    },
     async signInWithOtp({ email }) {
       const db = load();
       const addr = String(email || '').trim().toLowerCase();
@@ -102,6 +109,8 @@ export function createDemoClient() {
       const db = load();
       if (!db.session) return { data: { user: null }, error: { message: 'Not signed in' } };
       db.session.user.user_metadata = { ...(db.session.user.user_metadata || {}), ...(data || {}) };
+      const row = db.users.find((u) => u.id === db.session.user.id); // so Explore sees it, like auth.users
+      if (row) row.user_metadata = { ...db.session.user.user_metadata };
       save(db);
       return { data: { user: db.session.user }, error: null };
     },
@@ -430,16 +439,22 @@ export function createDemoClient() {
 
     // Mirrors browse_quizzes() in supabase/browse.sql, without countries,
     // daily counts or a seeded order. Your own quizzes show too, as above.
-    browse_quizzes({ p_age = null, p_gender = null, p_exclude = [], p_offset = 0, p_limit = 12 }, db) {
+    browse_quizzes({ p_age = null, p_gender = null, p_exclude = [], p_offset = 0, p_limit = 12, p_from = null }, db) {
       const skip = new Set((p_exclude || []).map((x) => String(x).toLowerCase()));
+      // The creator's gender, only when they show it (like explore_list.creator_gender).
+      const shownGender = (q) => {
+        const m = db.users.find((u) => u.id === q.owner_id)?.user_metadata || {};
+        return ['male', 'female'].includes(m.explore_gender) && m.explore_gender_public === true ? m.explore_gender : null;
+      };
       const all = db.quizzes
         .filter((q) => q.is_published && q.in_explore && !skip.has(q.slug))
         .filter((q) => p_age == null || (p_age >= q.min_age && p_age <= q.max_age))
-        .filter((q) => !['male', 'female'].includes(p_gender) || (q.seeking ?? 'both') === 'both' || q.seeking === p_gender);
+        .filter((q) => !['male', 'female'].includes(p_gender) || (q.seeking ?? 'both') === 'both' || q.seeking === p_gender)
+        .filter((q) => !['male', 'female'].includes(p_from) || shownGender(q) === p_from);
       const page = all.slice(Math.max(0, p_offset || 0), Math.max(0, p_offset || 0) + Math.min(Math.max(p_limit || 12, 1), 24))
         .map((q) => ({
           slug: q.slug, display_name: q.display_name, headline: q.headline || null, questions: quizQuestions(db, q.id).length, country: null,
-          min_age: q.min_age, max_age: q.max_age, sample: sampleQuestions(db, q.id),
+          min_age: q.min_age, max_age: q.max_age, sample: sampleQuestions(db, q.id), creator_gender: shownGender(q),
         }));
       return ok({ visitor_country: null, country: null, total: all.length, all_total: all.length, countries: [], quizzes: page });
     },

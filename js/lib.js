@@ -221,9 +221,13 @@ export const ADULT_KEY = 'compatible-adult-confirmed-at';
 
 // Age and gender for Explore. Signed-in people can keep them on their account
 // (from the dashboard, or the first time they fill them in on Explore) so
-// Explore doesn't ask on every visit. Kept in the account's metadata and never
-// shown on their quiz. The age is saved with the day it was given, so it goes
-// up by itself each year.
+// Explore doesn't ask on every visit. Kept in the account's metadata. The age
+// is never shown and is saved with the day it was given, so it goes up by
+// itself each year. The gender also shows on their quiz in Explore as M or F
+// (explore_gender_public), so people can filter by it; Explore's list picks
+// that up within 2 minutes (supabase/explore-list.sql).
+// shown: true / false once they've chosen, null if they saved a gender before
+// it could be shown (22-23 Dec) and haven't been asked yet.
 export function aboutFromUser(user) {
   const m = user?.user_metadata || {};
   const age = Number(m.explore_age);
@@ -231,17 +235,35 @@ export function aboutFromUser(user) {
   const set = Date.parse(m.explore_age_set || '');
   const years = Number.isFinite(set) ? Math.max(0, Math.floor((Date.now() - set) / (365.25 * 864e5))) : 0;
   const gender = m.explore_gender === 'male' || m.explore_gender === 'female' ? m.explore_gender : null;
-  return { age: Math.min(age + years, 99), gender };
+  const shown = typeof m.explore_gender_public === 'boolean' ? m.explore_gender_public : null;
+  return { age: Math.min(age + years, 99), gender, shown };
 }
 
-// about: { age, gender } to save, or null to forget them. Resolves to true when saved.
+// about: { age, gender, shown } to save, or null to forget them. shown is
+// whether the gender shows on their quiz in Explore (yes unless they said no).
+// Resolves to true when saved.
 export async function saveAboutToAccount(about) {
   const data = about
-    ? { explore_age: about.age, explore_age_set: new Date().toISOString().slice(0, 10), explore_gender: about.gender || null }
-    : { explore_age: null, explore_age_set: null, explore_gender: null };
+    ? {
+        explore_age: about.age,
+        explore_age_set: new Date().toISOString().slice(0, 10),
+        explore_gender: about.gender || null,
+        explore_gender_public: about.gender ? about.shown !== false : null,
+      }
+    : { explore_age: null, explore_age_set: null, explore_gender: null, explore_gender_public: null };
   const { error } = await sb.auth.updateUser({ data }).then((r) => r, () => ({ error: true }));
   return !error;
 }
+
+// The account as Auth has it now. A session saved in this browser can be
+// older than a change made on another device (for example "About you").
+export async function currentUser() {
+  const { data } = await sb.auth.getUser().then((r) => r, () => ({ data: null }));
+  return data?.user || null;
+}
+
+// Explore cards: "M" or "F" for a creator who shows their gender.
+export const GENDER_LETTER = { male: ['M', 'Man'], female: ['F', 'Woman'] };
 
 // Common dialling codes. The first match for the visitor's time zone is preselected.
 export const DIAL_CODES = [

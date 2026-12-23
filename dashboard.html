@@ -54,7 +54,14 @@
 
         <section class="panel explore-about about-card" id="about-card" hidden>
           <h2>About you</h2>
-          <p class="panel-sub">Explore uses this to show quizzes you could match, so it doesn&rsquo;t ask every time. It&rsquo;s never shown on your quiz.</p>
+          <p class="panel-sub">Explore uses this to show you quizzes you could match, so it doesn&rsquo;t ask every time. Your age is never shown.</p>
+          <div class="about-ask" id="about-ask" hidden>
+            <p><strong>New:</strong> people can now filter Explore by men or women. Show &ldquo;<span id="about-ask-letter">M</span>&rdquo; on your quiz so they can find you?</p>
+            <div class="about-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="about-ask-yes">Show it</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="about-ask-no">Not now</button>
+            </div>
+          </div>
           <form id="about-form" novalidate>
             <div class="explore-about-fields">
               <div class="field">
@@ -68,6 +75,10 @@
                   <button type="button" role="radio" data-gender="female">Woman</button>
                   <button type="button" role="radio" data-gender="">Skip</button>
                 </div>
+                <label class="about-show" id="about-show-row" hidden>
+                  <input type="checkbox" id="about-show">
+                  <span>Show &ldquo;<strong id="about-show-letter">M</strong>&rdquo; on my quiz in Explore, so people can filter by it</span>
+                </label>
               </div>
             </div>
             <p id="about-err" class="error-text" hidden></p>

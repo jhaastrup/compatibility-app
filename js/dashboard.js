@@ -1,7 +1,7 @@
 import {
   sb, CONFIG, $, $$, escapeHtml, quizLink, waChatLink, waShareLink, copyText, toast, timeAgo,
   requireSession, setupBanner, CONTACT_METHODS, isHandleMethod, profileLink, ADULT_KEY,
-  aboutFromUser, saveAboutToAccount,
+  aboutFromUser, saveAboutToAccount, GENDER_LETTER, currentUser,
 } from './lib.js';
 
 setupBanner();
@@ -49,30 +49,58 @@ function start() {
 }
 
 // "About you": the age and gender Explore uses, saved on the account (lib.js).
+// The gender also shows on their quiz in Explore as M or F unless they untick it.
+// People who saved a gender before it could be shown are asked once (about-ask).
 function setupAbout() {
   const card = $('#about-card');
   if (!card) return;
   const age = $('#about-age');
   const err = $('#about-err');
+  const show = $('#about-show');
+  let saved = aboutFromUser(session.user);
   let gender = null;
-  const showGender = () => $$('#about-gender [data-gender]').forEach((b) => {
-    const on = (b.dataset.gender || null) === gender;
-    b.setAttribute('aria-pressed', on);
-    b.setAttribute('aria-checked', on);
-  });
+  const letter = (g) => (GENDER_LETTER[g] || ['M'])[0];
+  const paint = () => {
+    $$('#about-gender [data-gender]').forEach((b) => {
+      const on = (b.dataset.gender || null) === gender;
+      b.setAttribute('aria-pressed', on);
+      b.setAttribute('aria-checked', on);
+    });
+    $('#about-show-row').hidden = !gender;
+    $('#about-show-letter').textContent = letter(gender);
+  };
   const fill = (about) => {
+    saved = about;
     age.value = about?.age ?? '';
     gender = about?.gender ?? null;
-    showGender();
+    show.checked = about?.shown === true;
+    paint();
     $('#about-clear').hidden = !about;
+    const ask = !!(about?.gender && about.shown === null);
+    $('#about-ask').hidden = !ask;
+    if (ask) $('#about-ask-letter').textContent = letter(about.gender);
   };
-  fill(aboutFromUser(session.user));
+  fill(saved);
   card.hidden = false;
+  // About to ask? Check first that they haven't answered on another device.
+  if (saved?.gender && saved.shown === null) {
+    currentUser().then((fresh) => { if (fresh) fill(aboutFromUser(fresh)); });
+  }
 
   $$('#about-gender [data-gender]').forEach((b) => b.addEventListener('click', () => {
+    const was = gender;
     gender = b.dataset.gender || null;
-    showGender();
+    if (gender && !was) show.checked = true; // adding a gender shows it, unless they untick
+    paint();
   }));
+  const save = async (about, done) => {
+    if (!(await saveAboutToAccount(about))) { toast('Couldn\u2019t save that. Try again.', 'error'); return false; }
+    fill(aboutFromUser({ user_metadata: {
+      explore_age: about.age, explore_age_set: new Date().toISOString().slice(0, 10),
+      explore_gender: about.gender, explore_gender_public: about.gender ? about.shown !== false : null } }));
+    toast(done);
+    return true;
+  };
   $('#about-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const v = Number(age.value);
@@ -87,12 +115,13 @@ function setupAbout() {
     err.hidden = true;
     const btn = $('#about-save');
     btn.disabled = true;
-    const ok = await saveAboutToAccount({ age: v, gender });
+    await save({ age: v, gender, shown: show.checked },
+      gender && show.checked ? `Saved. \u201c${letter(gender)}\u201d shows on your quiz in Explore within a few minutes.` : 'Saved. Explore will use this.');
     btn.disabled = false;
-    if (!ok) { toast('Couldn\u2019t save that. Try again.', 'error'); return; }
-    $('#about-clear').hidden = false;
-    toast('Saved. Explore will use this.');
   });
+  $('#about-ask-yes').addEventListener('click', () => saved && save({ ...saved, shown: true },
+    `Done. \u201c${letter(saved.gender)}\u201d shows on your quiz in Explore within a few minutes.`));
+  $('#about-ask-no').addEventListener('click', () => saved && save({ ...saved, shown: false }, 'OK, your gender stays off your quiz.'));
   $('#about-clear').addEventListener('click', async () => {
     if (!(await saveAboutToAccount(null))) { toast('Couldn\u2019t do that. Try again.', 'error'); return; }
     fill(null);
