@@ -4,9 +4,12 @@
 import { sb, CONFIG, $, $$, escapeHtml, storage, quizLink, setupBanner, TIP_URL, TIP_URL_USD } from './lib.js';
 
 const session = storage('session');
+const local = storage();
 const PAGE = 12;
 const ME_KEY = 'explore-me';    // { age, gender } for this browser tab only
 const SEED_KEY = 'explore-seed'; // keeps the order the same while paging
+const LIST_KEY = 'explore-list'; // the list as last loaded, for coming back to it
+const LIST_MS = 10 * 60 * 1000;
 
 setupBanner();
 $$('[data-app-name]').forEach((el) => { el.textContent = CONFIG.APP_NAME; });
@@ -117,9 +120,62 @@ async function load(fresh) {
     $('#retry').onclick = () => load(true);
     return;
   }
-  loaded = loaded.concat(data.quizzes || []);
+  // Skip any already shown (the order can shift a little when quizzes fill up).
+  const seen = new Set(loaded.map((q) => q.slug));
+  loaded = loaded.concat((data.quizzes || []).filter((q) => q && !seen.has(q.slug)));
   total = Number(data.total) || 0;
+  saveList(data);
   render(data);
+}
+
+// ---------------------------------------------------------------- coming back to the list
+// Most visits here are people coming back from a quiz they opened from this
+// list. For 10 minutes this tab shows the list it already has, minus the
+// quizzes taken since, instead of asking the database again. A quiz that
+// filled up in the meantime says so when it's opened.
+function saveList(data) {
+  const { quizzes, ...rest } = data;
+  session.set(LIST_KEY, { at: Date.now(), age: me.age, gender: me.gender ?? null, seed: seed(), country, data: rest, loaded, total });
+}
+
+function showSavedList() {
+  const s = session.get(LIST_KEY);
+  const old = Date.now() - Number(s?.at);
+  if (!s || !(old >= 0 && old < LIST_MS) || !s.data || !Array.isArray(s.loaded)) return false;
+  if (s.age !== me.age || (s.gender ?? null) !== (me.gender ?? null) || s.seed !== seed()) return false;
+  const taken = new Set(takenSlugs());
+  const kept = s.loaded.filter((q) => q && q.slug && !taken.has(q.slug));
+  if (!kept.length) return false;
+  const gone = s.loaded.length - kept.length;
+  country = s.country ?? null;
+  loaded = kept;
+  total = Math.max(kept.length, (Number(s.total) || 0) - gone);
+  render({ ...s.data, all_total: Math.max(0, (Number(s.data.all_total) || 0) - gone) });
+  return true;
+}
+
+// ---------------------------------------------------------------- used up for today
+// quiz.js keeps today's count (UTC days) and the daily limit in this browser.
+// Once today's quizzes are used up there's nothing here they could take, so
+// the list isn't loaded at all. The database still enforces the limit.
+function usedUpToday() {
+  const t = local.get('quizzes-today');
+  return !!t && t.day === new Date().toISOString().slice(0, 10)
+    && t.limit != null && Number(t.n) >= Number(t.limit);
+}
+
+function renderUsedUp() {
+  const next = new Date();
+  next.setUTCHours(24, 0, 0, 0); // the limit resets at midnight UTC
+  let at = '';
+  try { at = next.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch { /* old browser */ }
+  app.innerHTML = `
+    <div class="panel empty ex-done">
+      <h2>That&rsquo;s it for today</h2>
+      <p class="panel-sub">You&rsquo;ve taken as many quizzes as you can today. Come back ${at ? `after ${escapeHtml(at)}` : 'tomorrow'} to take more, or make your own quiz so people can find you.</p>
+      <a class="btn btn-primary" href="/">Make your own quiz</a>
+    </div>
+    ${tipCard()}`;
 }
 
 function countryOptions(data) {
@@ -242,5 +298,15 @@ function render(data) {
   }
 })();
 count('browse_view');
-if (me && Number(me.age) >= 18) load(true);
+if (usedUpToday()) renderUsedUp();
+else if (me && Number(me.age) >= 18) { if (!showSavedList()) load(true); }
 else renderAboutYou();
+
+// The back button can bring this page back exactly as it was left. Catch up
+// without asking the database: used up for today, or a quiz taken since.
+addEventListener('pageshow', (e) => {
+  if (!e.persisted) return;
+  if (usedUpToday()) { renderUsedUp(); return; }
+  const taken = new Set(takenSlugs());
+  if (me && loaded.some((q) => taken.has(q.slug))) showSavedList();
+});

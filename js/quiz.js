@@ -348,7 +348,8 @@ function takenToday() {
   return t && t.day === todayUtc() ? t.n : 0;
 }
 function countTakenToday(n = takenToday() + 1) {
-  store.set('quizzes-today', { day: todayUtc(), n });
+  // The limit is kept too, so the Explore page knows when today's are used up.
+  store.set('quizzes-today', { day: todayUtc(), n, limit: quiz?.visitor_limit ?? null });
 }
 
 async function load() {

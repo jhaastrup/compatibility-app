@@ -66,6 +66,8 @@
 .ex-tip-btns a:first-child { background: linear-gradient(135deg, #eac397, var(--gold-accent)); color: #2d1118; }
 .ex-tip-btns a + a { border: 1.5px solid rgba(234, 195, 151, 0.7); color: #f1cfa6; }
 
+.ex-done + .ex-tip { margin-top: 0.9rem; }
+
 .ex-body .browse-more .btn { min-width: 200px; }
 .ex-body .explore-cta { border-radius: 24px; background: linear-gradient(150deg, rgba(240, 132, 141, 0.2), rgba(212, 165, 116, 0.12)); border-color: rgba(240, 132, 141, 0.3); }
 .ex-body .explore-cta h2 { font-size: 1.5rem; }
