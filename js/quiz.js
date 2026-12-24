@@ -3,6 +3,7 @@ import {
   quizLink, toast,
   CONTACT_METHODS, METHOD_ORDER, isHandleMethod, normalizeHandle, isValidHandle,
 } from './lib.js';
+import { mountOffer, takeReturnCode, confirmReturn, waitingHtml } from './unlock.js';
 
 const app = $('#app');
 const store = storage();
@@ -358,6 +359,9 @@ async function load() {
     renderMessage('\u{1F50D}', 'Quiz not found', 'This link looks incomplete. Check it and try again.', { cta: true });
     return;
   }
+  // Back from paying for 5 more today (js/unlock.js): wait for the payment to be confirmed.
+  const code = takeReturnCode();
+  if (code) await confirmReturn(code, () => render(waitingHtml));
   const { data, error, cached } = await fetchQuiz();
   if (error) {
     renderMessage('⚠️', 'Something went wrong', 'We couldn’t load this quiz. Please try again in a moment.', { retry: load });
@@ -411,7 +415,42 @@ async function load() {
     if (Math.random() < 1 / every) sb.rpc('record_view', { p_slug: slug }).then(() => {}, () => {});
   }
   if (sourceKind && !quiz.preview) countExplore(`${sourceKind}_open`);
-  renderWelcome();
+  if (!resumeAnswers()) renderWelcome();
+}
+
+// Finished the quiz, hit today's limit and went to pay for 5 more: the
+// answers wait here (this browser only, 2 hours) so they don't redo it.
+const RESUME_MS = 2 * 60 * 60 * 1000;
+function keepAnswers() {
+  if (!quiz || age == null || !quiz.questions.every((q) => answers[q.id] !== undefined)) return;
+  store.set(`resume:${slug}`, { age, gender, answers: { ...answers }, at: Date.now() });
+}
+function resumeAnswers() {
+  const r = store.get(`resume:${slug}`);
+  if (!r) return false;
+  if (!(Date.now() - Number(r.at) < RESUME_MS) || !r.answers
+    || !quiz.questions.every((q) => Number.isInteger(r.answers[q.id]) && r.answers[q.id] >= 0 && r.answers[q.id] < q.options.length)) {
+    store.remove(`resume:${slug}`);
+    return false;
+  }
+  render(`
+    <span class="qz-avatar qz-avatar-lg" aria-hidden="true">${initialHtml()}</span>
+    <p class="qz-welcome-owner">${nameHtml()}’s quiz</p>
+    <h1>Your answers are still here</h1>
+    <p class="subtitle">You finished ${nameHtml()}’s quiz before you topped up. See if you two match.</p>
+    <button class="btn btn-primary btn-full" id="resume">See if we match</button>
+    <button class="btn btn-ghost btn-full" id="restart" style="margin-top:0.6rem">Start again</button>
+  `);
+  $('#resume').onclick = () => {
+    store.remove(`resume:${slug}`);
+    age = r.age;
+    gender = ['male', 'female'].includes(r.gender) ? r.gender : null;
+    Object.assign(answers, r.answers);
+    index = quiz.questions.length - 1;
+    submitAnswers();
+  };
+  $('#restart').onclick = () => { store.remove(`resume:${slug}`); renderWelcome(); };
+  return true;
 }
 
 // Daily limits keep the service free to run. 'quiz': this quiz has had all
@@ -423,7 +462,14 @@ function showDailyLimit(kind) {
   if (kind === 'quiz') {
     renderMessage('⏳', 'Full for today', `${quiz?.display_name || 'This'}’s quiz has had all the answers it can take today. Come back tomorrow and try again.`, { cta: true, extra: exploreSlot() + tip + reportBlock() });
   } else {
-    renderMessage('⏳', 'That’s it for today', 'You’ve taken as many quizzes as you can today. Come back tomorrow to take more.', { cta: true, extra: tip });
+    renderMessage('⏳', 'That’s it for today', 'You’ve taken as many quizzes as you can today. Come back tomorrow to take more.', {
+      cta: true, extra: `<div class="unlock" id="unlock" hidden></div><div id="limit-tip">${tip}</div>`,
+    });
+    // "Want 5 more today?" (js/unlock.js), in place of the tip while it's offered.
+    mountOffer($('#unlock'), {
+      tip: $('#limit-tip'), slug, from: fromParam, beforeLeave: keepAnswers,
+      onUnlocked: () => { if (!resumeAnswers()) renderWelcome(); },
+    });
   }
 }
 

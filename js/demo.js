@@ -16,7 +16,10 @@ const WEIGHTS = { dealbreaker: 5, important: 3, nice: 1 };
 const QUIZ_UPDATABLE = ['slug', 'display_name', 'headline', 'intro', 'min_age', 'max_age', 'seeking', 'threshold',
   'contact_methods', 'notify_by_email', 'is_published', 'in_explore'];
 
-const fresh = () => ({ users: [], session: null, quizzes: [], questions: [], attempts: [], matches: [] });
+const fresh = () => ({ users: [], session: null, quizzes: [], questions: [], attempts: [], matches: [], daily: {}, unlocks: [] });
+// Like the live site: 5 quizzes a visitor a day (UTC), and paying for more (supabase/unlocks.sql).
+const VISITOR_LIMIT = 5;
+const utcDay = () => new Date().toISOString().slice(0, 10);
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const nowIso = () => new Date().toISOString();
 const ok = (data) => ({ data, error: null });
@@ -279,6 +282,7 @@ export function createDemoClient() {
         min_age: quiz.min_age, max_age: quiz.max_age, ask_gender: (quiz.seeking ?? 'both') !== 'both',
         contact_methods: [...quiz.contact_methods],
         is_published: quiz.is_published,
+        visitor_limit: VISITOR_LIMIT,
         preview: false, // in demo you play the visitor, so you can see the whole flow
         questions: quizQuestions(db, quiz.id).map((q) => ({ id: q.id, prompt: q.prompt, options: [...q.options] })),
       });
@@ -293,6 +297,9 @@ export function createDemoClient() {
       if (!quiz) return ok({ ok: false, error: 'not_found' });
       const seeking = quiz.seeking ?? 'both';
       if (seeking !== 'both' && !['male', 'female'].includes(p_gender)) return ok({ ok: false, error: 'gender_required' });
+      db.daily = db.daily || {};
+      const taken = db.daily[utcDay()] || 0;
+      if (taken >= VISITOR_LIMIT) return ok({ ok: false, error: 'visitor_daily_limit' });
 
       let total = 0; let earned = 0; let failedDealbreaker = false;
       const common = []; const clean = {};
@@ -322,6 +329,7 @@ export function createDemoClient() {
         id: uuid(), quiz_id: quiz.id, age, answers: clean, score, matched: reason === null, reason,
         contact_token: token, token_used: false, ip_hash: null, created_at: nowIso(),
       });
+      db.daily[utcDay()] = taken + 1;
       save(db);
 
       if (reason === null) {
@@ -461,6 +469,42 @@ export function createDemoClient() {
 
     count_explore() {
       return ok(null); // demo: nothing is counted
+    },
+
+    // More quizzes today (supabase/unlocks.sql). Demo: no real payment; a started
+    // checkout counts as paid 3 seconds after demo_pay_unlock.
+    get_unlock_offer(args, db) {
+      const used = (db.unlocks || []).some((u) => u.used_day === utcDay());
+      return ok({ mode: 'on', tiers: [{ quizzes: 5, price: 300 }, { quizzes: 8, price: 800 }, { quizzes: 15, price: 1000 }], used_today: used });
+    },
+    create_unlock({ p_tier }, db) {
+      db.unlocks = db.unlocks || [];
+      if (![5, 8, 15].includes(p_tier)) return ok({ ok: false, error: 'bad_tier' });
+      if (db.unlocks.some((u) => u.used_day === utcDay())) return ok({ ok: false, error: 'already_today' });
+      const code = (uuid() + uuid()).replace(/-/g, '');
+      db.unlocks.push({ code, tier: p_tier, quizzes: p_tier, status: 'pending', pay_at: null, used_day: null });
+      save(db);
+      return ok({ ok: true, code });
+    },
+    demo_pay_unlock({ p_code }, db) {
+      const u = (db.unlocks || []).find((x) => x.code === p_code);
+      if (u) { u.pay_at = Date.now() + 3000; save(db); }
+      return ok(null);
+    },
+    redeem_unlock({ p_code }, db) {
+      const u = (db.unlocks || []).find((x) => x.code === p_code);
+      if (!u) return ok({ status: 'unknown' });
+      if (u.status === 'pending' && u.pay_at && Date.now() >= u.pay_at) u.status = 'paid';
+      if (u.status === 'pending') return ok({ status: 'pending' });
+      const n = u.quizzes || 5;
+      if (u.status === 'used') return ok({ status: u.used_day === utcDay() ? 'unlocked' : 'used', quizzes: n, again: true });
+      if (db.unlocks.some((x) => x.used_day === utcDay())) return ok({ status: 'already_today' });
+      db.daily = db.daily || {};
+      db.daily[utcDay()] = (db.daily[utcDay()] || 0) - n;
+      u.status = 'used';
+      u.used_day = utcDay();
+      save(db);
+      return ok({ status: 'unlocked', quizzes: n });
     },
 
     get_site_stats(args, db) {

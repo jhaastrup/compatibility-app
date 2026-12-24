@@ -1,0 +1,219 @@
+// "More quizzes today": once today's free quizzes are used up, a visitor can pay
+// for 5, 8 or 15 more quizzes that day, once a day. Payment is
+// by Bachs: create_unlock() in supabase/unlocks.sql gives this browser a code,
+// the unlock-checkout function opens the Bachs checkout, bachs-webhook marks it
+// paid, and redeem_unlock() adds the quizzes when they come back. The prices
+// and Bachs products are in app_private_settings (unlock_price_5, unlock_product_5, ...).
+// Shown only while unlock_mode is 'on' (or 'test', in a tab opened with
+// ?unlock_test=1). Used by explore.js and quiz.js.
+import { sb, CONFIG, storage, isDemo, toast } from './lib.js';
+
+const local = storage();
+const session = storage('session');
+const CODE_KEY = 'unlock-code';       // { code, at, paid }: started (paid: came back from checkout), not added yet
+const APPLIED_KEY = 'unlock-applied'; // { day, code }: already added to this browser's count
+const KEEP_MS = 2 * 24 * 60 * 60 * 1000; // a paid code can be used for 2 days
+const PENDING_MS = 2 * 60 * 60 * 1000;   // a checkout lasts 30 minutes; after 2 hours it was never paid
+
+const params = new URLSearchParams(location.search);
+if (params.get('unlock_test') === '1') session.set('unlock-test', 1);
+
+const count = (kind) => sb.rpc('count_explore', { p_kind: kind }).then(() => {}, () => {});
+const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
+const todayUtc = () => new Date().toISOString().slice(0, 10);
+const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`;
+
+function storedCode() {
+  const s = local.get(CODE_KEY);
+  if (!s || !/^[0-9a-f]{64}$/.test(s.code || '') || !(Date.now() - Number(s.at) < KEEP_MS)) {
+    local.remove(CODE_KEY);
+    return null;
+  }
+  return s;
+}
+
+// Bachs sends them back with ?unlock=<code> after paying (or ?unlock_cancelled=1).
+// Returns the code, taken out of the address.
+export function takeReturnCode() {
+  if (!params.has('unlock') && !params.has('unlock_cancelled')) return null;
+  const url = new URL(location.href);
+  // Bachs adds checkout_id; it may join it with "?" instead of "&".
+  const m = String(params.get('unlock') || '').match(/^[0-9a-f]{64}/);
+  const cancelled = params.has('unlock_cancelled');
+  ['unlock', 'unlock_cancelled', 'checkout_id'].forEach((k) => url.searchParams.delete(k));
+  history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+  if (cancelled) {
+    local.remove(CODE_KEY); // that checkout wasn't paid
+    toast('No payment was made.');
+    return null;
+  }
+  if (!m) return null;
+  // Kept in case it needs checking again (a link opened in another browser works too).
+  const s = storedCode();
+  local.set(CODE_KEY, { code: m[0], at: s?.code === m[0] ? s.at : Date.now(), paid: true });
+  return m[0];
+}
+
+// This browser's count of today's quizzes goes down too, so the pages let them in.
+function addToToday(code, quizzes) {
+  const done = local.get(APPLIED_KEY);
+  if (done && done.code === code) return;
+  const t = local.get('quizzes-today');
+  const n = t && t.day === todayUtc() ? Number(t.n) || 0 : 0;
+  local.set('quizzes-today', { day: todayUtc(), n: n - quizzes, limit: t?.limit ?? null });
+  local.set(APPLIED_KEY, { day: todayUtc(), code });
+}
+
+async function redeemOnce(code) {
+  const { data, error } = await sb.rpc('redeem_unlock', { p_code: code }).then((r) => r, () => ({ error: true }));
+  const status = error || !data ? 'error' : data.status;
+  const quizzes = Number(data?.quizzes) || 5;
+  if (status === 'unlocked') {
+    if (!data.again) count('unlock_done');
+    addToToday(code, quizzes);
+    local.remove(CODE_KEY);
+  } else if (['used', 'expired', 'unknown'].includes(status)) {
+    local.remove(CODE_KEY);
+  } else if (status === 'pending') {
+    const s = storedCode();
+    if (s && Date.now() - Number(s.at) > PENDING_MS) local.remove(CODE_KEY);
+  }
+  return { status, quizzes };
+}
+
+const thanks = (quizzes) => toast(`Thank you! You can take ${quizzes} more quizzes today.`, 'success');
+
+// Back from checkout: wait for Bachs to confirm (usually a few seconds).
+// Returns true once the quizzes are added; otherwise the limit screen shows
+// where the payment stands (mountOffer below).
+export async function confirmReturn(code, showWaiting) {
+  showWaiting();
+  const until = Date.now() + 60 * 1000;
+  for (;;) {
+    const r = await redeemOnce(code);
+    if (r.status === 'unlocked') { thanks(r.quizzes); return true; }
+    if (r.status !== 'pending' || Date.now() > until) {
+      if (r.status === 'used') toast('That payment has already been used.', 'error');
+      if (r.status === 'expired') toast('That payment is too old to use now.', 'error');
+      return false;
+    }
+    await sleep(2500);
+  }
+}
+
+export const waitingHtml = `<div class="unlock-wait" role="status">
+    <span class="unlock-spin" aria-hidden="true"></span>
+    <h2>Confirming your payment&hellip;</h2>
+    <p class="unlock-text">This usually takes a few seconds.</p>
+  </div>`;
+
+let offerPromise = null;
+function getOffer() {
+  offerPromise ??= sb.rpc('get_unlock_offer').then(({ data }) => {
+    if (!data || data.used_today || !Array.isArray(data.tiers) || !data.tiers.length) return null;
+    if (data.mode === 'on' || (data.mode === 'test' && session.get('unlock-test'))) return data;
+    return null;
+  }, () => null);
+  return offerPromise;
+}
+
+const tierHtml = (t) => `<span class="unlock-n">${Number(t.quizzes)} more</span><span class="unlock-price">${naira(t.price)}</span>`;
+const offerHtml = (offer) => `
+  <p class="unlock-title">Want to take more today?</p>
+  <p class="unlock-text">Get more quizzes today and help keep Compatible running.</p>
+  <div class="unlock-tiers">${offer.tiers.map((t) => `<button type="button" class="btn unlock-tier" data-tier="${Number(t.quizzes)}" aria-label="${Number(t.quizzes)} more quizzes for ${naira(t.price)}">${tierHtml(t)}</button>`).join('')}</div>
+  <p class="unlock-fine">Paid securely through Bachs by card or bank transfer. One top-up a day.</p>
+  <p class="unlock-error" role="alert" hidden></p>`;
+
+const pendingHtml = `
+  <p class="unlock-title">Confirming your payment&hellip;</p>
+  <p class="unlock-text">If you paid, your extra quizzes are added as soon as it&rsquo;s confirmed. This can take a minute.</p>
+  <div class="unlock-tiers"><button type="button" class="btn unlock-tier" id="unlock-check">Check again</button></div>`;
+
+const laterHtml = `
+  <p class="unlock-title">You&rsquo;ve already topped up today</p>
+  <p class="unlock-text">Your other payment is saved. Come back tomorrow and it adds its quizzes then.</p>`;
+
+const ERRORS = {
+  already_today: 'You’ve already topped up today.',
+  rate_limited: 'Too many tries from your network today. Try again tomorrow.',
+};
+
+// The offer on a limit screen. slot: an empty element; tip: the tip card it
+// replaces while shown (so there's one ask, not two). slug/from: send them
+// back to this quiz instead of Explore. beforeLeave: runs just before checkout.
+// onUnlocked(quizzes): the extra quizzes were added.
+export async function mountOffer(slot, { tip = null, slug = null, from = null, beforeLeave = null, onUnlocked } = {}) {
+  if (!slot) return;
+  const show = (html) => {
+    slot.innerHTML = html;
+    slot.hidden = false;
+    if (tip) tip.hidden = true;
+  };
+  const s = storedCode();
+  if (s) {
+    const r = await redeemOnce(s.code);
+    if (!slot.isConnected) return;
+    if (r.status === 'unlocked') { thanks(r.quizzes); onUnlocked?.(r.quizzes); return; }
+    if (r.status === 'pending' && storedCode()?.paid) {
+      show(pendingHtml);
+      slot.querySelector('#unlock-check').addEventListener('click', (e) => {
+        e.currentTarget.disabled = true;
+        e.currentTarget.textContent = 'Checking…';
+        mountOffer(slot, { tip, slug, from, beforeLeave, onUnlocked });
+      });
+      return;
+    }
+    if (r.status === 'already_today') { show(laterHtml); return; }
+  }
+  const offer = await getOffer();
+  if (!offer || !slot.isConnected) return;
+  show(offerHtml(offer));
+  count('unlock_shown');
+  const error = slot.querySelector('.unlock-error');
+  slot.querySelectorAll('[data-tier]').forEach((btn) => btn.addEventListener('click', async () => {
+    const buttons = slot.querySelectorAll('[data-tier]');
+    buttons.forEach((b) => { b.disabled = true; });
+    const label = btn.innerHTML;
+    btn.textContent = 'Opening…';
+    error.hidden = true;
+    const fail = (message) => {
+      error.textContent = message;
+      error.hidden = false;
+      buttons.forEach((b) => { b.disabled = false; });
+      btn.innerHTML = label;
+    };
+    count('unlock_start');
+    const { data, error: rpcError } = await sb.rpc('create_unlock', { p_tier: Number(btn.dataset.tier) })
+      .then((r) => r, () => ({ error: true }));
+    if (rpcError || !data?.ok) {
+      fail(ERRORS[data?.error] || 'Payments aren’t available right now. Please try again later.');
+      return;
+    }
+    local.set(CODE_KEY, { code: data.code, at: Date.now() });
+    const body = { code: data.code };
+    if (slug) body.slug = slug;
+    if (from) body.from = from;
+    let url = null;
+    if (isDemo) {
+      // Demo: no real checkout. The "payment" is confirmed a few seconds later.
+      await sb.rpc('demo_pay_unlock', { p_code: data.code });
+      const back = slug ? `/quiz.html?u=${encodeURIComponent(slug)}${from ? `&from=${encodeURIComponent(from)}` : ''}&` : '/explore.html?';
+      url = `${back}unlock=${data.code}`;
+    } else {
+      const out = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/unlock-checkout`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }).then((r) => r.json(), () => null).catch(() => null);
+      url = typeof out?.checkout_url === 'string' && /^https:\/\//.test(out.checkout_url) ? out.checkout_url : null;
+    }
+    if (!url) {
+      local.remove(CODE_KEY);
+      fail('We couldn’t open the payment page. Please try again.');
+      return;
+    }
+    beforeLeave?.();
+    location.href = url;
+  }));
+}

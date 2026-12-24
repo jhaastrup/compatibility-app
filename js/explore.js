@@ -5,6 +5,7 @@ import {
   sb, CONFIG, $, $$, escapeHtml, storage, quizLink, setupBanner, TIP_URL, TIP_URL_USD, toast,
   aboutFromUser, saveAboutToAccount, GENDER_LETTER, currentUser,
 } from './lib.js';
+import { mountOffer, takeReturnCode, confirmReturn, waitingHtml } from './unlock.js';
 
 const session = storage('session');
 const local = storage();
@@ -192,7 +193,10 @@ function renderUsedUp() {
       <p class="panel-sub">You&rsquo;ve taken as many quizzes as you can today. Come back ${at ? `after ${escapeHtml(at)}` : 'tomorrow'} to take more, or make your own quiz so people can find you.</p>
       <a class="btn btn-primary" href="/">Make your own quiz</a>
     </div>
-    ${tipCard()}`;
+    <div class="unlock" id="unlock" hidden></div>
+    <div id="used-up-tip">${tipCard()}</div>`;
+  // "Want 5 more today?" (js/unlock.js), in place of the tip card while it's offered.
+  mountOffer($('#unlock'), { tip: $('#used-up-tip'), onUnlocked: showList });
 }
 
 function countryOptions(data) {
@@ -333,6 +337,12 @@ function render(data) {
 }
 
 // ---------------------------------------------------------------- start
+function showList() {
+  if (usedUpToday()) renderUsedUp();
+  else if (me && Number(me.age) >= 18) { if (!showSavedList()) load(true); }
+  else renderAboutYou();
+}
+
 (async () => {
   const { data } = await sb.auth.getSession().then((r) => r, () => ({ data: null }));
   user = data?.session?.user || null;
@@ -347,9 +357,10 @@ function render(data) {
     session.set(ME_KEY, me);
   }
   count('browse_view');
-  if (usedUpToday()) renderUsedUp();
-  else if (me && Number(me.age) >= 18) { if (!showSavedList()) load(true); }
-  else renderAboutYou();
+  // Back from paying for 5 more today: wait for the payment to be confirmed.
+  const code = takeReturnCode();
+  if (code) await confirmReturn(code, () => { app.innerHTML = `<div class="panel empty">${waitingHtml}</div>`; });
+  showList();
 })();
 
 // The back button can bring this page back exactly as it was left. Catch up
