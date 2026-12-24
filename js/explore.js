@@ -5,7 +5,7 @@ import {
   sb, CONFIG, $, $$, escapeHtml, storage, quizLink, setupBanner, TIP_URL, TIP_URL_USD, toast,
   aboutFromUser, saveAboutToAccount, GENDER_LETTER, currentUser,
 } from './lib.js';
-import { mountOffer, takeReturnCode, confirmReturn, waitingHtml } from './unlock.js';
+import { mountOffer, takeReturnCode, confirmReturn, waitingHtml, testerOffer } from './unlock.js';
 
 const session = storage('session');
 const local = storage();
@@ -28,6 +28,7 @@ let country = null;                 // null = the visitor's own country, 'ALL' =
 let loaded = [];
 let total = 0;
 let busy = false;
+let tester = false;                 // a test account for paying for more (js/unlock.js)
 
 function seed() {
   let s = session.get(SEED_KEY);
@@ -320,7 +321,9 @@ function render(data) {
       <p class="browse-who">Showing quizzes for ${escapeHtml(who)} &middot; <button type="button" class="link-btn" id="change">Change</button></p>
     </div>
     <p class="browse-count" role="status">${total === 1 ? '1 quiz' : `${total} quizzes`}${from ? ` from ${from === 'male' ? 'men' : 'women'}` : here ? ' from people' : ''}${here ? ` in ${escapeHtml(here)}` : ''}${from ? '<span class="browse-note"> &middot; only creators who show their gender</span>' : ''}</p>
+    ${tester ? '<div class="unlock" id="unlock-test" hidden></div>' : ''}
     ${body}`;
+  if (tester) mountOffer($('#unlock-test'), { onUnlocked: () => { tester = false; $('#unlock-test')?.remove(); } });
   $('#country').addEventListener('change', (e) => { country = e.target.value; load(true); });
   $('#from').addEventListener('change', (e) => {
     from = ['male', 'female'].includes(e.target.value) ? e.target.value : null;
@@ -357,6 +360,7 @@ function showList() {
     session.set(ME_KEY, me);
   }
   count('browse_view');
+  if (user) tester = await testerOffer();
   // Back from paying for 5 more today: wait for the payment to be confirmed.
   const code = takeReturnCode();
   if (code) await confirmReturn(code, () => { app.innerHTML = `<div class="panel empty">${waitingHtml}</div>`; });

@@ -4,8 +4,8 @@
 // the unlock-checkout function opens the Bachs checkout, bachs-webhook marks it
 // paid, and redeem_unlock() adds the quizzes when they come back. The prices
 // and Bachs products are in app_private_settings (unlock_price_5, unlock_product_5, ...).
-// Shown only while unlock_mode is 'on' (or 'test', in a tab opened with
-// ?unlock_test=1). Used by explore.js and quiz.js.
+// Shown only while unlock_mode is 'on', or 'test' for the accounts listed in
+// unlock_testers (they also get it at the top of Explore). Used by explore.js and quiz.js.
 import { sb, CONFIG, storage, isDemo, toast } from './lib.js';
 
 const local = storage();
@@ -16,7 +16,6 @@ const KEEP_MS = 2 * 24 * 60 * 60 * 1000; // a paid code can be used for 2 days
 const PENDING_MS = 2 * 60 * 60 * 1000;   // a checkout lasts 30 minutes; after 2 hours it was never paid
 
 const params = new URLSearchParams(location.search);
-if (params.get('unlock_test') === '1') session.set('unlock-test', 1);
 
 const count = (kind) => sb.rpc('count_explore', { p_kind: kind }).then(() => {}, () => {});
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
@@ -69,6 +68,7 @@ async function redeemOnce(code) {
   const status = error || !data ? 'error' : data.status;
   const quizzes = Number(data?.quizzes) || 5;
   if (status === 'unlocked') {
+    offerPromise = null; // used today now
     if (!data.again) count('unlock_done');
     addToToday(code, quizzes);
     local.remove(CODE_KEY);
@@ -130,14 +130,21 @@ let offerPromise = null;
 function getOffer() {
   offerPromise ??= sb.rpc('get_unlock_offer').then(({ data }) => {
     if (!data || data.used_today || !Array.isArray(data.tiers) || !data.tiers.length) return null;
-    if (data.mode === 'on' || (data.mode === 'test' && session.get('unlock-test'))) return data;
+    if (data.mode === 'on' || (data.mode === 'test' && data.tester)) return data;
     return null;
   }, () => null);
   return offerPromise;
 }
+// A test account (unlock_testers) while unlock_mode is 'test': the offer goes
+// at the top of Explore too, so it can be tried without using up the day first.
+export async function testerOffer() {
+  const offer = await getOffer();
+  return !!offer && offer.mode === 'test';
+}
 
 const tierHtml = (t) => `<span class="unlock-n">${Number(t.quizzes)} more</span><span class="unlock-price">${naira(t.price)}</span>`;
 const offerHtml = (offer) => `
+  ${offer.mode === 'test' ? '<p class="unlock-testnote">Test mode: only your account can see this</p>' : ''}
   <p class="unlock-title">Want to take more today?</p>
   <p class="unlock-text">Get more quizzes today and help keep Compatible running.</p>
   <div class="unlock-tiers">${offer.tiers.map((t) => `<button type="button" class="btn unlock-tier" data-tier="${Number(t.quizzes)}" aria-label="${Number(t.quizzes)} more quizzes for ${naira(t.price)}">${tierHtml(t)}</button>`).join('')}</div>
