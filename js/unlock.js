@@ -13,7 +13,7 @@ const session = storage('session');
 const CODE_KEY = 'unlock-code';       // { code, at, paid }: started (paid: came back from checkout), not added yet
 const APPLIED_KEY = 'unlock-applied'; // { day, code }: already added to this browser's count
 const KEEP_MS = 2 * 24 * 60 * 60 * 1000; // a paid code can be used for 2 days
-const PENDING_MS = 2 * 60 * 60 * 1000;   // a checkout lasts 30 minutes; after 2 hours it was never paid
+const PENDING_MS = 3 * 60 * 60 * 1000;   // a checkout lasts 60 minutes; after 3 hours it was never paid
 
 const params = new URLSearchParams(location.search);
 
@@ -68,7 +68,7 @@ async function redeemOnce(code) {
   const status = error || !data ? 'error' : data.status;
   const quizzes = Number(data?.quizzes) || 5;
   if (status === 'unlocked') {
-    offerPromise = null; // used today now
+    infoPromise = null; // used today now
     if (!data.again) count('unlock_done');
     addToToday(code, quizzes);
     local.remove(CODE_KEY);
@@ -126,14 +126,23 @@ export const waitingHtml = `<div class="unlock-wait" role="status">
     <p class="unlock-text">This usually takes a few seconds.</p>
   </div>`;
 
-let offerPromise = null;
-function getOffer() {
-  offerPromise ??= sb.rpc('get_unlock_offer').then(({ data }) => {
-    if (!data || data.used_today || !Array.isArray(data.tiers) || !data.tiers.length) return null;
-    if (data.mode === 'on' || (data.mode === 'test' && data.tester)) return data;
-    return null;
-  }, () => null);
-  return offerPromise;
+const asked = new Set(); // codes already checked with Bachs on this page
+let infoPromise = null;
+const getInfo = () => {
+  infoPromise ??= sb.rpc('get_unlock_offer').then(({ data }) => data || null, () => null);
+  return infoPromise;
+};
+async function getOffer() {
+  const data = await getInfo();
+  if (!data || data.used_today || !Array.isArray(data.tiers) || !data.tiers.length) return null;
+  if (data.mode === 'on' || (data.mode === 'test' && data.tester)) return data;
+  return null;
+}
+// Topped up today in this browser: once those quizzes are used too, the limit
+// screens are the plain "That's it for today", with no payment or tip ask.
+export function toppedUpToday() {
+  const d = local.get(APPLIED_KEY);
+  return !!d && d.day === todayUtc();
 }
 // A test account (unlock_testers) while unlock_mode is 'test': the offer goes
 // at the top of Explore too, so it can be tried without using up the day first.
@@ -148,7 +157,7 @@ const offerHtml = (offer) => `
   <p class="unlock-title">Want to take more today?</p>
   <p class="unlock-text">Get more quizzes today and help keep Compatible running.</p>
   <div class="unlock-tiers">${offer.tiers.map((t) => `<button type="button" class="btn unlock-tier" data-tier="${Number(t.quizzes)}" aria-label="${Number(t.quizzes)} more quizzes for ${naira(t.price)}">${tierHtml(t)}</button>`).join('')}</div>
-  <p class="unlock-fine">Paid securely through Bachs by card or bank transfer. One top-up a day.</p>
+  <p class="unlock-fine">Paid securely through Bachs by card or bank transfer. A transfer can take a few minutes to confirm. One top-up a day.</p>
   <p class="unlock-error" role="alert" hidden></p>`;
 
 const pendingHtml = `
@@ -168,9 +177,10 @@ const ERRORS = {
 // The offer on a limit screen. slot: an empty element; tip: the tip card it
 // replaces while shown (so there's one ask, not two). slug/from: send them
 // back to this quiz instead of Explore. beforeLeave: runs just before checkout.
-// onUnlocked(quizzes): the extra quizzes were added.
+// onUnlocked(quizzes): the extra quizzes were added. onToppedUp: they already
+// topped up today (the database says so), so there's nothing more to offer.
 export async function mountOffer(slot, opts = {}, tries = 0) {
-  const { tip = null, slug = null, from = null, beforeLeave = null, onUnlocked } = opts;
+  const { tip = null, slug = null, from = null, beforeLeave = null, onUnlocked, onToppedUp } = opts;
   if (!slot) return;
   const show = (html) => {
     slot.innerHTML = html;
@@ -179,7 +189,10 @@ export async function mountOffer(slot, opts = {}, tries = 0) {
   };
   const s = storedCode();
   if (s) {
-    const r = await checkPaid(s.code, !!s.paid);
+    // Came back from checkout, or left before Bachs confirmed (a slow transfer):
+    // ask Bachs directly, once per page for a code they didn't come back with.
+    const r = await checkPaid(s.code, !!s.paid || !asked.has(s.code));
+    asked.add(s.code);
     if (!slot.isConnected) return;
     if (r.status === 'unlocked') { thanks(r.quizzes); onUnlocked?.(r.quizzes); return; }
     if (r.status === 'pending' && storedCode()?.paid) {
@@ -198,6 +211,9 @@ export async function mountOffer(slot, opts = {}, tries = 0) {
     }
     if (r.status === 'already_today') { show(laterHtml); return; }
   }
+  if (toppedUpToday()) return;
+  const info = await getInfo();
+  if (info?.used_today) { if (slot.isConnected) onToppedUp?.(); return; }
   const offer = await getOffer();
   if (!offer || !slot.isConnected) return;
   show(offerHtml(offer));

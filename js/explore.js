@@ -5,7 +5,7 @@ import {
   sb, CONFIG, $, $$, escapeHtml, storage, quizLink, setupBanner, TIP_URL, TIP_URL_USD, toast,
   aboutFromUser, saveAboutToAccount, GENDER_LETTER, currentUser,
 } from './lib.js';
-import { mountOffer, takeReturnCode, confirmReturn, waitingHtml, testerOffer } from './unlock.js';
+import { mountOffer, takeReturnCode, confirmReturn, waitingHtml, testerOffer, toppedUpToday } from './unlock.js';
 
 const session = storage('session');
 const local = storage();
@@ -188,16 +188,26 @@ function renderUsedUp() {
   next.setUTCHours(24, 0, 0, 0); // the limit resets at midnight UTC
   let at = '';
   try { at = next.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch { /* old browser */ }
+  const when = at ? `after ${escapeHtml(at)}` : 'tomorrow';
+  const text = (paid) => (paid
+    ? `You&rsquo;ve used today&rsquo;s quizzes, including the extra ones. Come back ${when} to take more, or make your own quiz so people can find you.`
+    : `You&rsquo;ve taken as many quizzes as you can today. Come back ${when} to take more, or make your own quiz so people can find you.`);
+  const paid = toppedUpToday();
   app.innerHTML = `
     <div class="panel empty ex-done">
       <h2>That&rsquo;s it for today</h2>
-      <p class="panel-sub">You&rsquo;ve taken as many quizzes as you can today. Come back ${at ? `after ${escapeHtml(at)}` : 'tomorrow'} to take more, or make your own quiz so people can find you.</p>
+      <p class="panel-sub" id="used-up-text">${text(paid)}</p>
       <a class="btn btn-primary" href="/">Make your own quiz</a>
     </div>
     <div class="unlock" id="unlock" hidden></div>
-    <div id="used-up-tip">${tipCard()}</div>`;
-  // "Want 5 more today?" (js/unlock.js), in place of the tip card while it's offered.
-  mountOffer($('#unlock'), { tip: $('#used-up-tip'), onUnlocked: showList });
+    <div id="used-up-tip"${paid ? ' hidden' : ''}>${tipCard()}</div>`;
+  // "Want to take more today?" (js/unlock.js), in place of the tip card while it's offered.
+  // Once they've used a top-up today too: no payment or tip ask.
+  mountOffer($('#unlock'), {
+    tip: $('#used-up-tip'),
+    onUnlocked: showList,
+    onToppedUp: () => { $('#used-up-text').innerHTML = text(true); $('#used-up-tip').hidden = true; },
+  });
 }
 
 function countryOptions(data) {

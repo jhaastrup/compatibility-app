@@ -3,7 +3,7 @@ import {
   quizLink, toast,
   CONTACT_METHODS, METHOD_ORDER, isHandleMethod, normalizeHandle, isValidHandle,
 } from './lib.js';
-import { mountOffer, takeReturnCode, confirmReturn, waitingHtml } from './unlock.js';
+import { mountOffer, takeReturnCode, confirmReturn, waitingHtml, toppedUpToday } from './unlock.js';
 
 const app = $('#app');
 const store = storage();
@@ -470,13 +470,17 @@ function showDailyLimit(kind) {
     renderMessage('⏳', 'Full for today', `${quiz?.display_name || 'This'}’s quiz has had all the answers it can take today. Come back tomorrow and try again.`, { cta: true, extra: exploreSlot() + tip + reportBlock() });
   } else {
     markUsedUp();
-    renderMessage('⏳', 'That’s it for today', 'You’ve taken as many quizzes as you can today. Come back tomorrow to take more.', {
-      cta: true, extra: `<div class="unlock" id="unlock" hidden></div><div id="limit-tip">${tip}</div>`,
+    // Once they've used a top-up today too: the plain screen, no payment or tip ask.
+    const usedExtra = 'You’ve used today’s quizzes, including the extra ones. Come back tomorrow to take more.';
+    const paid = toppedUpToday();
+    renderMessage('⏳', 'That’s it for today', paid ? usedExtra : 'You’ve taken as many quizzes as you can today. Come back tomorrow to take more.', {
+      cta: true, extra: `<div class="unlock" id="unlock" hidden></div><div id="limit-tip"${paid ? ' hidden' : ''}>${tip}</div>`,
     });
-    // "Want 5 more today?" (js/unlock.js), in place of the tip while it's offered.
+    // "Want to take more today?" (js/unlock.js), in place of the tip while it's offered.
     mountOffer($('#unlock'), {
       tip: $('#limit-tip'), slug, from: fromParam, beforeLeave: keepAnswers,
       onUnlocked: () => { if (!resumeAnswers()) renderWelcome(); },
+      onToppedUp: () => { $('#app .subtitle').textContent = usedExtra; $('#limit-tip').hidden = true; },
     });
   }
 }
