@@ -163,6 +163,11 @@ export function waShareLink(text) {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
+// A new post on X with the text and link filled in (X's web intent).
+export function xShareLink(text, url) {
+  return `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
+}
+
 export async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);

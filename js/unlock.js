@@ -100,6 +100,18 @@ async function checkPaid(code, ask) {
   return r;
 }
 
+// Paid but never added here (the code was lost, or they left before coming
+// back): claim_paid_unlocks() adds every payment this visitor made today.
+async function claimPaid() {
+  const { data } = await sb.rpc('claim_paid_unlocks').then((r) => r, () => ({ data: null }));
+  const quizzes = Number(data?.quizzes) || 0;
+  if (data?.status !== 'unlocked' || !quizzes) return 0;
+  infoPromise = null;
+  count('unlock_done');
+  addToToday(`claim-${Date.now()}`, quizzes);
+  return quizzes;
+}
+
 const thanks = (quizzes) => toast(`Thank you! You can take ${quizzes} more quizzes today.`, 'success');
 
 // Back from checkout: wait for the payment to be confirmed (usually a second or two).
@@ -211,8 +223,12 @@ export async function mountOffer(slot, opts = {}, tries = 0) {
     }
     if (r.status === 'already_today') { show(laterHtml); return; }
   }
-  if (toppedUpToday()) return;
   const info = await getInfo();
+  if (info?.paid_waiting) {
+    const quizzes = await claimPaid();
+    if (quizzes && slot.isConnected) { thanks(quizzes); onUnlocked?.(quizzes); return; }
+  }
+  if (toppedUpToday()) return;
   if (info?.used_today) { if (slot.isConnected) onToppedUp?.(); return; }
   const offer = await getOffer();
   if (!offer || !slot.isConnected) return;
@@ -231,6 +247,13 @@ export async function mountOffer(slot, opts = {}, tries = 0) {
       buttons.forEach((b) => { b.disabled = false; });
       btn.innerHTML = label;
     };
+    // Already paid for the last checkout but came back before Bachs sent them
+    // here? Add that one instead of starting a second payment.
+    const prev = storedCode();
+    if (prev && Date.now() - Number(prev.at) < 60 * 60 * 1000) {
+      const r = await checkPaid(prev.code, true);
+      if (r.status === 'unlocked') { thanks(r.quizzes); onUnlocked?.(r.quizzes); return; }
+    }
     count('unlock_start');
     const { data, error: rpcError } = await sb.rpc('create_unlock', { p_tier: Number(btn.dataset.tier) })
       .then((r) => r, () => ({ error: true }));

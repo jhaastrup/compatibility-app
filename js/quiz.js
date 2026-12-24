@@ -1,6 +1,6 @@
 import {
   sb, CONFIG, escapeHtml, $, $$, storage, DIAL_CODES, guessDialCode, toE164, setupBanner, isDemo, TIP_URL, TIP_URL_USD, sponsorCard,
-  quizLink, toast,
+  quizLink, toast, aboutFromUser,
   CONTACT_METHODS, METHOD_ORDER, isHandleMethod, normalizeHandle, isValidHandle,
 } from './lib.js';
 import { mountOffer, takeReturnCode, confirmReturn, waitingHtml, toppedUpToday } from './unlock.js';
@@ -12,6 +12,7 @@ const slug = readSlug();
 let quiz = null;
 let age = null;
 let gender = null; // only asked when the creator chose Men or Women; never saved
+let known = null;  // { age, gender, from } already given: on Explore in this tab, or saved on the account
 let index = 0;
 const answers = {}; // { questionId: optionIndex }
 
@@ -422,6 +423,7 @@ async function load() {
     if (Math.random() < 1 / every) sb.rpc('record_view', { p_slug: slug }).then(() => {}, () => {});
   }
   if (sourceKind && !quiz.preview) countExplore(`${sourceKind}_open`);
+  if (!quiz.preview) known = await findKnown();
   if (!resumeAnswers()) renderWelcome();
 }
 
@@ -499,13 +501,62 @@ function renderWelcome() {
     <h1>${headline}</h1>
     <p class="subtitle" style="white-space:pre-line">${intro}</p>
     <button class="btn btn-primary btn-full" id="start">Begin the quiz</button>
-    <p class="fine" style="margin-top:1rem">${count} questions &middot; about ${mins} min &middot; 18+ only</p>
+    ${known ? `<p class="fine qz-known" style="margin-top:1rem">Taking it as ${known.age}${quiz.ask_gender && known.gender ? `, ${known.gender === 'male' ? 'a man' : 'a woman'}` : ''} &middot; <a class="link" href="#" id="change-about">Change</a></p>` : ''}
+    <p class="fine" style="margin-top:${known ? '0.5rem' : '1rem'}">${count} questions &middot; about ${mins} min &middot; 18+ only</p>
     <p class="fine" style="margin-top:0.5rem">By starting, you agree that your answers are used to check if you and ${nameHtml()} match. Some questions may be personal. <a class="link" href="/privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
     ${madeWith()}
     ${reportBlock()}
   `);
-  $('#start').onclick = renderAge;
+  // Age already given (Explore in this tab, or saved on the account): go
+  // straight to the questions, unless this quiz needs a gender we don't have.
+  $('#start').onclick = () => {
+    if (known && (!quiz.ask_gender || known.gender)) {
+      if (quiz.ask_gender) gender = known.gender;
+      useAge(known.age);
+    } else {
+      if (known) age = known.age;
+      renderAge();
+    }
+  };
+  $('#change-about')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (known) { age = known.age; if (quiz.ask_gender) gender = known.gender || gender; }
+    known = null;
+    renderAge();
+  });
   wireReport();
+}
+
+// What this visitor already told us: on Explore in this tab (also set by a
+// quiz taken in this tab), or saved on their account ("About you").
+async function findKnown() {
+  const t = storage('session').get('explore-me');
+  const g = (x) => (x === 'male' || x === 'female' ? x : null);
+  if (t && Number.isInteger(Number(t.age)) && Number(t.age) >= 18 && Number(t.age) <= 99) {
+    return { age: Number(t.age), gender: g(t.gender), from: 'explore' };
+  }
+  const { data } = await sb.auth.getSession().then((r) => r, () => ({ data: null }));
+  const a = aboutFromUser(data?.session?.user);
+  return a ? { age: a.age, gender: g(a.gender), from: 'account' } : null;
+}
+
+// The age checks, whether typed here or already known.
+function useAge(v) {
+  if (v < 18) {
+    renderMessage('\u{1F319}', 'This quiz is for adults', 'You need to be 18 or older to take it.');
+    return;
+  }
+  // Lets Explore show quizzes that fit them without asking again (this tab only).
+  const tab = storage('session');
+  tab.set('explore-me', { age: v, gender: gender || tab.get('explore-me')?.gender || null });
+  if (v < quiz.min_age || v > quiz.max_age) {
+    age = v; // only used to suggest quizzes they can take
+    renderNoMatch('age');
+    return;
+  }
+  age = v;
+  index = 0;
+  renderQuestion();
 }
 
 function renderAge() {
@@ -550,28 +601,14 @@ function renderAge() {
       input.focus();
       return;
     }
-    if (v < 18) {
-      renderMessage('\u{1F319}', 'This quiz is for adults', 'You need to be 18 or older to take it.');
-      return;
-    }
-    if (quiz.ask_gender && !gender) {
+    if (v >= 18 && quiz.ask_gender && !gender) {
       const gErr = $('#gender-err');
       gErr.textContent = 'Choose one to continue.';
       gErr.hidden = false;
       $('[data-gender]', app).focus();
       return;
     }
-    // Lets Explore show quizzes that fit them without asking again (this tab only).
-    const tab = storage('session');
-    tab.set('explore-me', { age: v, gender: gender || tab.get('explore-me')?.gender || null });
-    if (v < quiz.min_age || v > quiz.max_age) {
-      age = v; // only used to suggest quizzes they can take
-      renderNoMatch('age');
-      return;
-    }
-    age = v;
-    index = 0;
-    renderQuestion();
+    useAge(v);
   };
 }
 

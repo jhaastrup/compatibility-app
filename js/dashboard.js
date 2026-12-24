@@ -1,5 +1,5 @@
 import {
-  sb, CONFIG, $, $$, escapeHtml, quizLink, waChatLink, waShareLink, copyText, toast, timeAgo,
+  sb, CONFIG, $, $$, escapeHtml, quizLink, waChatLink, waShareLink, xShareLink, copyText, toast, timeAgo,
   requireSession, setupBanner, CONTACT_METHODS, isHandleMethod, profileLink, ADULT_KEY,
   aboutFromUser, saveAboutToAccount, GENDER_LETTER, currentUser,
 } from './lib.js';
@@ -250,6 +250,7 @@ function renderQuizzes() {
           <div class="link-row">
             <input class="input" readonly value="${escapeHtml(link)}" aria-label="Your quiz link">
             <button class="btn btn-secondary btn-sm" data-copy="${escapeHtml(link)}">Copy link</button>
+            <a class="btn btn-x btn-sm" href="${escapeHtml(xShareLink('Are you a match for me? Take my compatibility quiz \u{1F495}', link))}" target="_blank" rel="noopener">Share on X</a>
             <a class="btn btn-whatsapp btn-sm" href="${escapeHtml(waShareLink(share))}" target="_blank" rel="noopener">Share on WhatsApp</a>
           </div>
           ${exploreNote(q)}` : `

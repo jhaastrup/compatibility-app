@@ -66,7 +66,7 @@ function renderAboutYou(message = '') {
       <h2>First, a bit about you</h2>
       <p class="panel-sub">${user
         ? 'So we only show quizzes you could match. We&rsquo;ll remember it on your account, so Explore won&rsquo;t ask again. You can change it in your dashboard.'
-        : 'So we only show quizzes you could match. We don&rsquo;t save it.'}</p>
+        : 'So we only show quizzes you could match. We don&rsquo;t save it. Saved your age on your dashboard? <a class="link" href="/login.html">Sign in</a> and Explore won&rsquo;t ask.'}</p>
       <div class="explore-about-fields">
         <div class="field">
           <label for="age" class="field-label">How old are you?</label>
@@ -364,7 +364,14 @@ function showList() {
     $$('a[href="/login.html"]').forEach((a) => { a.href = '/dashboard.html'; });
   }
   // Signed in with an age saved on the account: no need to ask.
-  const saved = aboutFromUser(user);
+  let saved = aboutFromUser(user);
+  // Saved on another device since this browser last refreshed its sign-in
+  // (that can take up to an hour): ask Auth for the account as it is now, once a tab.
+  if (user && !saved && !me && !session.get('explore-fresh')) {
+    session.set('explore-fresh', 1);
+    const fresh = await currentUser();
+    if (fresh) { user = fresh; saved = aboutFromUser(fresh); }
+  }
   if (saved) {
     me = saved;
     session.set(ME_KEY, me);

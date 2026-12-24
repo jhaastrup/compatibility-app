@@ -475,7 +475,8 @@ export function createDemoClient() {
     // checkout counts as paid 3 seconds after demo_pay_unlock.
     get_unlock_offer(args, db) {
       const used = (db.unlocks || []).some((u) => u.used_day === utcDay());
-      return ok({ mode: 'on', tiers: [{ quizzes: 5, price: 300 }, { quizzes: 8, price: 800 }, { quizzes: 15, price: 1000 }], used_today: used });
+      const waiting = (db.unlocks || []).some((u) => u.status === 'pending' && u.pay_at && Date.now() >= u.pay_at && u.lost);
+      return ok({ mode: 'on', tiers: [{ quizzes: 5, price: 300 }, { quizzes: 8, price: 800 }, { quizzes: 15, price: 1000 }], used_today: used, paid_waiting: waiting });
     },
     create_unlock({ p_tier }, db) {
       db.unlocks = db.unlocks || [];
@@ -491,6 +492,17 @@ export function createDemoClient() {
       if (u) { u.pay_at = Date.now() + 3000; save(db); }
       return ok(null);
     },
+    claim_paid_unlocks(args, db) {
+      // Demo: a paid checkout whose code this browser lost (u.lost) is added here.
+      let total = 0;
+      for (const u of db.unlocks || []) {
+        if (u.status === 'pending' && u.pay_at && Date.now() >= u.pay_at && u.lost) {
+          u.status = 'used'; u.used_day = utcDay(); total += u.quizzes || 5;
+        }
+      }
+      if (total) { db.daily = db.daily || {}; db.daily[utcDay()] = (db.daily[utcDay()] || 0) - total; save(db); }
+      return ok({ status: total ? 'unlocked' : 'none', quizzes: total });
+    },
     redeem_unlock({ p_code }, db) {
       const u = (db.unlocks || []).find((x) => x.code === p_code);
       if (!u) return ok({ status: 'unknown' });
@@ -498,7 +510,6 @@ export function createDemoClient() {
       if (u.status === 'pending') return ok({ status: 'pending' });
       const n = u.quizzes || 5;
       if (u.status === 'used') return ok({ status: u.used_day === utcDay() ? 'unlocked' : 'used', quizzes: n, again: true });
-      if (db.unlocks.some((x) => x.used_day === utcDay())) return ok({ status: 'already_today' });
       db.daily = db.daily || {};
       db.daily[utcDay()] = (db.daily[utcDay()] || 0) - n;
       u.status = 'used';
