@@ -447,7 +447,7 @@ export function createDemoClient() {
 
     // Mirrors browse_quizzes() in supabase/browse.sql, without countries,
     // daily counts or a seeded order. Your own quizzes show too, as above.
-    browse_quizzes({ p_age = null, p_gender = null, p_exclude = [], p_offset = 0, p_limit = 12, p_from = null }, db) {
+    browse_quizzes({ p_age = null, p_gender = null, p_exclude = [], p_offset = 0, p_limit = 12, p_from = null }, db, me) {
       const skip = new Set((p_exclude || []).map((x) => String(x).toLowerCase()));
       // The creator's gender, only when they show it (like explore_list.creator_gender).
       const shownGender = (q) => {
@@ -459,6 +459,25 @@ export function createDemoClient() {
         .filter((q) => p_age == null || (p_age >= q.min_age && p_age <= q.max_age))
         .filter((q) => !['male', 'female'].includes(p_gender) || (q.seeking ?? 'both') === 'both' || q.seeking === p_gender)
         .filter((q) => !['male', 'female'].includes(p_from) || shownGender(q) === p_from);
+      // Best age fit first, as on the live site: the creator's saved age inside the
+      // range on your own quiz, or close to yours; else how central you are in theirs.
+      const savedAge = (q) => {
+        const m = db.users.find((u) => u.id === q.owner_id)?.user_metadata || {};
+        const a = Number(m.explore_age);
+        return Number.isInteger(a) && a >= 18 && a <= 99 ? a : null;
+      };
+      const mine = me ? db.quizzes.find((q) => q.owner_id === me && q.is_published) : null;
+      const fit = (q) => {
+        if (p_age == null) return 0;
+        const c = savedAge(q);
+        if (c != null && mine) {
+          const out = Math.max(mine.min_age - c, c - mine.max_age, 0);
+          return out === 0 ? 0 : Math.min(3, 1 + Math.floor((out - 1) / 3));
+        }
+        if (c != null) return Math.min(3, Math.floor(Math.abs(c - p_age) / 3));
+        return Math.min(3, Math.floor((Math.abs(2 * p_age - q.min_age - q.max_age) + Math.floor(Math.max(0, q.max_age - q.min_age - 15) / 2)) / 6));
+      };
+      all.sort((a, b) => fit(a) - fit(b) || Number(savedAge(a) == null) - Number(savedAge(b) == null));
       const page = all.slice(Math.max(0, p_offset || 0), Math.max(0, p_offset || 0) + Math.min(Math.max(p_limit || 12, 1), 24))
         .map((q) => ({
           slug: q.slug, display_name: q.display_name, headline: q.headline || null, questions: quizQuestions(db, q.id).length, country: null,

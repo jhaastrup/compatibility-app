@@ -330,7 +330,7 @@ function render(data) {
       </div>
       <p class="browse-who">Showing quizzes for ${escapeHtml(who)} &middot; <button type="button" class="link-btn" id="change">Change</button></p>
     </div>
-    <p class="browse-count" role="status">${total === 1 ? '1 quiz' : `${total} quizzes`}${from ? ` from ${from === 'male' ? 'men' : 'women'}` : here ? ' from people' : ''}${here ? ` in ${escapeHtml(here)}` : ''}${from ? '<span class="browse-note"> &middot; only creators who show their gender</span>' : ''}</p>
+    <p class="browse-count" role="status">${total === 1 ? '1 quiz' : `${total} quizzes`}${from ? ` from ${from === 'male' ? 'men' : 'women'}` : here ? ' from people' : ''}${here ? ` in ${escapeHtml(here)}` : ''}${from ? '<span class="browse-note"> &middot; only creators who show their gender</span>' : ''}${me?.age ? '<span class="browse-note"> &middot; closest to your age first</span>' : ''}</p>
     ${tester ? '<div class="unlock" id="unlock-test" hidden></div>' : ''}
     ${body}`;
   if (tester) mountOffer($('#unlock-test'), { onUnlocked: () => { tester = false; $('#unlock-test')?.remove(); } });
