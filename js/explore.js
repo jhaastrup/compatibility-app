@@ -139,6 +139,15 @@ async function load(fresh) {
     $('#retry').onclick = () => load(true);
     return;
   }
+  // Used up today, though this browser hasn't counted them itself (a new one,
+  // or a different browser on the same phone): the database knows.
+  const limit = Number(data.limit);
+  if (data.left_today === 0 && Number.isFinite(limit)) {
+    local.set('quizzes-today', { day: new Date().toISOString().slice(0, 10), n: limit, limit });
+    session.remove(LIST_KEY);
+    renderUsedUp();
+    return;
+  }
   // Skip any already shown (the order can shift a little when quizzes fill up).
   const seen = new Set(loaded.map((q) => q.slug));
   loaded = loaded.concat((data.quizzes || []).filter((q) => q && !seen.has(q.slug)));

@@ -63,10 +63,21 @@ function addToToday(code, quizzes) {
   local.set(APPLIED_KEY, { day: todayUtc(), code });
 }
 
+// Bought while signed in, but back in a browser where they aren't: the quizzes
+// are on their account, to use once they sign in here (or where they bought).
+let onAccount = 0;
+
 async function redeemOnce(code) {
   const { data, error } = await sb.rpc('redeem_unlock', { p_code: code }).then((r) => r, () => ({ error: true }));
   const status = error || !data ? 'error' : data.status;
   const quizzes = Number(data?.quizzes) || 5;
+  if (status === 'unlocked' && data.here === false) {
+    infoPromise = null;
+    if (!data.again) count('unlock_done');
+    local.remove(CODE_KEY);
+    onAccount = quizzes;
+    return { status: 'on_account', quizzes };
+  }
   if (status === 'unlocked') {
     infoPromise = null; // used today now
     if (!data.again) count('unlock_done');
@@ -123,6 +134,10 @@ export async function confirmReturn(code, showWaiting) {
   for (let i = 0; ; i += 1) {
     const r = await checkPaid(code, i % 3 === 0); // asks Bachs at once, then every few tries
     if (r.status === 'unlocked') { thanks(r.quizzes); return true; }
+    if (r.status === 'on_account') {
+      toast(`Thank you! Your ${r.quizzes} extra quizzes are on your account. Sign in to use them here.`, 'success');
+      return false;
+    }
     if (r.status !== 'pending' || Date.now() > until) {
       if (r.status === 'used') toast('That payment has already been used.', 'error');
       if (r.status === 'expired') toast('That payment is too old to use now.', 'error');
@@ -177,6 +192,11 @@ const pendingHtml = `
   <p class="unlock-text">If you paid, your extra quizzes are added as soon as it&rsquo;s confirmed. This can take a minute.</p>
   <div class="unlock-tiers"><button type="button" class="btn unlock-tier" id="unlock-check">Check again</button></div>`;
 
+const onAccountHtml = (quizzes) => `
+  <p class="unlock-title">Your payment went through</p>
+  <p class="unlock-text">Your ${Number(quizzes)} extra quizzes are on your account. Sign in here to use them, or go back to where you paid.</p>
+  <div class="unlock-tiers"><a class="btn unlock-tier" href="/login.html">Sign in</a></div>`;
+
 const laterHtml = `
   <p class="unlock-title">You&rsquo;ve already topped up today</p>
   <p class="unlock-text">Your other payment is saved. Come back tomorrow and it adds its quizzes then.</p>`;
@@ -199,6 +219,7 @@ export async function mountOffer(slot, opts = {}, tries = 0) {
     slot.hidden = false;
     if (tip) tip.hidden = true;
   };
+  if (onAccount) { show(onAccountHtml(onAccount)); return; }
   const s = storedCode();
   if (s) {
     // Came back from checkout, or left before Bachs confirmed (a slow transfer):
@@ -207,6 +228,7 @@ export async function mountOffer(slot, opts = {}, tries = 0) {
     asked.add(s.code);
     if (!slot.isConnected) return;
     if (r.status === 'unlocked') { thanks(r.quizzes); onUnlocked?.(r.quizzes); return; }
+    if (r.status === 'on_account') { show(onAccountHtml(r.quizzes)); return; }
     if (r.status === 'pending' && storedCode()?.paid) {
       show(pendingHtml);
       const check = slot.querySelector('#unlock-check');
@@ -224,6 +246,15 @@ export async function mountOffer(slot, opts = {}, tries = 0) {
     if (r.status === 'already_today') { show(laterHtml); return; }
   }
   const info = await getInfo();
+  // The database says there are quizzes left today (added in another browser
+  // after paying, or by hand): this browser catches up and carries on.
+  const left = Number(info?.left_today) || 0;
+  const limit = Number(info?.limit);
+  if (left > 0 && Number.isFinite(limit) && slot.isConnected) {
+    local.set('quizzes-today', { day: todayUtc(), n: limit - left, limit });
+    onUnlocked?.(left);
+    return;
+  }
   if (info?.paid_waiting) {
     const quizzes = await claimPaid();
     if (quizzes && slot.isConnected) { thanks(quizzes); onUnlocked?.(quizzes); return; }
@@ -253,6 +284,7 @@ export async function mountOffer(slot, opts = {}, tries = 0) {
     if (prev && Date.now() - Number(prev.at) < 60 * 60 * 1000) {
       const r = await checkPaid(prev.code, true);
       if (r.status === 'unlocked') { thanks(r.quizzes); onUnlocked?.(r.quizzes); return; }
+      if (r.status === 'on_account') { show(onAccountHtml(r.quizzes)); return; }
     }
     count('unlock_start');
     const { data, error: rpcError } = await sb.rpc('create_unlock', { p_tier: Number(btn.dataset.tier) })

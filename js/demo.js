@@ -483,7 +483,8 @@ export function createDemoClient() {
           slug: q.slug, display_name: q.display_name, headline: q.headline || null, questions: quizQuestions(db, q.id).length, country: null,
           min_age: q.min_age, max_age: q.max_age, sample: sampleQuestions(db, q.id), creator_gender: shownGender(q),
         }));
-      return ok({ visitor_country: null, country: null, total: all.length, all_total: all.length, countries: [], quizzes: page });
+      const left = Math.max(0, VISITOR_LIMIT - ((db.daily || {})[utcDay()] || 0));
+      return ok({ visitor_country: null, country: null, total: all.length, all_total: all.length, countries: [], quizzes: page, limit: VISITOR_LIMIT, left_today: left });
     },
 
     count_explore() {
@@ -495,7 +496,8 @@ export function createDemoClient() {
     get_unlock_offer(args, db) {
       const used = (db.unlocks || []).some((u) => u.used_day === utcDay());
       const waiting = (db.unlocks || []).some((u) => u.status === 'pending' && u.pay_at && Date.now() >= u.pay_at && u.lost);
-      return ok({ mode: 'on', tiers: [{ quizzes: 5, price: 300 }, { quizzes: 8, price: 800 }, { quizzes: 15, price: 1000 }], used_today: used, paid_waiting: waiting });
+      const left = Math.max(0, VISITOR_LIMIT - ((db.daily || {})[utcDay()] || 0));
+      return ok({ mode: 'on', tiers: [{ quizzes: 5, price: 300 }, { quizzes: 8, price: 800 }, { quizzes: 15, price: 1000 }], used_today: used, paid_waiting: waiting, limit: VISITOR_LIMIT, left_today: left });
     },
     create_unlock({ p_tier }, db) {
       db.unlocks = db.unlocks || [];
