@@ -352,6 +352,13 @@ function countTakenToday(n = takenToday() + 1) {
   // The limit is kept too, so the Explore page knows when today's are used up.
   store.set('quizzes-today', { day: todayUtc(), n, limit: quiz?.visitor_limit ?? null });
 }
+// The database says today's are used up (maybe taken in another browser):
+// note it here, so Explore shows "That's it for today" instead of quizzes.
+function markUsedUp() {
+  const limit = quiz?.visitor_limit ?? null;
+  const n = Math.max(takenToday(), limit ?? 0);
+  store.set('quizzes-today', { day: todayUtc(), n, limit: limit ?? n });
+}
 
 async function load() {
   setupBanner();
@@ -462,6 +469,7 @@ function showDailyLimit(kind) {
   if (kind === 'quiz') {
     renderMessage('⏳', 'Full for today', `${quiz?.display_name || 'This'}’s quiz has had all the answers it can take today. Come back tomorrow and try again.`, { cta: true, extra: exploreSlot() + tip + reportBlock() });
   } else {
+    markUsedUp();
     renderMessage('⏳', 'That’s it for today', 'You’ve taken as many quizzes as you can today. Come back tomorrow to take more.', {
       cta: true, extra: `<div class="unlock" id="unlock" hidden></div><div id="limit-tip">${tip}</div>`,
     });
@@ -644,7 +652,6 @@ async function submitAnswers() {
     if (data.error === 'quiz_daily_limit') {
       showDailyLimit('quiz');
     } else if (data.error === 'visitor_daily_limit') {
-      if (quiz?.visitor_limit != null) countTakenToday(quiz.visitor_limit);
       showDailyLimit('visitor');
     } else if (data.error === 'rate_limited') {
       renderMessage('⏳', 'Take a breather', 'This quiz has been taken a few times from your network today. Try again tomorrow.');

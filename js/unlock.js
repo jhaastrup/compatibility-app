@@ -81,16 +81,35 @@ async function redeemOnce(code) {
   return { status, quizzes };
 }
 
+// Ask Bachs directly whether the checkout was paid (unlock-checkout with
+// action 'verify'), so a late or missing webhook doesn't keep them waiting.
+async function askBachs(code) {
+  if (isDemo) return;
+  await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/unlock-checkout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code, action: 'verify' }),
+  }).catch(() => null);
+}
+async function checkPaid(code, ask) {
+  let r = await redeemOnce(code);
+  if (r.status === 'pending' && ask) {
+    await askBachs(code);
+    r = await redeemOnce(code);
+  }
+  return r;
+}
+
 const thanks = (quizzes) => toast(`Thank you! You can take ${quizzes} more quizzes today.`, 'success');
 
-// Back from checkout: wait for Bachs to confirm (usually a few seconds).
+// Back from checkout: wait for the payment to be confirmed (usually a second or two).
 // Returns true once the quizzes are added; otherwise the limit screen shows
 // where the payment stands (mountOffer below).
 export async function confirmReturn(code, showWaiting) {
   showWaiting();
   const until = Date.now() + 60 * 1000;
-  for (;;) {
-    const r = await redeemOnce(code);
+  for (let i = 0; ; i += 1) {
+    const r = await checkPaid(code, i % 3 === 0); // asks Bachs at once, then every few tries
     if (r.status === 'unlocked') { thanks(r.quizzes); return true; }
     if (r.status !== 'pending' || Date.now() > until) {
       if (r.status === 'used') toast('That payment has already been used.', 'error');
@@ -143,7 +162,8 @@ const ERRORS = {
 // replaces while shown (so there's one ask, not two). slug/from: send them
 // back to this quiz instead of Explore. beforeLeave: runs just before checkout.
 // onUnlocked(quizzes): the extra quizzes were added.
-export async function mountOffer(slot, { tip = null, slug = null, from = null, beforeLeave = null, onUnlocked } = {}) {
+export async function mountOffer(slot, opts = {}, tries = 0) {
+  const { tip = null, slug = null, from = null, beforeLeave = null, onUnlocked } = opts;
   if (!slot) return;
   const show = (html) => {
     slot.innerHTML = html;
@@ -152,16 +172,21 @@ export async function mountOffer(slot, { tip = null, slug = null, from = null, b
   };
   const s = storedCode();
   if (s) {
-    const r = await redeemOnce(s.code);
+    const r = await checkPaid(s.code, !!s.paid);
     if (!slot.isConnected) return;
     if (r.status === 'unlocked') { thanks(r.quizzes); onUnlocked?.(r.quizzes); return; }
     if (r.status === 'pending' && storedCode()?.paid) {
       show(pendingHtml);
-      slot.querySelector('#unlock-check').addEventListener('click', (e) => {
-        e.currentTarget.disabled = true;
-        e.currentTarget.textContent = 'Checking…';
-        mountOffer(slot, { tip, slug, from, beforeLeave, onUnlocked });
-      });
+      const check = slot.querySelector('#unlock-check');
+      const again = () => {
+        clearTimeout(timer);
+        check.disabled = true;
+        check.textContent = 'Checking…';
+        mountOffer(slot, opts, tries + 1);
+      };
+      check.addEventListener('click', again);
+      // Keep checking by itself for a few minutes (a bank transfer can take a while).
+      const timer = tries < 12 ? setTimeout(() => { if (check.isConnected) again(); }, 15000) : null;
       return;
     }
     if (r.status === 'already_today') { show(laterHtml); return; }
