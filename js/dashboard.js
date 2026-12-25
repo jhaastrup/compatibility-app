@@ -34,6 +34,7 @@ function saveAdultConfirmation() {
 
 function start() {
   saveAdultConfirmation();
+  setupGift();
   setupAbout();
   // Country only, for the owner's "Where people are from" stats.
   sb.rpc('record_country').then(() => {}, () => {});
@@ -46,6 +47,29 @@ function start() {
   loadAll();
   // Only the site owner sees the link to the owner dashboard.
   sb.rpc('is_admin').then(({ data }) => { if (data === true) $('#admin-link').hidden = false; });
+}
+
+// A gift of extra quizzes today for signed-in people (supabase/christmas-gift.sql).
+// get_gift() is null when there's none, so the card stays hidden.
+async function setupGift() {
+  const card = $('#gift-card');
+  if (!card) return;
+  const { data: gift } = await sb.rpc('get_gift').then((r) => r, () => ({ data: null }));
+  const extra = Number(gift?.quizzes) || 0;
+  if (!extra) return;
+  const limit = Number(gift.limit) || 0;
+  const left = Math.max(0, Number(gift.left_today) || 0);
+  let until = '';
+  try { until = new Date(gift.ends_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch { /* old browser */ }
+  const christmas = new Date().getMonth() === 11 && [24, 25, 26].includes(new Date().getDate());
+  $('#gift-title').textContent = christmas ? 'Merry Christmas! A gift for you' : 'A gift for you';
+  const when = until ? ` until ${until}` : ' today';
+  const quizzesWord = (n) => `${n} ${n === 1 ? 'quiz' : 'quizzes'}`;
+  $('#gift-text').innerHTML = left > 0
+    ? `You have <b>${extra} extra quizzes</b> today, so you can take ${limit} instead of ${limit - extra}. <b>${quizzesWord(left)} left</b>${escapeHtml(when)}.`
+    : `You&rsquo;ve used all ${limit} of today&rsquo;s quizzes, including your ${extra} extra ones. Thanks for being here.`;
+  $('#gift-go').hidden = left === 0;
+  card.hidden = false;
 }
 
 // "About you": the age and gender Explore uses, saved on the account (lib.js).

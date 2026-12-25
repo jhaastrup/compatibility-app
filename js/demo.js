@@ -513,6 +513,15 @@ export function createDemoClient() {
       if (u) { u.pay_at = Date.now() + 3000; save(db); }
       return ok(null);
     },
+    // A gift of extra quizzes today for signed-in people (supabase/christmas-gift.sql).
+    // Demo: db.gift = the number of extra quizzes; none by default.
+    get_gift(args, db) {
+      const extra = Number(db.gift) || 0;
+      if (!db.session || !extra) return ok(null);
+      const end = new Date(); end.setUTCHours(24, 0, 0, 0);
+      const limit = VISITOR_LIMIT + extra;
+      return ok({ quizzes: extra, ends_at: end.toISOString().replace(/\.\d+Z$/, 'Z'), limit, left_today: Math.max(0, limit - ((db.daily || {})[utcDay()] || 0)) });
+    },
     // Stands in for asking Bachs (unlock-checkout, action 'verify'). Demo: u.paying
     // marks a bank transfer sent but not confirmed yet.
     demo_bachs_check({ p_code }, db) {
