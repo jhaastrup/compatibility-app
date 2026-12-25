@@ -13,7 +13,9 @@ const session = storage('session');
 const CODE_KEY = 'unlock-code';       // { code, at, paid }: started (paid: came back from checkout), not added yet
 const APPLIED_KEY = 'unlock-applied'; // { day, code }: already added to this browser's count
 const KEEP_MS = 2 * 24 * 60 * 60 * 1000; // a paid code can be used for 2 days
-const PENDING_MS = 3 * 60 * 60 * 1000;   // a checkout lasts 60 minutes; after 3 hours it was never paid
+// A checkout lasts 60 minutes, but Bachs can confirm a bank transfer hours later
+// (on 25 Dec, up to 4 hours after the checkout opened), so keep it for a day.
+const PENDING_MS = 24 * 60 * 60 * 1000;
 
 const params = new URLSearchParams(location.search);
 
@@ -94,18 +96,27 @@ async function redeemOnce(code) {
 
 // Ask Bachs directly whether the checkout was paid (unlock-checkout with
 // action 'verify'), so a late or missing webhook doesn't keep them waiting.
+// Bachs also says whether a payment is on its way (paying: a bank transfer
+// sent but not confirmed yet), so they aren't asked to pay a second time.
 async function askBachs(code) {
-  if (isDemo) return;
-  await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/unlock-checkout`, {
+  if (isDemo) {
+    const { data } = await sb.rpc('demo_bachs_check', { p_code: code }).then((r) => r, () => ({ data: null }));
+    return data || null;
+  }
+  return fetch(`${CONFIG.SUPABASE_URL}/functions/v1/unlock-checkout`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ code, action: 'verify' }),
-  }).catch(() => null);
+  }).then((r) => r.json(), () => null).catch(() => null);
 }
+const paying = new Set();    // codes with a payment on its way, by Bachs's last answer on this page
+const payAnyway = new Set(); // codes they said they didn't pay for ("Didn't pay?")
 async function checkPaid(code, ask) {
   let r = await redeemOnce(code);
   if (r.status === 'pending' && ask) {
-    await askBachs(code);
+    const b = await askBachs(code);
+    if (b?.paying) paying.add(code);
+    else if (b) paying.delete(code);
     r = await redeemOnce(code);
   }
   return r;
@@ -184,13 +195,14 @@ const offerHtml = (offer) => `
   <p class="unlock-title">Want to take more today?</p>
   <p class="unlock-text">Get more quizzes today and help keep Compatible running.</p>
   <div class="unlock-tiers">${offer.tiers.map((t) => `<button type="button" class="btn unlock-tier" data-tier="${Number(t.quizzes)}" aria-label="${Number(t.quizzes)} more quizzes for ${naira(t.price)}">${tierHtml(t)}</button>`).join('')}</div>
-  <p class="unlock-fine">Paid securely through Bachs by card or bank transfer. A transfer can take a few minutes to confirm. One top-up a day.</p>
+  <p class="unlock-fine">Paid securely through Bachs by card or bank transfer. A transfer can take a while to confirm. One top-up a day.</p>
   <p class="unlock-error" role="alert" hidden></p>`;
 
 const pendingHtml = `
   <p class="unlock-title">Confirming your payment&hellip;</p>
-  <p class="unlock-text">If you paid, your extra quizzes are added as soon as it&rsquo;s confirmed. This can take a minute.</p>
-  <div class="unlock-tiers"><button type="button" class="btn unlock-tier" id="unlock-check">Check again</button></div>`;
+  <p class="unlock-text">Your extra quizzes are added as soon as it&rsquo;s confirmed. A bank transfer can take a while, sometimes a few hours, so there&rsquo;s no need to pay again. You can come back later.</p>
+  <div class="unlock-tiers"><button type="button" class="btn unlock-tier" id="unlock-check">Check again</button></div>
+  <p class="unlock-fine">Didn&rsquo;t send the payment? <button type="button" class="unlock-again" id="unlock-again">See the prices</button><br>If you pay again and both go through, the second can only be used tomorrow.</p>`;
 
 const onAccountHtml = (quizzes) => `
   <p class="unlock-title">Your payment went through</p>
@@ -220,27 +232,37 @@ export async function mountOffer(slot, opts = {}, tries = 0) {
     if (tip) tip.hidden = true;
   };
   if (onAccount) { show(onAccountHtml(onAccount)); return; }
+  // Waiting for a payment: "Confirming", checked again every 15 seconds for a
+  // few minutes, and on every visit until it's confirmed.
+  const showPending = (code) => {
+    show(pendingHtml);
+    const check = slot.querySelector('#unlock-check');
+    const again = () => {
+      clearTimeout(timer);
+      check.disabled = true;
+      check.textContent = 'Checking…';
+      mountOffer(slot, opts, tries + 1);
+    };
+    check.addEventListener('click', again);
+    slot.querySelector('#unlock-again').addEventListener('click', () => {
+      clearTimeout(timer);
+      payAnyway.add(code);
+      mountOffer(slot, opts, tries + 1);
+    });
+    const timer = tries < 12 ? setTimeout(() => { if (check.isConnected) again(); }, 15000) : null;
+  };
   const s = storedCode();
   if (s) {
     // Came back from checkout, or left before Bachs confirmed (a slow transfer):
-    // ask Bachs directly, once per page for a code they didn't come back with.
-    const r = await checkPaid(s.code, !!s.paid || !asked.has(s.code));
+    // ask Bachs directly, once per page for a code they didn't come back with,
+    // and each time while a payment is on its way.
+    const r = await checkPaid(s.code, !!s.paid || paying.has(s.code) || !asked.has(s.code));
     asked.add(s.code);
     if (!slot.isConnected) return;
     if (r.status === 'unlocked') { thanks(r.quizzes); onUnlocked?.(r.quizzes); return; }
     if (r.status === 'on_account') { show(onAccountHtml(r.quizzes)); return; }
-    if (r.status === 'pending' && storedCode()?.paid) {
-      show(pendingHtml);
-      const check = slot.querySelector('#unlock-check');
-      const again = () => {
-        clearTimeout(timer);
-        check.disabled = true;
-        check.textContent = 'Checking…';
-        mountOffer(slot, opts, tries + 1);
-      };
-      check.addEventListener('click', again);
-      // Keep checking by itself for a few minutes (a bank transfer can take a while).
-      const timer = tries < 12 ? setTimeout(() => { if (check.isConnected) again(); }, 15000) : null;
+    if (r.status === 'pending' && (storedCode()?.paid || paying.has(s.code)) && !payAnyway.has(s.code)) {
+      showPending(s.code);
       return;
     }
     if (r.status === 'already_today') { show(laterHtml); return; }
@@ -279,12 +301,15 @@ export async function mountOffer(slot, opts = {}, tries = 0) {
       btn.innerHTML = label;
     };
     // Already paid for the last checkout but came back before Bachs sent them
-    // here? Add that one instead of starting a second payment.
+    // here? Add that one instead of starting a second payment. Still on its way
+    // (a transfer not confirmed yet)? Say so, instead of opening a second checkout.
     const prev = storedCode();
-    if (prev && Date.now() - Number(prev.at) < 60 * 60 * 1000) {
+    if (prev && !payAnyway.has(prev.code)) {
       const r = await checkPaid(prev.code, true);
+      if (!slot.isConnected) return;
       if (r.status === 'unlocked') { thanks(r.quizzes); onUnlocked?.(r.quizzes); return; }
       if (r.status === 'on_account') { show(onAccountHtml(r.quizzes)); return; }
+      if (r.status === 'pending' && paying.has(prev.code)) { showPending(prev.code); return; }
     }
     count('unlock_start');
     const { data, error: rpcError } = await sb.rpc('create_unlock', { p_tier: Number(btn.dataset.tier) })

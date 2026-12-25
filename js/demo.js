@@ -513,6 +513,14 @@ export function createDemoClient() {
       if (u) { u.pay_at = Date.now() + 3000; save(db); }
       return ok(null);
     },
+    // Stands in for asking Bachs (unlock-checkout, action 'verify'). Demo: u.paying
+    // marks a bank transfer sent but not confirmed yet.
+    demo_bachs_check({ p_code }, db) {
+      const u = (db.unlocks || []).find((x) => x.code === p_code);
+      if (!u) return ok({ status: 'unknown' });
+      if (u.status !== 'pending') return ok({ status: u.status });
+      return ok({ status: 'pending', paying: !!u.paying && !(u.pay_at && Date.now() >= u.pay_at) });
+    },
     claim_paid_unlocks(args, db) {
       // Demo: a paid checkout whose code this browser lost (u.lost) is added here.
       let total = 0;

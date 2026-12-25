@@ -256,6 +256,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .unlock-price { font-size: 1.05rem; font-weight: 800; }
 .unlock .unlock-fine { margin: 0.8rem 0 0; font-size: 0.76rem; line-height: 1.45; color: var(--text-muted); }
 .unlock .unlock-error { margin: 0.65rem 0 0; font-size: 0.86rem; color: var(--rose-light); }
+.unlock .unlock-again { background: none; border: 0; padding: 0; font: inherit; color: var(--rose-light); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.unlock .unlock-again:hover, .unlock .unlock-again:focus-visible { color: var(--text-primary); }
 .unlock-wait { text-align: center; padding: 1rem 0; }
 .unlock-wait h2 { margin: 0; }
 .unlock-wait .unlock-text { margin: 0.35rem auto 0; color: var(--text-secondary); }
