@@ -471,8 +471,10 @@ function showDailyLimit(kind) {
     renderMessage('⏳', 'Full for today', `${quiz?.display_name || 'This'}’s quiz has had all the answers it can take today. Come back tomorrow and try again.`, { cta: true, extra: exploreSlot() + tip + reportBlock() });
   } else {
     markUsedUp();
-    // Once they've used a top-up today too: the plain screen, no payment or tip ask.
-    const usedExtra = 'You’ve used today’s quizzes, including the extra ones. Come back tomorrow to take more.';
+    // Topped up today: another top-up can be bought (up to 3 a day), with no tip ask.
+    // Once every top-up for today is used too: the plain screen.
+    const usedExtra = 'You’ve used today’s quizzes, including the extra ones.';
+    const usedAll = `${usedExtra} Come back tomorrow to take more.`;
     const paid = toppedUpToday();
     renderMessage('⏳', 'That’s it for today', paid ? usedExtra : 'You’ve taken as many quizzes as you can today. Come back tomorrow to take more.', {
       cta: true, extra: `<div class="unlock" id="unlock" hidden></div><div id="limit-tip"${paid ? ' hidden' : ''}>${tip}</div>`,
@@ -481,7 +483,7 @@ function showDailyLimit(kind) {
     mountOffer($('#unlock'), {
       tip: $('#limit-tip'), slug, from: fromParam, beforeLeave: keepAnswers,
       onUnlocked: () => { if (!resumeAnswers()) renderWelcome(); },
-      onToppedUp: () => { $('#app .subtitle').textContent = usedExtra; $('#limit-tip').hidden = true; },
+      onToppedUp: () => { $('#app .subtitle').textContent = usedAll; $('#limit-tip').hidden = true; },
     });
   }
 }

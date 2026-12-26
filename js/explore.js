@@ -200,24 +200,27 @@ function renderUsedUp() {
   let at = '';
   try { at = next.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch { /* old browser */ }
   const when = at ? `after ${escapeHtml(at)}` : 'tomorrow';
-  const text = (paid) => (paid
-    ? `You&rsquo;ve used today&rsquo;s quizzes, including the extra ones. Come back ${when} to take more, or make your own quiz so people can find you.`
-    : `You&rsquo;ve taken as many quizzes as you can today. Come back ${when} to take more, or make your own quiz so people can find you.`);
+  // free: today's free quizzes used. paid: a top-up's too (another can be bought,
+  // up to 3 a day). max: every top-up for today used as well.
+  const text = (state) => ({
+    paid: 'You&rsquo;ve used today&rsquo;s quizzes, including the extra ones.',
+    max: `You&rsquo;ve used today&rsquo;s quizzes, including the extra ones. Come back ${when} to take more, or make your own quiz so people can find you.`,
+  }[state] || `You&rsquo;ve taken as many quizzes as you can today. Come back ${when} to take more, or make your own quiz so people can find you.`);
   const paid = toppedUpToday();
   app.innerHTML = `
     <div class="panel empty ex-done">
       <h2>That&rsquo;s it for today</h2>
-      <p class="panel-sub" id="used-up-text">${text(paid)}</p>
+      <p class="panel-sub" id="used-up-text">${text(paid ? 'paid' : 'free')}</p>
       <a class="btn btn-primary" href="/">Make your own quiz</a>
     </div>
     <div class="unlock" id="unlock" hidden></div>
     <div id="used-up-tip"${paid ? ' hidden' : ''}>${tipCard()}</div>`;
   // "Want to take more today?" (js/unlock.js), in place of the tip card while it's offered.
-  // Once they've used a top-up today too: no payment or tip ask.
+  // Once they've used every top-up for today too: no payment or tip ask.
   mountOffer($('#unlock'), {
     tip: $('#used-up-tip'),
     onUnlocked: showList,
-    onToppedUp: () => { $('#used-up-text').innerHTML = text(true); $('#used-up-tip').hidden = true; },
+    onToppedUp: () => { $('#used-up-text').innerHTML = text('max'); $('#used-up-tip').hidden = true; },
   });
 }
 

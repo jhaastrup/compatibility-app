@@ -176,8 +176,10 @@ async function getOffer() {
   if (data.mode === 'on' || (data.mode === 'test' && data.tester)) return data;
   return null;
 }
-// Topped up today in this browser: once those quizzes are used too, the limit
-// screens are the plain "That's it for today", with no payment or tip ask.
+// Topped up at least once today in this browser (the limit screens then say
+// "including the extra ones" and leave out the tip ask). Up to
+// unlock_max_per_day top-ups a day (3); once all are used, the database's
+// used_today is true and the screens are the plain "That's it for today".
 export function toppedUpToday() {
   const d = local.get(APPLIED_KEY);
   return !!d && d.day === todayUtc();
@@ -190,19 +192,27 @@ export async function testerOffer() {
 }
 
 const tierHtml = (t) => `<span class="unlock-n">${Number(t.quizzes)} more</span><span class="unlock-price">${naira(t.price)}</span>`;
-const offerHtml = (offer) => `
+const timesWord = (n) => (n === 1 ? 'once more' : `${n} more times`);
+const offerHtml = (offer) => {
+  const done = Number(offer.topups_today) || 0;
+  const left = Number(offer.topups_left);
+  const max = Number(offer.topups_max) || 1;
+  return `
   ${offer.mode === 'test' ? '<p class="unlock-testnote">Test mode: only your account can see this</p>' : ''}
-  <p class="unlock-title">Want to take more today?</p>
-  <p class="unlock-text">Get more quizzes today and help keep Compatible running.</p>
+  <p class="unlock-title">${done > 0 ? 'Want to keep going?' : 'Want to take more today?'}</p>
+  <p class="unlock-text">${done > 0 && left > 0
+    ? `You can top up ${timesWord(left)} today.`
+    : 'Get more quizzes today and help keep Compatible running.'}</p>
   <div class="unlock-tiers">${offer.tiers.map((t) => `<button type="button" class="btn unlock-tier" data-tier="${Number(t.quizzes)}" aria-label="${Number(t.quizzes)} more quizzes for ${naira(t.price)}">${tierHtml(t)}</button>`).join('')}</div>
-  <p class="unlock-fine">Paid securely through Bachs by card or bank transfer. A transfer can take a while to confirm. One top-up a day.</p>
+  <p class="unlock-fine">Paid securely through Bachs by card or bank transfer. A transfer can take a while to confirm. ${max === 1 ? 'One top-up a day.' : `Up to ${max} top-ups a day.`}</p>
   <p class="unlock-error" role="alert" hidden></p>`;
+};
 
 const pendingHtml = `
   <p class="unlock-title">Confirming your payment&hellip;</p>
   <p class="unlock-text">Your extra quizzes are added as soon as it&rsquo;s confirmed. A bank transfer can take a while, sometimes a few hours, so there&rsquo;s no need to pay again. You can come back later.</p>
   <div class="unlock-tiers"><button type="button" class="btn unlock-tier" id="unlock-check">Check again</button></div>
-  <p class="unlock-fine">Didn&rsquo;t send the payment? <button type="button" class="unlock-again" id="unlock-again">See the prices</button><br>If you pay again and both go through, the second can only be used tomorrow.</p>`;
+  <p class="unlock-fine">Didn&rsquo;t send the payment? <button type="button" class="unlock-again" id="unlock-again">See the prices</button><br>If you pay again and both go through, you get the quizzes from both.</p>`;
 
 const onAccountHtml = (quizzes) => `
   <p class="unlock-title">Your payment went through</p>
@@ -214,15 +224,15 @@ const laterHtml = `
   <p class="unlock-text">Your other payment is saved. Come back tomorrow and it adds its quizzes then.</p>`;
 
 const ERRORS = {
-  already_today: 'You’ve already topped up today.',
+  already_today: 'You’ve used all of today’s top-ups. Come back tomorrow for more.',
   rate_limited: 'Too many tries from your network today. Try again tomorrow.',
 };
 
 // The offer on a limit screen. slot: an empty element; tip: the tip card it
 // replaces while shown (so there's one ask, not two). slug/from: send them
 // back to this quiz instead of Explore. beforeLeave: runs just before checkout.
-// onUnlocked(quizzes): the extra quizzes were added. onToppedUp: they already
-// topped up today (the database says so), so there's nothing more to offer.
+// onUnlocked(quizzes): the extra quizzes were added. onToppedUp: they've had all
+// of today's top-ups (the database says so), so there's nothing more to offer.
 export async function mountOffer(slot, opts = {}, tries = 0) {
   const { tip = null, slug = null, from = null, beforeLeave = null, onUnlocked, onToppedUp } = opts;
   if (!slot) return;
@@ -281,7 +291,7 @@ export async function mountOffer(slot, opts = {}, tries = 0) {
     const quizzes = await claimPaid();
     if (quizzes && slot.isConnected) { thanks(quizzes); onUnlocked?.(quizzes); return; }
   }
-  if (toppedUpToday()) return;
+  // All of today's top-ups used (unlock_max_per_day): nothing more to offer.
   if (info?.used_today) { if (slot.isConnected) onToppedUp?.(); return; }
   const offer = await getOffer();
   if (!offer || !slot.isConnected) return;

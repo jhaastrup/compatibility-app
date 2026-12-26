@@ -494,15 +494,17 @@ export function createDemoClient() {
     // More quizzes today (supabase/unlocks.sql). Demo: no real payment; a started
     // checkout counts as paid 3 seconds after demo_pay_unlock.
     get_unlock_offer(args, db) {
-      const used = (db.unlocks || []).some((u) => u.used_day === utcDay());
+      const max = 3; // unlock_max_per_day
+      const done = (db.unlocks || []).filter((u) => u.used_day === utcDay()).length;
+      const used = done >= max;
       const waiting = (db.unlocks || []).some((u) => u.status === 'pending' && u.pay_at && Date.now() >= u.pay_at && u.lost);
       const left = Math.max(0, VISITOR_LIMIT - ((db.daily || {})[utcDay()] || 0));
-      return ok({ mode: 'on', tiers: [{ quizzes: 5, price: 300 }, { quizzes: 8, price: 800 }, { quizzes: 15, price: 1000 }], used_today: used, paid_waiting: waiting, limit: VISITOR_LIMIT, left_today: left });
+      return ok({ mode: 'on', tiers: [{ quizzes: 5, price: 300 }, { quizzes: 8, price: 800 }, { quizzes: 15, price: 1000 }], used_today: used, topups_today: done, topups_max: max, topups_left: Math.max(0, max - done), paid_waiting: waiting, limit: VISITOR_LIMIT, left_today: left });
     },
     create_unlock({ p_tier }, db) {
       db.unlocks = db.unlocks || [];
       if (![5, 8, 15].includes(p_tier)) return ok({ ok: false, error: 'bad_tier' });
-      if (db.unlocks.some((u) => u.used_day === utcDay())) return ok({ ok: false, error: 'already_today' });
+      if (db.unlocks.filter((u) => u.used_day === utcDay()).length >= 3) return ok({ ok: false, error: 'already_today' });
       const code = (uuid() + uuid()).replace(/-/g, '');
       db.unlocks.push({ code, tier: p_tier, quizzes: p_tier, status: 'pending', pay_at: null, used_day: null });
       save(db);
