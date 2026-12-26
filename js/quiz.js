@@ -1,5 +1,5 @@
 import {
-  sb, CONFIG, escapeHtml, $, $$, storage, DIAL_CODES, guessDialCode, toE164, setupBanner, isDemo, TIP_URL, TIP_URL_USD, sponsorCard,
+  sb, CONFIG, escapeHtml, $, $$, storage, DIAL_CODES, guessDialCode, toE164, setupBanner, isDemo, tipChoice, sponsorCard,
   quizLink, toast, aboutFromUser,
   CONTACT_METHODS, METHOD_ORDER, isHandleMethod, normalizeHandle, isValidHandle,
 } from './lib.js';
@@ -48,26 +48,26 @@ const ICON_BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-
 const ICON_SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>';
 const ICON_GIFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H8a2.5 2.5 0 1 1 0-5c2.8 0 4 5 4 5zM12 7h4a2.5 2.5 0 1 0 0-5c-2.8 0-4 5-4 5z"/></svg>';
 
-// Tip links: "Tip in ₦" (Bachs) and "Tip in $" (Selar), each shown only when its link is set
-// in config.js, and never in creator previews.
-const TIPS = [['₦', TIP_URL], ['$', TIP_URL_USD]].filter(([, url]) => url);
-const showTips = () => TIPS.length > 0 && !quiz?.preview;
-const tipLink = (cls, label, url) =>
-  `<a class="${cls}" href="${escapeHtml(url)}" target="_blank" rel="noopener">${label}</a>`;
+// One tip button for where they are (lib.js tipChoice): Bachs in Africa ("Tip in ₦"
+// in Nigeria), Selar everywhere else ("Tip in $"). Never in creator previews.
+const TIP = tipChoice();
+const showTips = () => !!TIP && !quiz?.preview;
+const tipLink = (cls, label) =>
+  `<a class="${cls}" href="${escapeHtml(TIP.url)}" target="_blank" rel="noopener" data-tip-place="${TIP.place}">${label}</a>`;
 
 // Sponsor card on end screens (never in creator previews).
 const sponsor = (spot) => (quiz?.preview ? '' : sponsorCard(spot));
 
 // Small links under the welcome screen.
 const tipLine = () => (showTips()
-  ? `<p class="fine tip-line">Keep us running with a tip: ${TIPS.map(([cur, url]) => tipLink('link', `Tip in ${cur}`, url)).join(' &middot; ')}</p>`
+  ? `<p class="fine tip-line">Keep us running with a tip: ${tipLink('link', escapeHtml(TIP.label))}</p>`
   : '');
 
 const TIP_HEART = '<svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg>';
 // The bigger version for end screens: one line on why, then the buttons.
 const tipBlock = (why = 'Compatible is free. Tips help us keep it running and raise the daily limits.') => (showTips()
   ? `<p class="fine tip-why">${why}</p>
-    <div class="tip-pair">${TIPS.map(([cur, url]) => tipLink('btn btn-tip', `${TIP_HEART}Tip in ${cur}`, url)).join('')}</div>`
+    <div class="tip-pair">${tipLink('btn btn-tip', `${TIP_HEART}${escapeHtml(TIP.label)}`)}</div>`
   : '');
 
 // Tips are on trust: Bachs and Selar can't tell us who paid, so tapping a
@@ -81,7 +81,7 @@ function tippedRecently() {
 // Daily totals of tip taps, kept with the Explore totals (supabase/tip-counts.sql):
 // tip_ask_shown, tip_nomatch, tip_nothanks, tip_sent.
 const countTip = (kind) => countExplore(kind);
-const tipButtons = () => `<div class="tip-pair">${TIPS.map(([cur, url]) => tipLink('btn btn-tip-strong', `${TIP_HEART}Tip in ${cur}`, url)).join('')}</div>`;
+const tipButtons = () => `<div class="tip-pair">${tipLink('btn btn-tip-strong', `${TIP_HEART}${escapeHtml(TIP.label)}`)}</div>`;
 const tipThanks = () => `<p class="fine tip-thanks">${TIP_HEART}<span>Thanks for supporting Compatible.</span></p>`;
 
 // After a match is sent: a note from Adejoke with the tip buttons, every time
@@ -98,8 +98,7 @@ const tipCard = () => {
       </div>
       <p class="qz-tipcard-text">I built ${escapeHtml(CONFIG.APP_NAME)} on my own and keep it free. If it helped you today, a tip pays for the servers so more people can find their match too.</p>
       ${offer ? `<p class="qz-tipcard-reward" id="tip-reward" hidden>${ICON_GIFT}<span><b>A thank-you:</b> tip and we’ll show you 6 quizzes you’re likely to match, instead of 3.</span></p>` : ''}
-      <div class="qz-tipcard-btns">${TIPS.map(([cur, url], i) =>
-        tipLink(i === 0 ? 'btn qz-tip-main' : 'btn qz-tip-alt', `${i === 0 ? TIP_HEART : ''}Tip in ${cur}`, url)).join('')}</div>
+      <div class="qz-tipcard-btns">${tipLink('btn qz-tip-main', `${TIP_HEART}${escapeHtml(TIP.label)}`)}</div>
       <button type="button" class="tip-skip" id="tip-later">Maybe later</button>
     </section>`;
 };

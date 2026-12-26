@@ -9,13 +9,46 @@ export const isConfigured =
 // in this browser only, so it can be tried locally with no setup.
 export const isDemo = !isConfigured;
 
-// "Support Compatible": naira tips through Bachs, dollar tips through Selar.
-// Only plain https links are used.
+// "Support Compatible": one tip button. In Africa it opens Bachs (naira, or the
+// local currency Bachs offers); everywhere else Selar (dollars). Only plain https
+// links are used; if one isn't set, the other is used everywhere.
 const httpsOnly = (url) => (/^https:\/\/[^\s"'<>]+$/.test(url || '') ? url : '');
-export const TIP_URL = httpsOnly(CONFIG.TIP_URL);         // "Tip in ₦"
-export const TIP_URL_USD = httpsOnly(CONFIG.TIP_URL_USD); // "Tip in $"
+export const TIP_URL = httpsOnly(CONFIG.TIP_URL);         // Bachs
+export const TIP_URL_USD = httpsOnly(CONFIG.TIP_URL_USD); // Selar
 export const HAS_TIP = Boolean(TIP_URL || TIP_URL_USD);
-export const tipUrl = (currency) => (currency === 'usd' ? TIP_URL_USD : TIP_URL);
+
+// Where someone is, for the tip: their device's time zone (instant, and right for
+// a Nigerian on a VPN), or the country Explore last saw their network in.
+const AFRICA = new Set(('DZ AO BJ BW BF BI CV CM CF TD KM CG CD CI DJ EG GQ ER SZ ET GA GM GH GN GW KE LS LR '
+  + 'LY MG MW ML MR MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW EH RE YT SH').split(' '));
+const AFRICA_ZONES = new Set(['Atlantic/Cape_Verde', 'Atlantic/St_Helena', 'Indian/Antananarivo', 'Indian/Comoro',
+  'Indian/Mahe', 'Indian/Mauritius', 'Indian/Mayotte', 'Indian/Reunion']);
+const COUNTRY_KEY = 'visitor-country'; // { code, at }: from Explore (browse_quizzes' visitor_country)
+export function rememberCountry(code) {
+  if (!/^[A-Z]{2}$/.test(code || '')) return;
+  try { localStorage.setItem(COUNTRY_KEY, JSON.stringify({ code, at: Date.now() })); } catch { /* private mode */ }
+}
+function seenCountry() {
+  try {
+    const s = JSON.parse(localStorage.getItem(COUNTRY_KEY) || 'null');
+    if (s && /^[A-Z]{2}$/.test(s.code) && Date.now() - Number(s.at) < 30 * 24 * 60 * 60 * 1000) return s.code;
+  } catch { /* ignore */ }
+  return null;
+}
+function timeZone() {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; }
+}
+// { url, label, place: 'africa' | 'world' }, or null when no tip link is set.
+export function tipChoice() {
+  if (!HAS_TIP) return null;
+  const tz = timeZone();
+  const country = seenCountry();
+  const africa = tz.startsWith('Africa/') || AFRICA_ZONES.has(tz) || (!!country && AFRICA.has(country));
+  const url = africa ? (TIP_URL || TIP_URL_USD) : (TIP_URL_USD || TIP_URL);
+  const nigeria = country ? country === 'NG' : tz === 'Africa/Lagos';
+  if (url === TIP_URL_USD) return { url, label: 'Tip in $', place: 'world' };
+  return { url, label: nigeria ? 'Tip in ₦' : 'Send a tip', place: 'africa' };
+}
 
 // Sponsor slot (CONFIG.SPONSOR): null when not set, when its link isn't a plain
 // https link, or once its `until` date has passed.
@@ -55,12 +88,17 @@ if (SPONSOR && typeof document !== 'undefined') {
   });
 }
 
-// Fills every <a data-tip-link="ngn|usd"> with its link, and hides one whose link isn't set.
+// Points every <a data-tip-link> at the tip link for where they are (tipChoice),
+// with its label in the link's [data-tip-label] when it has one.
 export function wireTipLinks(root = document) {
+  const tip = tipChoice();
   root.querySelectorAll('a[data-tip-link]').forEach((a) => {
-    const url = tipUrl(a.dataset.tipLink);
-    a.hidden = !url;
-    if (url) { a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
+    a.hidden = !tip;
+    if (!tip) return;
+    a.href = tip.url; a.target = '_blank'; a.rel = 'noopener';
+    a.dataset.tipPlace = tip.place;
+    const label = a.querySelector('[data-tip-label]');
+    if (label) label.textContent = tip.label;
   });
 }
 
@@ -68,14 +106,6 @@ export function wireTipLinks(root = document) {
 if (HAS_TIP && typeof document !== 'undefined') {
   document.querySelectorAll('[data-tip]').forEach((el) => { el.hidden = false; });
   wireTipLinks();
-  // The top-bar "Support" menu closes when you tap outside it, press Escape, or pick a link.
-  const closeMenus = (except) => document.querySelectorAll('details.tip-menu[open]')
-    .forEach((d) => { if (d !== except) d.open = false; });
-  document.addEventListener('click', (e) => {
-    const menu = e.target.closest?.('details.tip-menu');
-    if (!menu || e.target.closest('a')) closeMenus(null); else closeMenus(menu);
-  });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenus(null); });
 }
 
 export const sb = isConfigured

@@ -2,7 +2,7 @@
 // people near me", filtered by the visitor's age (and gender, if they say) and
 // by country. Uses browse_quizzes() in supabase/browse.sql.
 import {
-  sb, CONFIG, $, $$, escapeHtml, storage, quizLink, setupBanner, TIP_URL, TIP_URL_USD, toast,
+  sb, CONFIG, $, $$, escapeHtml, storage, quizLink, setupBanner, tipChoice, rememberCountry, wireTipLinks, toast,
   aboutFromUser, saveAboutToAccount, GENDER_LETTER, currentUser,
 } from './lib.js';
 import { mountOffer, takeReturnCode, confirmReturn, waitingHtml, testerOffer, toppedUpToday } from './unlock.js';
@@ -139,6 +139,8 @@ async function load(fresh) {
     $('#retry').onclick = () => load(true);
     return;
   }
+  // Their network's country also picks the tip link (Bachs in Africa, Selar elsewhere).
+  if (data.visitor_country) { rememberCountry(data.visitor_country); wireTipLinks(); }
   // Used up today, though this browser hasn't counted them itself (a new one,
   // or a different browser on the same phone): the database knows.
   const limit = Number(data.limit);
@@ -282,13 +284,16 @@ function card(q, visitorCountry) {
     </a>`;
 }
 
-// "Explore is free. Tips keep it that way." with the tip links, after the third card.
-const TIPS = [['₦', TIP_URL], ['$', TIP_URL_USD]].filter(([, url]) => url);
-const tipCard = () => (TIPS.length ? `<div class="ex-tip">
+// "Explore is free. Tips keep it that way." with the tip button, after the third card.
+// One button: Bachs in Africa, Selar elsewhere (lib.js tipChoice).
+const tipCard = () => {
+  const tip = tipChoice();
+  return tip ? `<div class="ex-tip">
     <span class="ex-tip-heart" aria-hidden="true">${HEART}</span>
     <p class="ex-tip-text"><b>Explore is free</b><span>Tips keep it that way.</span></p>
-    <span class="ex-tip-btns">${TIPS.map(([cur, url]) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">Tip in ${cur}</a>`).join('')}</span>
-  </div>` : '');
+    <span class="ex-tip-btns"><a href="${escapeHtml(tip.url)}" target="_blank" rel="noopener" data-tip-place="${tip.place}">${escapeHtml(tip.label)}</a></span>
+  </div>` : '';
+};
 
 function cardsHtml(data) {
   const cards = loaded.map((q) => card(q, data.visitor_country));

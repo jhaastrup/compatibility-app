@@ -484,7 +484,7 @@ export function createDemoClient() {
           min_age: q.min_age, max_age: q.max_age, sample: sampleQuestions(db, q.id), creator_gender: shownGender(q),
         }));
       const left = Math.max(0, VISITOR_LIMIT - ((db.daily || {})[utcDay()] || 0));
-      return ok({ visitor_country: null, country: null, total: all.length, all_total: all.length, countries: [], quizzes: page, limit: VISITOR_LIMIT, left_today: left });
+      return ok({ visitor_country: db.visitor_country || null, country: null, total: all.length, all_total: all.length, countries: [], quizzes: page, limit: VISITOR_LIMIT, left_today: left });
     },
 
     count_explore() {
