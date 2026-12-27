@@ -121,6 +121,67 @@ function wireTipCard() {
   });
 }
 
+// Outside Africa there's no top-up yet (Bachs only takes naira), so they get
+// quiz.visitor_limit (15) a day instead of 5, in batches of quiz.tip_at (5):
+// after each batch, a note asks for a tip before the next quiz, with a small
+// "Maybe later". A tip can't be checked (Selar doesn't tell us), so either
+// button carries on to the next batch; the last batch ends with "That's it for
+// today". The database still enforces the 15 (supabase/tips-abroad.sql).
+const TIP_BREAK_KEY = 'tip-break'; // { day, next }: ask again once today's count reaches next
+const tipBatch = () => Number(quiz?.tip_at);
+function tipBreakDue() {
+  const batch = tipBatch();
+  if (!showTips() || quiz.preview || !Number.isFinite(batch) || batch <= 0) return false;
+  const n = takenToday();
+  const limit = Number(quiz.visitor_limit);
+  if (Number.isFinite(limit) && n >= limit) return false;
+  const b = store.get(TIP_BREAK_KEY);
+  const next = b && b.day === todayUtc() ? Number(b.next) : batch;
+  return Number.isFinite(next) && n >= next;
+}
+function renderTipBreak() {
+  const batch = tipBatch();
+  const n = takenToday();
+  const limit = Number(quiz.visitor_limit);
+  const left = Number.isFinite(limit) ? Math.max(0, limit - n) : batch;
+  const nextBatch = Math.min(batch, left);
+  const last = left <= batch;
+  // Asked again after the next batch, whichever button they press.
+  const done = () => store.set(TIP_BREAK_KEY, { day: todayUtc(), next: (Math.floor(n / batch) + 1) * batch });
+  const carryOn = () => { if (!resumeAnswers()) renderWelcome(); };
+  const title = n <= batch ? `That’s your first ${n} quizzes` : `That’s ${n} quizzes today`;
+  const next = last ? `Your last ${nextBatch} for today are next.` : `${nextBatch} more are next.`;
+  countTip('tip_abroad_shown');
+  render(`
+    <section class="qz-tipcard qz-tipbreak" id="tip-break" aria-labelledby="tip-break-title">
+      <div class="qz-tipcard-head">
+        <span class="qz-tipcard-avatar" aria-hidden="true">${escapeHtml(FOUNDER[0])}</span>
+        <div><p class="qz-tipcard-from">A note from ${escapeHtml(FOUNDER)}</p><h1 class="qz-tipcard-title" id="tip-break-title">${title}</h1></div>
+      </div>
+      <p class="qz-tipcard-text">I built ${escapeHtml(CONFIG.APP_NAME)} on my own and keep it free for everyone. If you’re enjoying it, a small tip pays for the servers that keep it running. ${next}</p>
+      <div class="qz-tipcard-btns">${tipLink('btn qz-tip-main', `${TIP_HEART}${escapeHtml(TIP.label)}`)}</div>
+      <button type="button" class="tip-skip" id="tip-later">Maybe later</button>
+      <p class="fine qz-tipbreak-left">${Number.isFinite(limit) ? `Up to ${limit} quizzes a day, in batches of ${batch}.` : ''}</p>
+    </section>`);
+  const card = $('#tip-break', app);
+  $$('a[data-tip-place]', card).forEach((a) => a.addEventListener('click', () => {
+    store.set(TIPPED_KEY, Date.now());
+    done();
+    countTip('tip_abroad_sent');
+    // After the browser has opened the tip page in a new tab.
+    setTimeout(() => {
+      card.innerHTML = `<p class="qz-tipcard-thanks">${TIP_HEART}<span>Thank you for supporting ${escapeHtml(CONFIG.APP_NAME)}. Enjoy your next ${nextBatch}.</span></p>
+        <button type="button" class="btn btn-primary btn-full" id="tip-go" style="margin-top:1rem">Carry on to ${nameHtml()}’s quiz</button>`;
+      $('#tip-go', card).addEventListener('click', carryOn);
+    }, 0);
+  }));
+  $('#tip-later', card).addEventListener('click', () => {
+    done();
+    countTip('tip_abroad_later');
+    carryOn();
+  });
+}
+
 // No match: "Tip and we'll show you more quizzes you're likely to match with",
 // with a small "No thank you". A tip shows up to 6 suggestions, No thank you
 // the usual 3. Without suggestions to offer it's the ordinary tip block.
@@ -423,7 +484,9 @@ async function load() {
   }
   if (sourceKind && !quiz.preview) countExplore(`${sourceKind}_open`);
   if (!quiz.preview) known = await findKnown();
-  if (!resumeAnswers()) renderWelcome();
+  if (resumeAnswers()) return;
+  if (tipBreakDue()) { renderTipBreak(); return; }
+  renderWelcome();
 }
 
 // Finished the quiz, hit today's limit and went to pay for 5 more: the

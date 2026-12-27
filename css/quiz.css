@@ -169,6 +169,10 @@
 .qz-tip-alt:hover, .qz-tip-alt:focus-visible { background: rgba(234, 195, 151, 0.1); color: #fff3e3; }
 .qz-tipcard .tip-skip { align-self: center; font-size: 0.85rem; min-height: 40px; }
 .qz-tipcard-thanks { display: flex; gap: 0.5rem; align-items: center; justify-content: center; text-align: center; font-weight: 600; color: var(--qz-gold-soft); }
+/* The same note as a screen of its own, for visitors outside Africa after 5 quizzes */
+.qz-tipbreak { margin: 0.5rem 0 0; }
+.qz-tipbreak .qz-tipcard-title { margin: 0; font-size: 1.6rem; }
+.qz-tipbreak-left { text-align: center; margin: -0.35rem 0 0; }
 
 /* Small bits used by the screens */
 .made-with { margin-top: 1.75rem; }

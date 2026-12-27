@@ -172,7 +172,10 @@ const getInfo = () => {
 };
 async function getOffer() {
   const data = await getInfo();
-  if (!data || data.used_today || !Array.isArray(data.tiers) || !data.tiers.length) return null;
+  // Outside Africa: no top-up (Bachs only takes naira for now). They get more
+  // quizzes a day instead, and the limit screens keep their tip ask
+  // (supabase/tips-abroad.sql).
+  if (!data || data.abroad || data.used_today || !Array.isArray(data.tiers) || !data.tiers.length) return null;
   if (data.mode === 'on' || (data.mode === 'test' && data.tester)) return data;
   return null;
 }

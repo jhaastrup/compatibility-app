@@ -19,6 +19,10 @@ const QUIZ_UPDATABLE = ['slug', 'display_name', 'headline', 'intro', 'min_age', 
 const fresh = () => ({ users: [], session: null, quizzes: [], questions: [], attempts: [], matches: [], daily: {}, unlocks: [] });
 // Like the live site: 5 quizzes a visitor a day (UTC), and paying for more (supabase/unlocks.sql).
 const VISITOR_LIMIT = 5;
+// Outside Africa (supabase/tips-abroad.sql): 15 a day and a tip ask after 5, no top-up.
+// Demo: set db.abroad = true in the demo db to try it.
+const ABROAD_LIMIT = 15;
+const visitorLimit = (db) => (db.abroad ? ABROAD_LIMIT : VISITOR_LIMIT);
 const utcDay = () => new Date().toISOString().slice(0, 10);
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const nowIso = () => new Date().toISOString();
@@ -282,7 +286,8 @@ export function createDemoClient() {
         min_age: quiz.min_age, max_age: quiz.max_age, ask_gender: (quiz.seeking ?? 'both') !== 'both',
         contact_methods: [...quiz.contact_methods],
         is_published: quiz.is_published,
-        visitor_limit: VISITOR_LIMIT,
+        visitor_limit: visitorLimit(db),
+        tip_at: db.abroad ? VISITOR_LIMIT : null,
         preview: false, // in demo you play the visitor, so you can see the whole flow
         questions: quizQuestions(db, quiz.id).map((q) => ({ id: q.id, prompt: q.prompt, options: [...q.options] })),
       });
@@ -299,7 +304,7 @@ export function createDemoClient() {
       if (seeking !== 'both' && !['male', 'female'].includes(p_gender)) return ok({ ok: false, error: 'gender_required' });
       db.daily = db.daily || {};
       const taken = db.daily[utcDay()] || 0;
-      if (taken >= VISITOR_LIMIT) return ok({ ok: false, error: 'visitor_daily_limit' });
+      if (taken >= visitorLimit(db)) return ok({ ok: false, error: 'visitor_daily_limit' });
 
       let total = 0; let earned = 0; let failedDealbreaker = false;
       const common = []; const clean = {};
@@ -483,8 +488,8 @@ export function createDemoClient() {
           slug: q.slug, display_name: q.display_name, headline: q.headline || null, questions: quizQuestions(db, q.id).length, country: null,
           min_age: q.min_age, max_age: q.max_age, sample: sampleQuestions(db, q.id), creator_gender: shownGender(q),
         }));
-      const left = Math.max(0, VISITOR_LIMIT - ((db.daily || {})[utcDay()] || 0));
-      return ok({ visitor_country: db.visitor_country || null, country: null, total: all.length, all_total: all.length, countries: [], quizzes: page, limit: VISITOR_LIMIT, left_today: left });
+      const left = Math.max(0, visitorLimit(db) - ((db.daily || {})[utcDay()] || 0));
+      return ok({ visitor_country: db.visitor_country || null, country: null, total: all.length, all_total: all.length, countries: [], quizzes: page, limit: visitorLimit(db), left_today: left });
     },
 
     count_explore() {
@@ -498,8 +503,8 @@ export function createDemoClient() {
       const done = (db.unlocks || []).filter((u) => u.used_day === utcDay()).length;
       const used = done >= max;
       const waiting = (db.unlocks || []).some((u) => u.status === 'pending' && u.pay_at && Date.now() >= u.pay_at && u.lost);
-      const left = Math.max(0, VISITOR_LIMIT - ((db.daily || {})[utcDay()] || 0));
-      return ok({ mode: 'on', tiers: [{ quizzes: 5, price: 300 }, { quizzes: 8, price: 800 }, { quizzes: 15, price: 1000 }], used_today: used, topups_today: done, topups_max: max, topups_left: Math.max(0, max - done), paid_waiting: waiting, limit: VISITOR_LIMIT, left_today: left });
+      const left = Math.max(0, visitorLimit(db) - ((db.daily || {})[utcDay()] || 0));
+      return ok({ mode: 'on', abroad: !!db.abroad, tiers: [{ quizzes: 5, price: 300 }, { quizzes: 8, price: 800 }, { quizzes: 15, price: 1000 }], used_today: used, topups_today: done, topups_max: max, topups_left: Math.max(0, max - done), paid_waiting: waiting, limit: visitorLimit(db), left_today: left });
     },
     create_unlock({ p_tier }, db) {
       db.unlocks = db.unlocks || [];
