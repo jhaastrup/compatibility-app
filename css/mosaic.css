@@ -1,0 +1,214 @@
+/* Compatible · Mosaic: every message gets its own colour tile on a burgundy frame.
+   Tokens and parts come from the Mosaic design system (claude.ai/artifact/ErpRHwJdppnM2KWMiCaD29).
+   Pages move to this file one at a time; until then the others keep base.css and app.css. */
+
+/* ---------------------------------------------------------------- fonts (self-hosted, OFL; see /fonts) */
+@font-face { font-family: "Fraunces"; src: url("/fonts/fraunces-roman-v1.woff2") format("woff2"); font-weight: 400 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url("/fonts/fraunces-italic-v1.woff2") format("woff2"); font-weight: 400 500; font-style: italic; font-display: swap; }
+@font-face { font-family: "Google Sans Flex"; src: url("/fonts/google-sans-flex-v1.woff2") format("woff2"); font-weight: 100 1000; font-style: normal; font-display: swap; }
+
+/* ---------------------------------------------------------------- tokens */
+:root {
+  --burgundy: #3f151a;
+  --pink: #f7ced1;
+  --cream: #f9f6f3;
+  --coral: #e7625d;
+  --white: #ffffff;
+  --butter: #fdf4c4;
+  --mint: #a0e2ab;
+  --lilac: #ceadeb;
+  --ink: var(--burgundy);
+  --ink-muted: #6b3a40;
+  --on-dark: var(--cream);
+  --on-dark-muted: #d9b3b6;
+  --line: #3f151a24;
+  --line-strong: #956b70;
+  --danger: #922f2c;
+  --focus-ring: var(--burgundy);
+  --shadow-card: 0 6px 14px #3f151a33;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-12: 48px;
+  --radius-sm: 14px; --radius-md: 20px; --radius-lg: 28px; --radius-pill: 999px;
+  --font-serif: Fraunces, Georgia, serif;
+  --font-sans: "Google Sans Flex", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* ---------------------------------------------------------------- base */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body.mo-site { margin: 0; background: var(--burgundy); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+/* Zero-specificity resets, so every component's own colour and spacing wins. */
+:where(.mo-site) :where(h1, h2, h3, p, ul, ol) { margin: 0; }
+:where(.mo-site) :where(a) { color: inherit; }
+:where(.mo-site) :where(img, svg) { display: block; }
+.mo-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------------------------------------------------------------- type */
+.mo-serif, .mo-t-score, .mo-t-display-lg, .mo-t-display, .mo-t-stat, .mo-t-title, .mo-t-heading, .mo-wordmark {
+  font-family: var(--font-serif); font-variation-settings: "SOFT" 100, "WONK" 0; font-optical-sizing: auto; font-feature-settings: "lnum" 1;
+}
+.mo-t-score { font-size: 112px; line-height: .9; font-weight: 650; letter-spacing: -.03em; }
+.mo-t-display-lg { font-size: 64px; line-height: 1.02; font-weight: 400; letter-spacing: -.02em; }
+.mo-t-display { font-size: 44px; line-height: 1.05; font-weight: 400; letter-spacing: -.015em; }
+.mo-t-stat { font-size: 36px; line-height: 1; font-weight: 450; letter-spacing: -.02em; }
+.mo-t-title { font-size: 28px; line-height: 1.1; font-weight: 400; letter-spacing: -.01em; }
+.mo-t-heading { font-size: 21px; line-height: 1.2; font-weight: 450; }
+.mo-t-display em, .mo-t-display-lg em, .mo-t-title em { font-style: italic; font-weight: inherit; }
+.mo-t-body { font-size: 15px; line-height: 1.45; }
+.mo-t-small { font-size: 13px; line-height: 1.4; }
+.mo-t-label { font-size: 12px; line-height: 1.3; font-weight: 500; }
+.mo-muted { color: var(--ink-muted); }
+
+/* ---------------------------------------------------------------- wordmark */
+.mo-wordmark { font-size: 22px; line-height: 1; font-weight: 900; letter-spacing: -.01em; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.mo-wordmark--sm { font-size: 10.5px; }
+
+/* ---------------------------------------------------------------- frame and tiles */
+.mo-mosaic { background: var(--burgundy); padding: var(--space-2); display: grid; gap: var(--space-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; color: var(--ink); }
+.mo-tile { border-radius: var(--radius-md); padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-3);
+  min-width: 0; color: var(--ink); text-decoration: none; position: relative; }
+.mo-tile--pink { background: var(--pink); }
+.mo-tile--cream { background: var(--cream); }
+.mo-tile--coral { background: var(--coral); }
+.mo-tile--white { background: var(--white); }
+.mo-tile--ground { background: transparent; color: var(--on-dark); }
+.mo-tile--full { grid-column: 1 / -1; }
+.mo-tile--rows-2 { grid-row: span 2; }
+a.mo-tile { transition: filter .15s ease; }
+a.mo-tile:hover { filter: brightness(.97); }
+.mo-tile__corner { position: absolute; top: var(--space-4); right: var(--space-4); }
+
+/* ---------------------------------------------------------------- buttons */
+.mo-btn { display: inline-flex; align-items: center; justify-content: space-between; gap: var(--space-3); border: 0; cursor: pointer;
+  font: 500 15px/1 var(--font-sans); min-height: 48px; padding: 0 var(--space-1) 0 var(--space-5); border-radius: var(--radius-pill);
+  text-decoration: none; white-space: nowrap; transition: filter .15s ease; }
+.mo-btn:hover { filter: brightness(1.08); }
+.mo-btn--dark { background: var(--burgundy); color: var(--on-dark); }
+.mo-btn--light { background: var(--pink); color: var(--ink); }
+.mo-btn--quiet { background: var(--white); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line-strong); justify-content: center; padding: 0 var(--space-5); }
+.mo-btn--block { display: flex; width: 100%; }
+.mo-btn__disc { width: 40px; height: 40px; border-radius: var(--radius-pill); background: var(--coral); color: var(--ink);
+  display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.mo-btn__disc svg, .mo-iconbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mo-iconbtn { width: 40px; height: 40px; border-radius: var(--radius-pill); border: 0; display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; flex: none; text-decoration: none; padding: 0; }
+.mo-iconbtn--cream { background: var(--cream); color: var(--ink); }
+.mo-iconbtn--dark { background: var(--burgundy); color: var(--on-dark); }
+
+/* ---------------------------------------------------------------- answer chips */
+.mo-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.mo-chip { border: 0; background: var(--white); color: var(--ink); font: 500 15px/1 var(--font-sans); padding: 0 var(--space-4);
+  min-height: 40px; border-radius: var(--radius-pill); cursor: pointer; display: inline-flex; align-items: center; }
+.mo-chip[aria-pressed="true"] { background: var(--coral); }
+
+/* ---------------------------------------------------------------- stats */
+.mo-stat { display: flex; flex-direction: column; gap: var(--space-1); }
+.mo-stat svg { width: 22px; height: 22px; }
+
+/* ---------------------------------------------------------------- score cards */
+.mo-score { position: absolute; width: 96px; height: 118px; border-radius: var(--radius-sm); padding: 10px; display: flex; flex-direction: column;
+  justify-content: space-between; box-shadow: var(--shadow-card); color: var(--ink); }
+.mo-score--butter { background: var(--butter); }
+.mo-score--mint { background: var(--mint); }
+.mo-score__pct { font-family: var(--font-serif); font-variation-settings: "SOFT" 100, "WONK" 0; font-size: 32px; line-height: .9; font-weight: 650; letter-spacing: -.03em; }
+.mo-score-stack { position: relative; height: 140px; }
+
+/* ---------------------------------------------------------------- nav (inside the first tile) */
+.mo-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.mo-nav__right { display: flex; align-items: center; gap: var(--space-2); }
+.mo-nav__links { display: none; align-items: center; gap: var(--space-5); font-size: 14px; font-weight: 500; }
+.mo-nav__links a { text-decoration: none; }
+.mo-nav__links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.mo-navtip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: var(--radius-pill);
+  background: var(--coral); color: var(--ink); font: 500 13px/1 var(--font-sans); text-decoration: none; white-space: nowrap; }
+.mo-navtip svg { width: 15px; height: 15px; }
+.mo-menu { display: flex; flex-direction: column; gap: var(--space-2); }
+.mo-menu a { display: flex; align-items: center; min-height: 48px; padding: 0 var(--space-4); border-radius: var(--radius-sm);
+  background: var(--white); font-weight: 500; text-decoration: none; }
+
+/* ---------------------------------------------------------------- focus: inner cream ring + outer burgundy, visible on every tile and on the frame */
+.mo-site a:focus-visible, .mo-site button:focus-visible {
+  outline: 2px solid transparent; box-shadow: 0 0 0 2px var(--cream), 0 0 0 4px var(--focus-ring); }
+
+/* ---------------------------------------------------------------- demo banner and sponsor card on Mosaic pages */
+.mo-site .setup-banner { background: var(--butter); color: var(--ink); font-size: 13px; padding: 10px 16px; text-align: center; }
+.mo-site .setup-banner code { font-size: 12px; }
+.mo-site .setup-banner .btn { margin-left: 6px; font: inherit; font-weight: 500; background: none; border: 0; text-decoration: underline; cursor: pointer; color: inherit; }
+.mo-site .sponsor-card { display: flex; flex-direction: column; gap: var(--space-2); }
+.mo-site .sponsor-label { font-size: 12px; font-weight: 500; color: var(--ink-muted); }
+.mo-site .sponsor-title { font: 450 21px/1.2 var(--font-serif); font-variation-settings: "SOFT" 100, "WONK" 0; }
+.mo-site .sponsor-text { color: var(--ink-muted); }
+.mo-site .sponsor-cta { align-self: flex-start; display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--space-4);
+  border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1.5px var(--line-strong); text-decoration: none; font-weight: 500; }
+.mo-site .sponsor-note { font-size: 12px; color: var(--ink-muted); }
+
+/* ---------------------------------------------------------------- landing page */
+.lp-hero { grid-column: 1 / -1; padding: var(--space-6); gap: var(--space-4); }
+.lp-hero h1 { font-size: clamp(38px, 10.5vw, 44px); margin-top: var(--space-3); }
+.lp-hero__foot { display: grid; grid-template-areas: "lead" "cta" "fine"; gap: var(--space-4); }
+.lp-lead { grid-area: lead; }
+.lp-cta { grid-area: cta; width: 100%; }
+.lp-fine { grid-area: fine; text-align: center; margin-top: calc(var(--space-2) * -1); }
+.lp-stat { justify-content: flex-end; min-height: 132px; }
+.lp-see { justify-content: flex-end; min-height: 132px; }
+.lp-see .mo-t-title { font-size: 24px; }
+.lp-question { grid-column: 1 / -1; }
+.lp-post { grid-row: span 2; justify-content: space-between; }
+.lp-small-stat { justify-content: flex-end; min-height: 112px; }
+.lp-step1 { grid-column: 1 / -1; }
+.lp-step { justify-content: space-between; min-height: 168px; }
+.lp-step1.lp-step { min-height: 0; }
+.lp-tip { grid-column: 1 / -1; display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "av h" "p p" "b b";
+  align-items: center; column-gap: var(--space-3); row-gap: var(--space-3); }
+.lp-tip .lp-avatar { grid-area: av; }
+.lp-tip h2 { grid-area: h; }
+.lp-tip p { grid-area: p; }
+.lp-tip .mo-btn { grid-area: b; justify-self: start; }
+.lp-avatar { width: 44px; height: 44px; border-radius: var(--radius-pill); background: var(--coral); display: inline-flex; align-items: center; justify-content: center;
+  font: 600 20px/1 var(--font-serif); flex: none; }
+.lp-tip .mo-btn__disc svg { fill: currentColor; stroke: none; }
+.lp-sponsor { grid-column: 1 / -1; }
+.lp-end { grid-column: 1 / -1; align-items: center; text-align: center; padding: var(--space-12) var(--space-6) var(--space-6); gap: var(--space-5); }
+.lp-end .mo-t-display { font-size: 34px; color: var(--on-dark); }
+.lp-heart { width: 112px; height: 100px; }
+.lp-foot { margin-top: var(--space-6); color: var(--on-dark-muted); }
+
+@media (min-width: 720px) {
+  .mo-nav__links { display: flex; }
+  .mo-nav__menu-btn { display: none; }
+  .mo-menu { display: none !important; }
+}
+@media (min-width: 900px) {
+  body.mo-site { background: var(--cream); }
+  .lp-page { padding: var(--space-6); }
+  .lp-page .mo-mosaic { max-width: 1280px; margin: 0 auto; border-radius: var(--radius-lg); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lp-hero { grid-column: span 2; grid-row: span 2; padding: var(--space-8); gap: var(--space-5); }
+  .lp-hero h1 { font-size: 64px; line-height: 1.02; letter-spacing: -.02em; margin-top: var(--space-6); max-width: 640px; }
+  .lp-hero__foot { grid-template-areas: "lead cta" "fine cta"; grid-template-columns: minmax(0, 380px) auto; justify-content: space-between;
+    align-items: end; column-gap: var(--space-5); row-gap: var(--space-2); margin-top: auto; }
+  .lp-cta { width: auto; align-self: end; }
+  .lp-fine { text-align: left; margin-top: 0; }
+  .lp-stat, .lp-see { min-height: 200px; }
+  .lp-see .mo-t-title { font-size: 32px; }
+  .lp-question { grid-column: auto; grid-row: span 2; justify-content: space-between; }
+  .lp-question .mo-t-title { font-size: 34px; }
+  .lp-small-stat { min-height: 130px; }
+  .lp-step1 { grid-column: auto; }
+  .lp-step, .lp-step1.lp-step { min-height: 190px; }
+  .lp-step .mo-t-heading { font-size: 28px; line-height: 1.1; font-weight: 400; letter-spacing: -.01em; }
+  .lp-step .mo-t-small { font-size: 15px; line-height: 1.45; }
+  .lp-tip { grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-areas: "av h b" "av p b"; column-gap: var(--space-5); row-gap: var(--space-1); padding: var(--space-6); }
+  .lp-tip .lp-avatar { width: 52px; height: 52px; font-size: 24px; align-self: center; }
+  .lp-tip .mo-btn { justify-self: end; }
+  .lp-end { flex-direction: row; flex-wrap: wrap; text-align: left; padding: var(--space-8); gap: var(--space-6); }
+  .lp-end .mo-t-display { flex: 1 1 360px; font-size: 44px; }
+  .lp-foot { flex-basis: 100%; margin-top: 0; }
+}
+@media (min-width: 900px) and (max-width: 1099px) {
+  .lp-hero h1 { font-size: 52px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mo-btn, a.mo-tile { transition: none; }
+}
