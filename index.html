@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Compatible &mdash; find out who you&rsquo;re actually compatible with</title>
-  <meta name="theme-color" content="#3f151a">
+  <meta name="theme-color" content="#1a0a0e">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -21,136 +21,139 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Compatible logo above the words: Find out who you&rsquo;re actually compatible with">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preload" href="/fonts/fraunces-roman-v1.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/google-sans-flex-v1.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/mosaic.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/landing.css">
 </head>
-<body class="mo-site">
-  <main class="lp-page">
-    <div class="mo-mosaic">
+<body class="lp-body">
+  <div class="shell">
+    <header class="topbar">
+      <div class="wrap">
+        <a class="brand" href="/"><img class="brand-mark" src="/img/logo-mark.svg" width="30" height="30" alt=""><span data-app-name>Compatible</span></a>
+        <div class="top-actions">
+          <a class="btn btn-ghost btn-sm" href="/explore">Explore</a>
+          <a class="btn btn-ghost btn-sm" href="/login.html" id="nav-signin">Sign in</a>
+          <a class="btn btn-sm tip-pill" data-tip data-tip-link hidden aria-label="Tip to support Compatible"><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg><span class="tip-word">Tip</span></a>
+        </div>
+      </div>
+    </header>
 
-      <section class="mo-tile mo-tile--pink lp-hero" aria-labelledby="lp-title">
-        <nav class="mo-nav" aria-label="Main">
-          <a class="mo-wordmark" href="/" data-app-name>Compatible</a>
-          <div class="mo-nav__right">
-            <div class="mo-nav__links">
-              <a href="/explore">Explore</a>
-              <a href="/login.html" data-nav-signin>Sign in</a>
+    <main class="page lp">
+      <div class="wrap">
+        <section class="lp-hero">
+          <div class="lp-hero-text screen-enter">
+            <!-- Live totals replace these when the page loads (get_site_stats, refreshed every 15 minutes).
+                 These typed-in numbers only show if that can't be reached. -->
+            <p class="lp-proof"><span class="lp-proof-dot" aria-hidden="true"></span><span><span data-stat="quizzes-long">205,000+</span> quizzes taken in <span data-stat="countries">183</span> countries</span></p>
+            <h1 class="lp-title">Find out who you&rsquo;re <em>actually</em> compatible with</h1>
+            <p class="lp-lead">Write the questions that matter to you, share one link, and only hear from people who match.</p>
+            <div class="lp-ctas">
+              <a class="lp-btn lp-btn-rose" href="/login.html" id="cta-main">Make your quiz, free</a>
+              <a class="lp-btn lp-btn-soft" href="/explore">Take someone&rsquo;s quiz</a>
             </div>
-            <a class="mo-navtip" data-tip data-tip-link hidden aria-label="Tip to support Compatible"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg><span>Tip</span></a>
-            <button type="button" class="mo-iconbtn mo-iconbtn--cream mo-nav__menu-btn" id="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg></button>
+            <p class="lp-fine">18+ only &middot; takes about 3 minutes to set up</p>
           </div>
-        </nav>
-        <div class="mo-menu" id="menu" hidden>
-          <a href="/explore">Explore quizzes</a>
-          <a href="/login.html" data-nav-signin>Sign in</a>
-        </div>
-        <h1 class="mo-t-display" id="lp-title">Find out who you&rsquo;re <em>actually</em> compatible with</h1>
-        <div class="lp-hero__foot">
-          <p class="mo-t-body lp-lead">Write the questions that matter to you, share one link, and only hear from people who match.</p>
-          <a class="mo-btn mo-btn--dark lp-cta" href="/login.html" id="cta-main"><span>Create your quiz</span><span class="mo-btn__disc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-          <p class="mo-t-small mo-muted lp-fine">18+ only. Free, and takes about 3 minutes.</p>
-        </div>
-      </section>
 
-      <!-- Live totals replace these when the page loads (get_site_stats, refreshed every 15 minutes).
-           These typed-in numbers only show if that can't be reached. -->
-      <div class="mo-tile mo-tile--coral lp-stat">
-        <div class="mo-stat">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg>
-          <p class="mo-t-stat" data-stat="quizzes-short">605k+</p>
-          <p class="mo-t-label">quizzes taken</p>
-        </div>
-      </div>
-      <a class="mo-tile mo-tile--cream lp-see" href="/explore">
-        <span class="mo-iconbtn mo-iconbtn--dark mo-tile__corner" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-        <p class="mo-t-title">See other quizzes</p>
-      </a>
+          <div class="lp-preview" aria-hidden="true">
+            <div class="lp-q-card">
+              <div class="lp-q-bar"><span></span></div>
+              <p class="lp-q-count">Question 3 of 6</p>
+              <p class="lp-q-text">Do you want children?</p>
+              <p class="lp-q-opt is-picked">Yes</p>
+              <p class="lp-q-opt">Maybe someday</p>
+              <p class="lp-q-opt">No</p>
+            </div>
+            <div class="lp-m-card">
+              <p class="lp-m-label">It&rsquo;s a match</p>
+              <p class="lp-m-score">92%</p>
+              <p class="lp-m-text">You and Tobi line up on what matters most.</p>
+            </div>
+          </div>
+        </section>
 
-      <section class="mo-tile mo-tile--cream lp-question" aria-label="A sample question">
-        <p class="mo-t-label mo-muted">Question 3 of 6</p>
-        <h2 class="mo-t-title">Do you want children?</h2>
-        <div class="mo-chips" id="sample-chips">
-          <button type="button" class="mo-chip" aria-pressed="false">Yes</button>
-          <button type="button" class="mo-chip" aria-pressed="true">Maybe someday</button>
-          <button type="button" class="mo-chip" aria-pressed="false">No</button>
-        </div>
-      </section>
+        <section class="lp-stats" aria-label="Compatible so far">
+          <div class="lp-stat"><b data-stat="quizzes-short">205k+</b><span>quizzes taken</span></div>
+          <div class="lp-stat"><b data-stat="matches-short">68k+</b><span>matches</span></div>
+          <div class="lp-stat"><b data-stat="countries">183</b><span>countries</span></div>
+        </section>
 
-      <div class="mo-tile mo-tile--pink lp-post">
-        <div class="mo-score-stack" aria-hidden="true">
-          <div class="mo-score mo-score--butter" style="left:2px;top:8px;transform:rotate(-8deg)"><span class="mo-wordmark mo-wordmark--sm">Compatible</span><span class="mo-score__pct">56%</span></div>
-          <div class="mo-score mo-score--mint" style="left:48px;top:14px;transform:rotate(6deg)"><span class="mo-wordmark mo-wordmark--sm">Compatible</span><span class="mo-score__pct">93%</span></div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:var(--space-1)">
-          <h2 class="mo-t-heading">Post your score</h2>
-          <p class="mo-t-small mo-muted">Every match comes with a card for your story.</p>
-        </div>
-      </div>
-      <div class="mo-tile mo-tile--cream lp-small-stat">
-        <div class="mo-stat"><p class="mo-t-stat" data-stat="matches-short">238k+</p><p class="mo-t-label">matches</p></div>
-      </div>
-      <div class="mo-tile mo-tile--coral lp-small-stat">
-        <div class="mo-stat"><p class="mo-t-stat" data-stat="countries">203</p><p class="mo-t-label">countries</p></div>
-      </div>
+        <section class="lp-section" id="how" aria-labelledby="how-title">
+          <h2 class="lp-h2" id="how-title">How it works</h2>
+          <ol class="lp-steps">
+            <li class="lp-step">
+              <span class="lp-step-num" aria-hidden="true">1</span>
+              <div><h3>Build your quiz</h3><p>Pick ready-made questions or write your own, and tick the answers you&rsquo;d accept.</p></div>
+            </li>
+            <li class="lp-step">
+              <span class="lp-step-num" aria-hidden="true">2</span>
+              <div><h3>Share one link</h3><p>Put it in your bio or WhatsApp status. Nobody sees your answers, so they can&rsquo;t game it.</p></div>
+            </li>
+            <li class="lp-step">
+              <span class="lp-step-num" aria-hidden="true">3</span>
+              <div><h3>Only matches reach you</h3><p>They leave their Instagram, Snapchat, X or WhatsApp. You decide whether to say hi.</p></div>
+            </li>
+          </ol>
+        </section>
 
-      <div class="mo-tile mo-tile--cream lp-step lp-step1">
-        <h2 class="mo-t-heading">1. Build your quiz</h2>
-        <p class="mo-t-body mo-muted">Pick ready-made questions or write your own, and tick the answers you&rsquo;d accept.</p>
-      </div>
-      <div class="mo-tile mo-tile--pink lp-step">
-        <h2 class="mo-t-heading">2. Share one link</h2>
-        <p class="mo-t-small mo-muted">Put it in your bio or WhatsApp status. Nobody sees your answers.</p>
-      </div>
-      <div class="mo-tile mo-tile--coral lp-step">
-        <h2 class="mo-t-heading">3. Only matches reach you</h2>
-        <p class="mo-t-small">They leave a handle. You decide whether to say hi.</p>
-      </div>
+        <section class="lp-section" aria-labelledby="why-title">
+          <h2 class="lp-h2" id="why-title">Why it feels different</h2>
+          <div class="lp-why">
+            <div class="lp-why-row">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+              <div><h3>Your answers stay private</h3><p>Scoring happens on our server. Visitors only learn whether they matched, never what you answered.</p></div>
+            </div>
+            <div class="lp-why-row">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>
+              <div><h3>Dealbreakers, not points</h3><p>Mark what truly matters and choose how close a match needs to be.</p></div>
+            </div>
+            <div class="lp-why-row">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+              <div><h3>Socials, not phone numbers</h3><p>Matches leave a handle (or WhatsApp or email, if you allow it). They agree before anything is shared.</p></div>
+            </div>
+          </div>
+        </section>
 
-      <section class="mo-tile mo-tile--white lp-tip" data-tip hidden aria-labelledby="support-title">
-        <span class="lp-avatar" aria-hidden="true">A</span>
-        <h2 class="mo-t-heading" id="support-title">Keep Compatible free</h2>
-        <p class="mo-t-body mo-muted">Hi, I&rsquo;m Adejoke. I built Compatible on my own and it&rsquo;s free for everyone. Tips pay for the servers that keep it fast and let more people take quizzes each day.</p>
-        <a class="mo-btn mo-btn--dark" data-tip-link><span data-tip-label>Tip</span><span class="mo-btn__disc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z"/></svg></span></a>
-      </section>
+        <section class="lp-band">
+          <h2>Ready to see who matches?</h2>
+          <a class="lp-btn lp-btn-cream" href="/login.html">Make your quiz</a>
+        </section>
 
-      <div class="mo-tile mo-tile--white lp-sponsor sponsor-slot" data-sponsor="home" hidden></div>
+        <section class="lp-support" data-tip hidden aria-labelledby="support-title">
+          <div class="lp-support-head">
+            <span class="lp-support-avatar" aria-hidden="true">A</span>
+            <h2 id="support-title">Keep Compatible free</h2>
+          </div>
+          <p>Hi, I&rsquo;m Adejoke. I built Compatible on my own and it&rsquo;s free for everyone. Tips pay for the servers that keep it fast and let more people take quizzes each day.</p>
+          <div class="lp-support-btns">
+            <a class="lp-btn lp-btn-gold" data-tip-link><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg><span data-tip-label>Tip</span></a>
+          </div>
+        </section>
 
-      <footer class="mo-tile mo-tile--ground lp-end">
-        <svg class="lp-heart" viewBox="0 0 120 108" aria-hidden="true">
-          <path fill="#e7625d" d="M60 104C38 89 6 66 6 36 6 18 20 4 37 4c10 0 18 5 23 13z"/>
-          <path fill="#f7ced1" d="M60 104c22-15 54-38 54-68C114 18 100 4 83 4 73 4 65 9 60 17z"/>
-        </svg>
-        <h2 class="mo-t-display">Ready to see who matches?</h2>
-        <a class="mo-btn mo-btn--light" href="/login.html"><span>Create your quiz</span><span class="mo-btn__disc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-        <p class="mo-t-small lp-foot">&copy; <span id="year"></span> <span data-app-name>Compatible</span> &middot; <a href="/privacy.html">Privacy</a></p>
-      </footer>
-    </div>
-  </main>
+        <div class="sponsor-slot lp-sponsor" data-sponsor="home" hidden></div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap">
+        <p class="fine">&copy; <span id="year"></span> <span data-app-name>Compatible</span></p>
+        <p class="fine"><a class="link" href="/privacy.html">Privacy</a></p>
+      </div>
+    </footer>
+  </div>
 
   <script type="module">
     import { CONFIG, sb, setupBanner, storage } from '/js/lib.js';
     setupBanner();
-
-    // Small-screen menu.
-    const menuBtn = document.getElementById('menu-btn');
-    const menu = document.getElementById('menu');
-    menuBtn.addEventListener('click', () => {
-      const open = menuBtn.getAttribute('aria-expanded') !== 'true';
-      menuBtn.setAttribute('aria-expanded', String(open));
-      menu.hidden = !open;
-    });
-
-    // The sample question: tap an answer to pick it (it's only a sample).
-    document.querySelectorAll('#sample-chips .mo-chip').forEach((chip, _, all) => chip.addEventListener('click', () => {
-      all.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
-    }));
 
     // Live totals. The database recounts every 15 minutes; this browser keeps
     // the last answer for 10 minutes so coming back doesn't ask again.
     const STATS_KEY = 'compatible-site-stats';
     const store = storage();
     const roundDown = (n, step) => Math.floor(n / step) * step;
+    const long = (n) => (n >= 1000 ? `${roundDown(n, 1000).toLocaleString('en-US')}+` : String(n));
     const short = (n) => (n >= 1e6 ? `${roundDown(n / 1e6, 0.1).toFixed(1).replace(/\.0$/, '')}M+`
       : n >= 1000 ? `${Math.floor(n / 1000)}k+` : String(n));
     function showStats(s) {
@@ -159,6 +162,7 @@
       const c = Number(s?.countries);
       if (!(q > 0) || !(c > 0)) return false;
       const set = (key, text) => document.querySelectorAll(`[data-stat="${key}"]`).forEach((el) => { el.textContent = text; });
+      set('quizzes-long', long(q));
       set('quizzes-short', short(q));
       if (m > 0) set('matches-short', short(m));
       set('countries', String(c));
@@ -177,7 +181,9 @@
     document.getElementById('year').textContent = new Date().getFullYear();
     const { data } = await sb.auth.getSession();
     if (data.session) {
-      document.querySelectorAll('[data-nav-signin]').forEach((a) => { a.textContent = 'Dashboard'; a.href = '/dashboard.html'; });
+      const nav = document.getElementById('nav-signin');
+      nav.textContent = 'Dashboard';
+      nav.href = '/dashboard.html';
       document.querySelectorAll('a[href="/login.html"]').forEach((a) => { a.href = '/dashboard.html'; });
     }
   </script>
