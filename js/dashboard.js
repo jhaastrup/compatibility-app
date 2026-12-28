@@ -6,8 +6,27 @@ import {
 } from './lib.js';
 import { bandFor, vennSvg } from './score-card.js';
 import { setupPush, forgetThisDevice } from './push.js';
+import { isInstalled } from './install.js';
 
 setupBanner();
+
+// On phones the install card sits right under the header, where people see it, and in the
+// installed app so does the notifications card while notifications are off. On wide
+// screens, and once notifications are on, they stay in the grid lower down.
+const phoneWidth = window.matchMedia('(max-width: 899.98px)');
+let pushOff = false;
+function placePrompts() {
+  const head = $('#head'); const install = $('.d-install'); const push = $('#push-card'); const about = $('#about-card');
+  if (!head || !install || !push || !about) return;
+  if (phoneWidth.matches) {
+    head.after(install);
+    if (isInstalled() && pushOff) install.after(push); else about.before(push);
+  } else {
+    about.before(push);
+    about.before(install);
+  }
+}
+phoneWidth.addEventListener?.('change', placePrompts);
 
 let quizzes = [];
 let stats = {};
@@ -68,7 +87,9 @@ function start() {
   saveAdultConfirmation();
   setupGift();
   setupAbout();
-  setupPush($('#push-card')); // notifications about new matches (js/push.js)
+  placePrompts();
+  // notifications about new matches (js/push.js)
+  setupPush($('#push-card'), { onState: (now) => { pushOff = now === 'off'; placePrompts(); } });
   // Country only, for the owner's "Where people are from" stats.
   sb.rpc('record_country').then(() => {}, () => {});
   $('#who').textContent = session.user.email || '';

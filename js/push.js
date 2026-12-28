@@ -65,7 +65,8 @@ const TEXT = {
   blocked: ['Notifications are blocked for Compatible on this device. You can allow them in your phone’s settings.', ''],
 };
 
-export async function setupPush(card) {
+// onState(now) is told each state the card shows, so the page can place the card.
+export async function setupPush(card, { onState } = {}) {
   if (!card) return;
   const { data: key } = await sb.rpc('push_public_key').then((r) => r, () => ({ data: null }));
   if (!key && !isDemo) return; // the keys aren't made yet: nothing to offer
@@ -76,6 +77,7 @@ export async function setupPush(card) {
 
   const paint = () => {
     card.hidden = now === 'unsupported';
+    onState?.(now);
     if (card.hidden) return;
     const [line, label] = TEXT[now];
     text.textContent = line;
