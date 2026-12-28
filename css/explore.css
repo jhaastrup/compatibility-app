@@ -95,3 +95,7 @@
   .x-list ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 44px; }
   .x-list .tl-row { min-height: 86px; }
 }
+/* "Get the app", under the list (js/install.js) */
+.x-install { padding-bottom: 4px; }
+.x-install > div:last-child { display: flex; flex: none; align-items: center; gap: 2px; }
+.x-install .tl-text-btn { padding: 0 8px; color: var(--on-ground-quiet); font-size: 15px; }

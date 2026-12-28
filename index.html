@@ -5,10 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Compatible &mdash; find out who you&rsquo;re actually compatible with</title>
   <meta name="theme-color" content="#1a0a0e">
-  <link rel="icon" href="/favicon.ico" sizes="32x32">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" href="/favicon.ico?v=2" sizes="32x32">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
   <link rel="manifest" href="/site.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Compatible">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="description" content="Make your own compatibility quiz in minutes. Share one link, and only the people who match can leave their Instagram, Snapchat, X, WhatsApp or email.">
   <link rel="canonical" href="https://compatiblequiz.com/">
   <meta property="og:type" content="website">
@@ -16,7 +20,7 @@
   <meta property="og:url" content="https://compatiblequiz.com/">
   <meta property="og:title" content="Find out who you&rsquo;re actually compatible with">
   <meta property="og:description" content="Make your own quiz, share one link, and only hear from the people who match. Free, 18+.">
-  <meta property="og:image" content="https://compatiblequiz.com/og-image.jpg">
+  <meta property="og:image" content="https://compatiblequiz.com/og-image.jpg?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Compatible logo above the words: Find out who you&rsquo;re actually compatible with">
@@ -24,8 +28,16 @@
   <link rel="preload" href="/fonts/montagu-slab-v1.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/google-sans-flex-v1.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/gveret-levin-v1.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/mosaic.css?v=7">
-  <link rel="stylesheet" href="/css/common-ground.css?v=9">
+  <link rel="stylesheet" href="/css/mosaic.css?v=10">
+  <link rel="stylesheet" href="/css/common-ground.css?v=10">
+  <script>
+    // Opened from the home screen: hide this page while the script below moves on (see there).
+    if (/[?&]source=pwa(&|$)/.test(location.search)) {
+      document.documentElement.classList.add('pwa-start');
+      setTimeout(() => document.documentElement.classList.remove('pwa-start'), 4000); // if moving on fails
+    }
+  </script>
+  <style>.pwa-start body { visibility: hidden; }</style>
   <script>
     // Small movements (styles at the end of css/common-ground.css), only if the visitor hasn't asked for less motion.
     // Set before the page is drawn, so nothing flashes. "actually" is written once per visit.
@@ -40,11 +52,12 @@
 
     <section class="cg-tile cg-tile--cream cg-hero" aria-labelledby="cg-title">
       <header class="cg-nav">
-        <a class="cg-logo" href="/" aria-label="Compatible, home"><svg viewBox="0 0 657 143" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>
+        <a class="cg-logo" href="/" aria-label="Compatible, home"><svg class="logo-mark" viewBox="0 0 106 101" aria-hidden="true"><use href="/img/logo-mark.svg#mark"/></svg><svg class="logo-word" viewBox="0 0 657 143" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>
         <nav class="cg-nav__links" aria-label="Main">
           <a href="/explore.html">Explore</a>
           <a href="/login.html" data-nav-signin>Sign in</a>
           <a data-tip data-tip-link hidden aria-label="Tip to support Compatible">Tip</a>
+          <a href="#" data-install hidden>Get the app</a>
         </nav>
         <button type="button" class="cg-menu-btn" id="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16"/></svg></button>
       </header>
@@ -52,6 +65,7 @@
         <a href="/explore.html">Explore</a>
         <a href="/login.html" data-nav-signin>Sign in</a>
         <a data-tip data-tip-link hidden>Tip</a>
+        <a href="#" data-install hidden>Get the app</a>
       </nav>
       <h1 id="cg-title"><span>Find out who</span> <span>you&rsquo;re <em>actually</em></span> <span>compatible with</span></h1>
       <div class="cg-hero__foot">
@@ -181,6 +195,13 @@
   <script type="module">
     import { CONFIG, sb, setupBanner, storage } from '/js/lib.js';
     setupBanner();
+
+    // Opened from the home screen (the app's start_url is /?source=pwa): straight to the
+    // dashboard when signed in, otherwise to Explore. The page stays blank until then.
+    if (document.documentElement.classList.contains('pwa-start')) {
+      const { data } = await sb.auth.getSession().then((r) => r, () => ({ data: null }));
+      location.replace(data?.session ? '/dashboard.html' : '/explore.html');
+    }
 
     // Small-screen menu.
     const menuBtn = document.getElementById('menu-btn');

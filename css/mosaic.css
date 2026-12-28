@@ -212,3 +212,17 @@ a.mo-tile:hover { filter: brightness(.97); }
 @media (prefers-reduced-motion: reduce) {
   .mo-btn, a.mo-tile { transition: none; }
 }
+
+/* ---------------------------------------------------------------- "Add to your home screen" (js/install.js), on every page */
+.inst-sheet { width: min(100% - 24px, 460px); max-height: calc(100% - 24px); margin: auto auto 12px; padding: 24px 22px 20px; border: 1px solid #ffffff1f; border-radius: 24px;
+  background: #2d1118; color: #fdf6f0; font: 16px/1.55 var(--font-sans); }
+.inst-sheet::backdrop { background: #0d0507b3; }
+.inst-sheet h2 { margin: 0 0 12px; font: 500 24px/1.1 "Montagu Slab", Georgia, serif; letter-spacing: -.04em; }
+.inst-sheet p { margin: 0 0 12px; color: #fdf6f0b0; }
+.inst-sheet ol { display: grid; gap: 10px; margin: 0 0 20px; padding-left: 22px; }
+.inst-sheet b { font-weight: 500; }
+.inst-icon { display: inline-grid; place-items: center; width: 26px; height: 26px; margin: 0 2px; border-radius: 8px; background: #ffffff14; vertical-align: -7px; }
+.inst-icon svg { width: 17px; height: 17px; fill: none; stroke: #e8929a; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.inst-ok { width: 100%; min-height: 50px; border: 0; border-radius: 99px; background: #b5525e; color: #fdf6f0; font: 500 17px var(--font-sans); cursor: pointer; }
+.inst-ok:focus-visible { outline: 2px solid #e8929a; outline-offset: 3px; }
+@media (min-width: 600px) { .inst-sheet { margin: auto; } }

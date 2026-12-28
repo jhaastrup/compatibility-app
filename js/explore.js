@@ -6,6 +6,7 @@ import {
   aboutFromUser, saveAboutToAccount, currentUser, genderHtml, NG_STATES, stateName, validState, stateFromUser,
 } from './lib.js';
 import { mountOffer, takeReturnCode, confirmReturn, waitingHtml, testerOffer, toppedUpToday, todayMeter, resetAt } from './unlock.js';
+import { wireInstall } from './install.js';
 
 const session = storage('session');
 const local = storage();
@@ -319,6 +320,12 @@ function rowHtml(q) {
 
 // "Explore is free. Tips keep it that way." with the tip button, under the list.
 // One button: Bachs in Africa, Selar elsewhere (lib.js tipChoice).
+// Under the list: get the app (js/install.js shows it only where it can be installed).
+const installCard = `<div class="x-tip x-install" data-install-card hidden>
+    <div><h3>Get the app</h3><p>Find quizzes from your home screen.</p></div>
+    <div class="d-pills"><button type="button" class="tl-pill" data-install>Install</button><button type="button" class="tl-text-btn" data-install-later>Not now</button></div>
+  </div>`;
+
 const tipCard = () => {
   const tip = tipChoice();
   return tip ? `<div class="x-tip">
@@ -338,7 +345,7 @@ function render(data) {
     body = `<section class="tl-tile tl-tile--cream x-list">
         <ul>${loaded.map(rowHtml).join('')}</ul>
         ${loaded.length < total ? '<button type="button" class="tl-pill" id="more">Show more</button>' : ''}
-      </section>${tipCard()}`;
+      </section>${tipCard()}${installCard}`;
   } else if (from) {
     body = none(`No quizzes from ${from === 'male' ? 'men' : 'women'} fit you yet`, 'Creators have only just started showing their gender, so more appear every day.', button('see-everyone', 'Show everyone'));
   } else if (data.state) {
@@ -360,6 +367,7 @@ function render(data) {
         ${data.country === 'NG' ? `<div class="tl-field"><label for="state">State</label><select class="select" id="state">${stateOptions(data)}</select></div>` : ''}
       </div>`);
   app.innerHTML = `${tester ? '<div class="unlock tl-tile tl-tile--cream" id="unlock-test" hidden></div>' : ''}${body}`;
+  wireInstall(app);
   if (keep) $(keep)?.focus();
   if (tester) mountOffer($('#unlock-test'), { onUnlocked: () => { tester = false; $('#unlock-test')?.remove(); } });
   $('#country').addEventListener('change', (e) => { country = e.target.value; setState(null); load(true); });

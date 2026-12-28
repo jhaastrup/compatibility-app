@@ -1,4 +1,5 @@
 import { CONFIG } from './config.js';
+import './install.js'; // installing it on a phone, and the service worker
 
 export { CONFIG };
 
