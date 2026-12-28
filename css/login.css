@@ -22,3 +22,4 @@
   .s-row .s-panel { max-width: 640px; }
   .s-do { gap: 22px; margin: auto 0; }
 }
+#lead { text-wrap: balance; } /* no single word left on the last line */
