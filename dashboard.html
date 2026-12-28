@@ -4,115 +4,127 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Your dashboard</title>
-  <meta name="theme-color" content="#1a0a0e">
+  <meta name="theme-color" content="#3f151a">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="preload" href="/fonts/montagu-slab-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/google-sans-flex-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/mosaic.css">
+  <link rel="stylesheet" href="/css/tiles.css">
+  <link rel="stylesheet" href="/css/quiz.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
 </head>
-<body>
-  <div class="orb orb-1"></div>
-  <div class="orb orb-2"></div>
-  <div class="orb orb-3"></div>
+<body class="mo-site tl qz">
+  <main id="app" data-view="home">
+    <div id="loading" class="q-screen"><div class="spinner" role="status" aria-label="Loading"></div></div>
 
-  <div class="shell">
-    <header class="topbar">
-      <div class="wrap">
-        <a class="brand" href="/dashboard.html"><img class="brand-mark" src="/img/logo-mark.svg" width="30" height="30" alt=""><span data-app-name>Compatible</span></a>
-        <div class="top-actions">
-          <a class="btn btn-sm tip-pill" data-tip data-tip-link hidden aria-label="Tip to support Compatible"><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg><span class="tip-word">Tip</span></a>
-          <a class="btn btn-ghost btn-sm" href="/explore" id="explore-link">Explore</a>
-          <a class="btn btn-ghost btn-sm" href="/admin.html" id="admin-link" hidden><span class="label-long">Owner stats</span><span class="label-short">Stats</span></a>
-          <span class="fine hide-sm" id="who"></span>
-          <button class="btn btn-ghost btn-sm" id="signout">Sign out</button>
+    <div id="home" class="q-screen" hidden>
+      <div class="d-first" id="first">
+        <div class="d-left">
+          <section class="tl-tile tl-tile--pink" id="head">
+            <div class="q-top">
+              <a class="q-logo" href="/" aria-label="Compatible, home"><svg viewBox="0 0 657 143" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>
+              <div class="d-nav">
+                <a class="tl-pill" href="/explore" id="explore-link">Explore</a>
+                <button type="button" class="tl-disc" id="open-about" aria-label="You and your account">?</button>
+              </div>
+            </div>
+            <div class="q-pair d-new" aria-hidden="true"><svg viewBox="-22 0 384 180"><circle cx="82" cy="90" r="80" fill="#f9f6f3"/><circle cx="258" cy="90" r="80" fill="#e7625d"/><text x="82" y="99" font-size="26">You</text><text x="258" y="107" font-size="48">?</text></svg></div>
+            <div class="d-title">
+              <h1 id="title" tabindex="-1"></h1>
+              <p id="subtitle"></p>
+              <a class="tl-btn d-new" href="/builder.html"><span>Create your quiz</span><span class="tl-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+            </div>
+          </section>
+          <section class="tl-tile tl-tile--cream" id="matches-section" aria-label="Matches" hidden>
+            <div class="d-filter" role="group" aria-label="Filter matches" id="status-filter"></div>
+            <select class="select" id="quiz-filter" aria-label="Filter by quiz" hidden></select>
+            <div id="matches"></div>
+          </section>
         </div>
+        <div class="d-match" id="match"></div>
+        <div class="d-lead" id="lead"></div>
       </div>
-    </header>
 
-    <main class="page">
-      <div class="wrap">
-        <div class="page-head">
-          <div>
-            <h1>Your quizzes</h1>
-            <p>Share your link, then come back here to see who matched.</p>
-          </div>
-          <a class="btn btn-primary btn-sm" href="/builder.html" id="new-quiz" hidden>+ New quiz</a>
-        </div>
-
-        <section class="panel gift-card" id="gift-card" aria-labelledby="gift-title" hidden>
-          <span class="gift-icon" aria-hidden="true">🎁</span>
-          <div class="gift-body">
-            <h2 id="gift-title">A gift for you</h2>
-            <p class="gift-text" id="gift-text"></p>
-          </div>
-          <a class="btn btn-primary btn-sm" href="/explore" id="gift-go">Take a quiz</a>
+      <div class="d-grid">
+        <section class="tl-tile tl-tile--coral d-gift" id="gift-card" aria-labelledby="gift-title" hidden>
+          <h3 id="gift-title">A gift for you</h3>
+          <p id="gift-text"></p>
+          <a class="tl-pill tl-pill--solid" href="/explore" id="gift-go">Take a quiz</a>
         </section>
-
-        <div id="quizzes"><div class="spinner" role="status" aria-label="Loading"></div></div>
-
-        <section class="panel explore-about about-card" id="about-card" hidden>
-          <h2>About you</h2>
-          <p class="panel-sub">Explore and the quizzes you take use this, so they don&rsquo;t ask every time. If you have a quiz, your age also helps put it in front of people it suits. Your age is never shown.</p>
-          <div class="about-ask" id="about-ask" hidden>
-            <p><strong>New:</strong> people can now filter Explore by men or women. Show &ldquo;<span id="about-ask-letter">M</span>&rdquo; on your quiz so they can find you?</p>
-            <div class="about-actions">
-              <button type="button" class="btn btn-primary btn-sm" id="about-ask-yes">Show it</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="about-ask-no">Not now</button>
+        <div id="quizzes"></div>
+        <a class="tl-tile tl-tile--coral d-more" href="/builder.html" id="new-quiz" hidden><h3>Make another quiz</h3><span class="tl-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        <section class="tl-tile tl-tile--cream d-about" id="about-card" hidden>
+          <div class="d-line">
+            <div><h3>About you</h3><p class="tl-quiet" id="about-summary"></p></div>
+            <button type="button" class="tl-pill" id="about-edit">Add</button>
+          </div>
+          <div class="d-ask" id="about-ask" hidden>
+            <p><b>New:</b> people can now filter Explore by men or women. Should your quiz come up when they choose &ldquo;<span id="about-ask-letter">Men</span>&rdquo;?</p>
+            <div class="d-pills">
+              <button type="button" class="tl-pill tl-pill--solid" id="about-ask-yes">Yes, include it</button>
+              <button type="button" class="tl-pill" id="about-ask-no">Not now</button>
             </div>
           </div>
-          <form id="about-form" novalidate>
-            <div class="explore-about-fields">
-              <div class="field">
-                <label for="about-age" class="field-label">Your age</label>
-                <input id="about-age" class="input explore-age" type="number" inputmode="numeric" min="18" max="99" aria-describedby="about-err">
+        </section>
+        <div class="d-ground" data-sponsor="dashboard" hidden></div>
+        <section class="d-ground" data-tip hidden>
+          <h3>Enjoying Compatible?</h3>
+          <p>It&rsquo;s free to use. Tips help us pay for bigger servers, so we can raise the daily limits and keep it running.</p>
+          <a class="tl-pill" data-tip-link><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg><span data-tip-label>Tip</span></a>
+        </section>
+      </div>
+    </div>
+
+    <div id="about" class="q-screen" hidden>
+      <div class="d-first">
+        <section class="tl-tile tl-tile--coral">
+          <div class="q-top"><button type="button" class="tl-disc" id="about-back" aria-labelledby="about-back-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button><span id="about-back-label">Dashboard</span><span></span></div>
+          <div class="d-title">
+            <h1 id="about-title" tabindex="-1">About you</h1>
+            <p>Explore and the quizzes you take use this, so they don&rsquo;t ask every time. If you have a quiz, your age also helps put it in front of people it suits. Your age is never shown.</p>
+          </div>
+        </section>
+        <div class="d-side">
+          <section class="tl-tile tl-tile--cream">
+            <form id="about-form" class="tl-form" novalidate>
+              <div class="tl-field">
+                <label for="about-age">Your age</label>
+                <input id="about-age" class="input" type="number" inputmode="numeric" min="18" max="99" aria-describedby="about-err">
+                <p id="about-err" class="error-text" hidden></p>
               </div>
-              <div class="field">
-                <p class="field-label" id="about-gender-label">I&rsquo;m a <span class="optional">(optional)</span></p>
-                <div class="seg" role="radiogroup" aria-labelledby="about-gender-label" id="about-gender">
+              <div class="tl-field">
+                <p class="label" id="about-gender-label">I&rsquo;m a <span class="hint">(optional)</span></p>
+                <div class="tl-chips" role="radiogroup" aria-labelledby="about-gender-label" id="about-gender">
                   <button type="button" role="radio" data-gender="male">Man</button>
                   <button type="button" role="radio" data-gender="female">Woman</button>
                   <button type="button" role="radio" data-gender="">Skip</button>
                 </div>
-                <label class="about-show" id="about-show-row" hidden>
-                  <input type="checkbox" id="about-show">
-                  <span>Show &ldquo;<strong id="about-show-letter">M</strong>&rdquo; on my quiz in Explore, so people can filter by it</span>
-                </label>
               </div>
+              <label class="check" id="about-show-row" hidden>
+                <input type="checkbox" id="about-show">
+                <span>Include my quiz when people choose &ldquo;<b id="about-show-letter">Men</b>&rdquo; in Explore</span>
+              </label>
+              <div>
+                <button type="submit" class="tl-btn" id="about-save"><span>Save</span><span class="tl-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+                <button type="button" class="tl-text-btn" id="about-clear" hidden>Forget this</button>
+              </div>
+            </form>
+          </section>
+          <section class="d-ground">
+            <h3>Your account</h3>
+            <p id="who"></p>
+            <div class="d-pills">
+              <a class="tl-pill" href="/admin.html" id="admin-link" hidden>Owner stats</a>
+              <button type="button" class="tl-pill" id="signout">Sign out</button>
             </div>
-            <p id="about-err" class="error-text" hidden></p>
-            <div class="about-actions">
-              <button type="submit" class="btn btn-primary btn-sm" id="about-save">Save</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="about-clear" hidden>Forget this</button>
-            </div>
-          </form>
-        </section>
-
-        <section id="matches-section" hidden>
-          <h2 class="section-title">Matches <span class="pill-tag pill-new" id="new-count" hidden></span></h2>
-          <div class="toolbar">
-            <div class="seg" role="group" aria-label="Filter matches" id="status-filter"></div>
-            <select class="select" id="quiz-filter" aria-label="Filter by quiz" style="max-width:240px" hidden></select>
-          </div>
-          <div id="matches" class="match-list"></div>
-        </section>
-
-        <div class="sponsor-slot" data-sponsor="dashboard" hidden></div>
-
-        <section class="panel support-card" data-tip hidden>
-          <h2>Enjoying Compatible?</h2>
-          <p>It&rsquo;s free to use. Tips help us pay for bigger servers, so we can raise the daily limits and keep it running.</p>
-          <div class="tip-pair">
-            <a class="btn btn-tip" data-tip-link><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg><span data-tip-label>Tip</span></a>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
-    </main>
-  </div>
+    </div>
+  </main>
 
   <script type="module" src="/js/dashboard.js"></script>
 </body>
