@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Compatible &mdash; find out who you&rsquo;re actually compatible with</title>
-  <meta name="theme-color" content="#f9f6f3">
+  <meta name="theme-color" content="#3f151a">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -21,98 +21,111 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Compatible logo above the words: Find out who you&rsquo;re actually compatible with">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preload" href="/fonts/fraunces-roman-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/montagu-slab-v1.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/google-sans-flex-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/gveret-levin-v1.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/mosaic.css">
   <link rel="stylesheet" href="/css/common-ground.css">
 </head>
 <body class="mo-site cg">
-  <header class="cg-nav">
-    <div class="cg-wrap cg-nav__row">
-      <a class="mo-wordmark cg-logo" href="/" data-app-name>Compatible</a>
-      <nav class="cg-nav__links" aria-label="Main">
+  <main class="cg-page">
+
+    <section class="cg-tile cg-tile--cream cg-hero" aria-labelledby="cg-title">
+      <header class="cg-nav">
+        <a class="cg-logo" href="/" aria-label="Compatible, home"><svg viewBox="0 0 657 143" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>
+        <nav class="cg-nav__links" aria-label="Main">
+          <a href="/explore">Explore</a>
+          <a href="/login.html" data-nav-signin>Sign in</a>
+          <a data-tip data-tip-link hidden aria-label="Tip to support Compatible">Tip</a>
+        </nav>
+        <button type="button" class="cg-menu-btn" id="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16"/></svg></button>
+      </header>
+      <nav class="cg-menu" id="menu" aria-label="Menu" hidden>
         <a href="/explore">Explore</a>
         <a href="/login.html" data-nav-signin>Sign in</a>
-        <a data-tip data-tip-link hidden aria-label="Tip to support Compatible">Tip</a>
+        <a data-tip data-tip-link hidden>Tip</a>
       </nav>
-      <button type="button" class="cg-menu-btn" id="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16"/></svg></button>
+      <h1 id="cg-title"><span>Find out who</span> <span>you&rsquo;re <em>actually</em></span> <span>compatible with</span></h1>
+      <div class="cg-hero__foot">
+        <p>Write the questions that matter to you, share one link, and only hear from people who match.</p>
+        <a class="cg-btn" href="/login.html" id="cta-main">Create your quiz<span class="cg-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+      </div>
+    </section>
+
+    <!-- Live totals replace the numbers on this page when it loads (get_site_stats, refreshed every
+         15 minutes). These typed-in numbers only show if that can't be reached. -->
+    <div class="cg-tile cg-tile--coral cg-taken">
+      <svg class="cg-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z"/></svg>
+      <p><b class="cg-number" data-stat="quizzes-short">555k+</b> <span class="cg-label">quizzes taken</span></p>
     </div>
-    <nav class="cg-wrap cg-menu" id="menu" aria-label="Menu" hidden>
-      <a href="/explore">Explore</a>
-      <a href="/login.html" data-nav-signin>Sign in</a>
-      <a data-tip data-tip-link hidden>Tip</a>
-    </nav>
-  </header>
+    <a class="cg-tile cg-tile--pink cg-see" href="/explore"><span class="cg-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="cg-title-m">See other quizzes</span></a>
 
-  <main>
-    <section class="cg-hero cg-wrap" aria-labelledby="cg-title">
-      <svg class="cg-pair cg-pair--hero" viewBox="0 0 880 580" aria-hidden="true"><circle class="cg-you" cx="290" cy="290" r="290"/><circle class="cg-them" cx="590" cy="290" r="290"/><path class="cg-both" d="M440 41.81A290 290 0 0 1 440 538.19A290 290 0 0 1 440 41.81Z"/><text class="cg-lbl" x="150" y="301">You</text><text class="cg-lbl" x="686" y="301">Them</text><text class="cg-us" x="437" y="330">us</text></svg>
-      <svg class="cg-pair cg-pair--phone" viewBox="0 0 416 280" aria-hidden="true"><circle class="cg-you" cx="140" cy="140" r="140"/><circle class="cg-them" cx="276" cy="140" r="140"/><path class="cg-both" d="M208 17.62A140 140 0 0 1 208 262.38A140 140 0 0 1 208 17.62Z"/><text class="cg-lbl" x="71" y="147">You</text><text class="cg-lbl" x="345" y="147">Them</text><text class="cg-us" x="208" y="160">us</text></svg>
-      <div class="cg-hero__text">
-        <h1 class="mo-serif" id="cg-title">Find out who you&rsquo;re <em>actually</em> compatible with</h1>
-        <p class="cg-lead">Write the questions that matter to you, share one link, and only hear from people who match.</p>
-        <div class="cg-actions">
-          <a class="cg-btn cg-btn--primary" href="/login.html" id="cta-main">Create your quiz</a>
-          <a class="cg-btn cg-btn--secondary" href="/explore">See other quizzes</a>
-        </div>
-        <p class="cg-fine">18+ only. Free, and takes about 3 minutes.</p>
+    <section class="cg-tile cg-tile--pink cg-question" aria-labelledby="sample-q">
+      <p class="cg-label-s">Question 3 of 6</p>
+      <h2 class="cg-title-l" id="sample-q">Do you want children?</h2>
+      <div class="cg-chips" id="sample-chips" role="group" aria-labelledby="sample-q">
+        <button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>Yes</button>
+        <button type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>Maybe someday</button>
+        <button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>No</button>
+      </div>
+    </section>
+    <section class="cg-tile cg-tile--cream cg-post" aria-labelledby="post-title">
+      <div>
+        <h2 class="cg-title-l" id="post-title">Post your score</h2>
+        <p>Every quiz ends with a picture made to share.</p>
+      </div>
+      <div class="cg-cards">
+        <svg class="cg-card cg-card--back" viewBox="0 0 390 520" style="background:#fdf0ac" role="img" aria-label="Sample score card: 61% compatible. “Just friends.” Sure you are."><svg x="117" y="34" width="156" height="34" viewBox="0 0 657 143" color="#472a0e"><use href="/img/logo.svg#logo"/></svg><circle cx="173.7" cy="231.5" r="128" fill="#f0cba2"/><circle cx="218.3" cy="231.5" r="128" fill="#e39b53"/><path d="M196 105.5A128 128 0 0 1 196 357.5A128 128 0 0 1 196 105.5Z" fill="#472a0e"/><text class="cg-card__score" x="193" y="255.6" font-size="88.8" fill="#fdf6d0">61%</text><text class="cg-card__word" x="197" y="277.6" fill="#fdf6d0">compatible</text><rect x="51.1" y="134.7" width="49" height="29" rx="14.5" fill="#fdf0ac"/><rect x="54.1" y="137.7" width="43" height="23" rx="11.5" fill="#f0cba2"/><text class="cg-card__pill" x="75.6" y="153.2" fill="#472a0e">You</text><rect x="289.9" y="299.3" width="53" height="29" rx="14.5" fill="#fdf0ac"/><rect x="292.9" y="302.3" width="47" height="23" rx="11.5" fill="#e39b53"/><text class="cg-card__pill" x="316.4" y="317.8" fill="#472a0e">Them</text><text class="cg-card__line" x="195" y="412" fill="#472a0e">“Just friends.”</text><text class="cg-card__line" x="195" y="447" fill="#472a0e">Sure you are.</text><text class="cg-card__url" x="195" y="491" fill="#472a0e">compatiblequiz.com</text></svg>
+        <svg class="cg-card cg-card--front" viewBox="0 0 390 520" style="background:#a0e2ab" role="img" aria-label="Sample score card: 95% compatible. Send us a wedding invite, okay?"><svg x="117" y="34" width="156" height="34" viewBox="0 0 657 143" color="#022b15"><use href="/img/logo.svg#logo"/></svg><circle cx="189.8" cy="231.5" r="128" fill="#e7feea"/><circle cx="202.2" cy="231.5" r="128" fill="#267f47"/><path d="M196 103.7A128 128 0 0 1 196 359.3A128 128 0 0 1 196 103.7Z" fill="#022b15"/><text class="cg-card__score" x="193" y="256.5" font-size="92" fill="#e7feea">95%</text><text class="cg-card__word" x="197" y="278.5" fill="#e7feea">compatible</text><rect x="67.2" y="134.7" width="49" height="29" rx="14.5" fill="#a0e2ab"/><rect x="70.2" y="137.7" width="43" height="23" rx="11.5" fill="#e7feea"/><text class="cg-card__pill" x="91.7" y="153.2" fill="#022b15">You</text><rect x="273.8" y="299.3" width="53" height="29" rx="14.5" fill="#a0e2ab"/><rect x="276.8" y="302.3" width="47" height="23" rx="11.5" fill="#267f47"/><text class="cg-card__pill" x="300.3" y="317.8" fill="#e7feea">Them</text><text class="cg-card__line" x="195" y="412" fill="#022b15">Send us a wedding</text><text class="cg-card__line" x="195" y="447" fill="#022b15">invite, okay?</text><text class="cg-card__url" x="195" y="491" fill="#022b15">compatiblequiz.com</text></svg>
       </div>
     </section>
 
-    <!-- Live totals replace these when the page loads (get_site_stats, refreshed every 15 minutes).
-         These typed-in numbers only show if that can't be reached. -->
-    <section class="cg-wrap" aria-label="Compatible so far">
-      <div class="cg-stats">
-        <p class="cg-stat"><b class="mo-serif" data-stat="quizzes-short">555k+</b><span>quizzes taken</span></p>
-        <p class="cg-stat"><b class="mo-serif" data-stat="matches-short">216k+</b><span>matches</span></p>
-        <p class="cg-stat"><b class="mo-serif" data-stat="countries">203</b><span>countries</span></p>
-      </div>
-    </section>
-
-    <section class="cg-how cg-wrap" id="how" aria-labelledby="how-title">
-      <h2 class="mo-serif cg-h2" id="how-title">How it works</h2>
-      <ol class="cg-steps">
-        <li class="cg-step">
-          <svg class="cg-step__art" viewBox="0 0 368 184" aria-hidden="true"><circle class="cg-empty" cx="233" cy="92" r="89"/><circle class="cg-you" cx="92" cy="92" r="90"/></svg>
-          <div><h3 class="mo-serif">Build your quiz</h3><p>Pick ready-made questions or write your own, and tick the answers you&rsquo;d accept.</p></div>
-        </li>
-        <li class="cg-step">
-          <svg class="cg-step__art" viewBox="0 0 368 184" aria-hidden="true"><circle class="cg-you" cx="91" cy="92" r="90"/><circle class="cg-them" cx="277" cy="92" r="90"/></svg>
-          <div><h3 class="mo-serif">Share one link</h3><p>Put it in your bio or WhatsApp status. Nobody sees your answers.</p></div>
-        </li>
-        <li class="cg-step">
-          <svg class="cg-step__art" viewBox="0 0 368 184" aria-hidden="true"><circle class="cg-you" cx="100" cy="92" r="90"/><circle class="cg-them" cx="192" cy="92" r="90"/><path class="cg-both" d="M146 14.64A90 90 0 0 1 146 169.36A90 90 0 0 1 146 14.64Z"/></svg>
-          <div><h3 class="mo-serif">Only matches reach you</h3><p>They leave a handle. You decide whether to say hi.</p></div>
-        </li>
+    <section class="cg-ground cg-how" id="how" aria-labelledby="how-title">
+      <h2 class="cg-title-l" id="how-title">How it works</h2>
+      <ol class="cg-three">
+        <li><h3 class="cg-title-m">1. Build your quiz</h3><p>Pick ready-made questions or write your own, and tick the answers you&rsquo;d accept.</p></li>
+        <li><h3 class="cg-title-m">2. Share one link</h3><p>Put it in your bio or WhatsApp status. Nobody sees your answers.</p></li>
+        <li><h3 class="cg-title-m">3. Only matches reach you</h3><p>They leave a handle. You decide whether to say hi.</p></li>
       </ol>
     </section>
 
-    <section class="cg-close" aria-labelledby="close-title">
-      <svg class="cg-pair cg-close__desk" viewBox="0 0 750 500" aria-hidden="true"><circle class="cg-you" cx="250" cy="250" r="250"/><circle class="cg-them" cx="500" cy="250" r="250"/><path class="cg-both" d="M375 33.49A250 250 0 0 1 375 466.51A250 250 0 0 1 375 33.49Z"/></svg>
-      <svg class="cg-pair cg-close__phone" viewBox="0 0 386 236" aria-hidden="true"><circle class="cg-you" cx="118" cy="118" r="118"/><circle class="cg-them" cx="268" cy="118" r="118"/><path class="cg-both" d="M193 26.90A118 118 0 0 1 193 209.10A118 118 0 0 1 193 26.90Z"/></svg>
-      <div class="cg-close__text">
-        <h2 class="mo-serif" id="close-title">Ready to see who matches?</h2>
-        <a class="cg-btn cg-btn--primary" href="/login.html">Create your quiz</a>
+    <section class="cg-tile cg-tile--cream cg-why" aria-labelledby="why-title">
+      <h2 class="cg-title-l" id="why-title">Why it feels different</h2>
+      <ul class="cg-three">
+        <li><svg class="cg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><h3 class="cg-title-s">Your answers stay private</h3><p>Visitors only learn whether they matched, never what you answered.</p></li>
+        <li><svg class="cg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z"/></svg><h3 class="cg-title-s">Dealbreakers, not points</h3><p>Mark what truly matters and choose how close a match needs to be.</p></li>
+        <li><svg class="cg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg><h3 class="cg-title-s">Socials, not phone numbers</h3><p>Matches leave a handle, and agree before anything is shared.</p></li>
+      </ul>
+    </section>
+
+    <section class="cg-ground cg-close" aria-labelledby="close-title">
+      <svg class="cg-halves" viewBox="6 4 108 100" aria-hidden="true"><path fill="#e7625d" d="M59 103.3C37 88 6 66 6 36 6 18 20 4 37 4c10 0 17.5 4.5 22 12z"/><path fill="#f7ced1" d="M61 103.3C83 88 114 66 114 36 114 18 100 4 83 4 73 4 65.5 8.5 61 16z"/></svg>
+      <div>
+        <h2 class="cg-title-l" id="close-title">Ready to see who matches?</h2>
+        <p><span data-stat="matches-short">216k+</span> matches so far, across <span data-stat="countries">203</span> countries.</p>
+      </div>
+      <a class="cg-btn cg-btn--light" href="/login.html">Create your quiz<span class="cg-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+    </section>
+
+    <section class="cg-tile cg-tile--cream cg-tip" data-tip hidden aria-labelledby="support-title">
+      <h2 class="cg-title-m" id="support-title">Keep Compatible free</h2>
+      <p>Hi, I&rsquo;m Adejoke. I built Compatible on my own and it&rsquo;s free for everyone. Tips pay for the servers that keep it fast and let more people take quizzes each day.</p>
+      <div class="cg-tip__buttons">
+        <a class="cg-small-btn" id="tip-local" target="_blank" rel="noopener" hidden><svg class="cg-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z"/></svg><span>Tip in &#8358;</span></a>
+        <a class="cg-small-btn cg-small-btn--outline" id="tip-usd" target="_blank" rel="noopener" hidden><svg class="cg-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z"/></svg><span>Tip in $</span></a>
       </div>
     </section>
 
-    <div class="cg-wrap cg-extras">
-      <section class="cg-tip" data-tip hidden aria-labelledby="support-title">
-        <h2 class="mo-serif" id="support-title">Keep Compatible free</h2>
-        <p>Hi, I&rsquo;m Adejoke. I built Compatible on my own and it&rsquo;s free for everyone. Tips pay for the servers that keep it fast and let more people take quizzes each day.</p>
-        <a class="cg-btn cg-btn--secondary cg-btn--sm" data-tip-link><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg><span data-tip-label>Tip</span></a>
-      </section>
-      <div class="cg-sponsor" data-sponsor="home" hidden></div>
-    </div>
+    <div class="cg-ground cg-sponsor" data-sponsor="home" hidden></div>
   </main>
 
-  <footer class="cg-wrap cg-foot">
+  <footer class="cg-foot">
     <p>&copy; <span id="year"></span> <span data-app-name>Compatible</span></p>
-    <p><a href="/privacy.html">Privacy</a></p>
+    <nav aria-label="Footer"><a href="/">Home</a> <a href="/privacy.html">Privacy</a></nav>
   </footer>
 
   <script type="module">
-    import { CONFIG, sb, setupBanner, storage } from '/js/lib.js';
+    import { CONFIG, sb, setupBanner, storage, tipChoice, TIP_URL, TIP_URL_USD } from '/js/lib.js';
     setupBanner();
 
     // Small-screen menu.
@@ -123,6 +136,22 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); }
     });
+
+    // The sample question: tap an answer to pick it (nothing is saved).
+    document.querySelectorAll('#sample-chips button').forEach((chip, _, all) => chip.addEventListener('click', () => {
+      all.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+    }));
+
+    // Both tip links side by side. Elsewhere in Africa the first one isn't naira, so it says "Send a tip".
+    const showTip = (id, url) => { const a = document.getElementById(id); a.hidden = !url; if (url) a.href = url; };
+    showTip('tip-local', TIP_URL);
+    showTip('tip-usd', TIP_URL_USD);
+    const tip = tipChoice();
+    if (tip?.place === 'africa' && tip.url === TIP_URL) document.querySelector('#tip-local span').textContent = tip.label;
+
+    // The sponsor button has no arrow on this page.
+    const sponsorCta = document.querySelector('.sponsor-cta');
+    if (sponsorCta) sponsorCta.textContent = sponsorCta.textContent.replace(/\s*\u2192\s*$/, '');
 
     // Live totals. The database recounts every 15 minutes; this browser keeps
     // the last answer for 10 minutes so coming back doesn't ask again.
