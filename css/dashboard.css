@@ -78,6 +78,7 @@
 #quizzes { display: contents; }
 .d-grid > *, #quizzes > * { flex: 1 1 100%; min-width: 0; }
 .d-grid > [hidden] { display: none; }
+.d-left > [hidden] { display: none; } /* the install and notifications cards move here on phones */
 .d-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .d-head h2 { min-width: 0; }
 .d-tag { flex: none; padding: 5px 13px; border-radius: 99px; background: var(--burgundy); color: var(--on-fill); font-size: 14px; font-weight: 500; }
