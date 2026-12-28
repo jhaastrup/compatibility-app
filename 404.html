@@ -4,24 +4,47 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Page not found</title>
-  <meta name="theme-color" content="#1a0a0e">
+  <meta name="theme-color" content="#3f151a">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/base.css">
+  <link rel="preload" href="/fonts/montagu-slab-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/google-sans-flex-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/mosaic.css">
+  <link rel="stylesheet" href="/css/tiles.css">
+  <link rel="stylesheet" href="/css/quiz.css">
+  <link rel="stylesheet" href="/css/explore.css">
+  <link rel="stylesheet" href="/css/small.css">
 </head>
-<body class="center">
-  <div class="orb orb-1"></div>
-  <div class="orb orb-2"></div>
-  <main class="card">
-    <div class="not-match-icon" aria-hidden="true">&#x1F50D;</div>
-    <h2 class="result-title">Page not found</h2>
-    <p class="subtitle">This link doesn&rsquo;t lead anywhere. If someone shared a quiz with you, check the link and try again.</p>
-    <a class="btn btn-primary btn-full" href="/">Go to the homepage</a>
+<body class="mo-site tl qz">
+  <main id="app" class="s-lost">
+    <div class="x-grid">
+      <section class="tl-tile x-head">
+        <div class="q-top">
+          <a class="q-logo" href="/" aria-label="Compatible, home"><svg viewBox="0 0 657 143" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>
+          <nav class="x-nav" aria-label="Main">
+            <a href="/explore">Explore</a>
+            <a href="/login.html">Sign in</a>
+          </nav>
+        </div>
+        <div class="s-heart" aria-hidden="true"><svg viewBox="-50 -10 456 380"><path d="M178 37C159 14 130 0 98 0C44 0 0 44 0 98C0 174 77 234 178 325Z" fill="#9c9897" transform="translate(-42 0)"/><path d="M178 37C197 14 226 0 258 0C312 0 356 44 356 98C356 174 279 234 178 325Z" fill="#f4f3f2" transform="translate(42 40)"/></svg></div>
+        <div class="s-title"><h1>This link is broken</h1>
+          <p>There&rsquo;s no page at this address.</p></div>
+      </section>
+      <section class="tl-tile tl-tile--cream s-next">
+        <div><h2>Did someone send you a quiz?</h2>
+          <p>Check the link for a missing letter, or ask them to send it again.</p></div>
+        <div class="s-actions">
+          <a class="tl-btn" href="/explore"><span>Explore quizzes</span><span class="tl-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+          <a class="tl-btn tl-btn--line" href="/login.html"><span>Create your quiz</span><span class="tl-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        </div>
+      </section>
+    </div>
+    <footer class="x-foot">
+      <p>&copy; Compatible</p>
+      <p><a href="/">Home</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></p>
+    </footer>
   </main>
 </body>
 </html>
