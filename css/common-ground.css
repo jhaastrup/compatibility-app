@@ -10,7 +10,7 @@
   --ground: #1a0a0e; --tile: #2d1118; --tile-soft: #261014; --tile-warm: #3a1820; --edge: #ffffff14;
   --ink: #fdf6f0; --quiet: #fdf6f0b0; --on-ground: #fdf6f0; --on-ground-quiet: #fdf6f0a3; --hairline: #fdf6f024;
   --rose: #c4616c; --rose-light: #e8929a; --gold: #d4a574; --fill: #b5525e; --on-fill: #fdf6f0; --disc: #1a0a0e40; --focus-ring: var(--rose-light);
-  --font-serif: Fraunces, Georgia, serif; --font-script: "Gveret Levin", cursive;
+  --font-serif: "Montagu Slab", Georgia, serif; --font-script: "Gveret Levin", cursive;
   --page-max: 2304px; /* the page never gets wider than this; past it, it sits in the middle */
   --gap: 6px; --pad: 20px; --radius: 28px;
   --title-l: 30px; --title-m: 22px; --title-s: 19px; --body: 16px;
@@ -20,10 +20,10 @@ body.mo-site.cg { background: var(--ground); color: var(--ink); font-size: var(-
 
 /* ---------------------------------------------------------------- type */
 .cg h1, .cg-title-l, .cg-title-m, .cg-title-s, .cg-number { font-family: var(--font-serif); font-weight: 500; font-optical-sizing: auto; }
-.cg-title-l { font-size: var(--title-l); line-height: 1.12; letter-spacing: -.02em; }
-.cg-title-m { font-size: var(--title-m); line-height: 1.16; letter-spacing: -.015em; }
-.cg-title-s { font-size: var(--title-s); line-height: 1.22; letter-spacing: -.01em; }
-.cg-number { display: block; font-size: 34px; line-height: 1.05; letter-spacing: -.03em; color: var(--gold); }
+.cg-title-l { font-size: var(--title-l); line-height: 1.04; letter-spacing: -.05em; }
+.cg-title-m { font-size: var(--title-m); line-height: 1.08; letter-spacing: -.04em; }
+.cg-title-s { font-size: var(--title-s); line-height: 1.16; letter-spacing: -.03em; }
+.cg-number { display: block; font-size: 34px; line-height: 1.05; letter-spacing: -.06em; color: var(--gold); }
 .cg-label, .cg-label-s { font-weight: 500; line-height: 1.4; }
 .cg-label { color: var(--quiet); }
 .cg-label-s { color: var(--quiet); }
@@ -68,7 +68,7 @@ body.mo-site.cg { background: var(--ground); color: var(--ink); font-size: var(-
 .cg-menu-btn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .cg-menu { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
 .cg-menu a { display: flex; align-items: center; min-height: 48px; padding: 0 16px; border: 1px solid var(--edge); border-radius: var(--radius-sm); background: var(--tile-soft); font-weight: 500; text-decoration: none; }
-.cg h1 { margin: 26px 0 16px; font-size: min(8.6vw, 52px); line-height: 1.08; letter-spacing: -.025em; white-space: nowrap; }
+.cg h1 { margin: 26px 0 16px; font-size: min(8.6vw, 52px); line-height: 1; letter-spacing: -.06em; white-space: nowrap; }
 .cg h1 > span { display: block; }
 .cg h1 em { position: relative; z-index: 1; color: var(--rose-light); font: 400 1.18em/0 var(--font-script); letter-spacing: 0; } /* sits in front of "with" */
 .cg-hero__foot p { margin-bottom: 20px; font-size: 16px; color: var(--quiet); }

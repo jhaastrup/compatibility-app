@@ -4,10 +4,12 @@
    first names, by what they do now: --burgundy is the fill of buttons and other solid controls
    (rose), --on-fill the text on it; --pink, --cream and --coral are the three tile shades; --ground
    is the page behind the tiles. */
+@font-face { font-family: "Montagu Slab"; src: url("/fonts/montagu-slab-v1.woff2") format("woff2"); font-weight: 100 700; font-display: swap; }
+
 .tl { --ground: #1a0a0e; --burgundy: #b5525e; --on-fill: #fdf6f0; --pink: #261014; --coral: #3a1820; --cream: #2d1118; --edge: #ffffff14;
   --rose-light: #e8929a; --gold: #d4a574; --disc: #1a0a0e4d; --field: #0000002e;
   --ink: #fdf6f0; --error: #ff8a8a; --focus-ring: #e8929a;
-  --quiet: #fdf6f0b0; --on-ground: #fdf6f0; --on-ground-quiet: #fdf6f0a3; --hairline: #fdf6f024; --font-serif: Fraunces, Georgia, serif;
+  --quiet: #fdf6f0b0; --on-ground: #fdf6f0; --on-ground-quiet: #fdf6f0a3; --hairline: #fdf6f024; --font-serif: "Montagu Slab", Georgia, serif;
   --gap: 6px; --pad: 20px; --radius: 24px; --h1: 31px; --h2: 25px; --h3: 19px; }
 body.mo-site.tl { background: var(--ground); color: var(--ink); font-size: 16px; }
 .tl { color-scheme: dark; } /* native checkboxes, menus and scrollbars match */
@@ -15,9 +17,9 @@ body.mo-site.tl { background: var(--ground); color: var(--ink); font-size: 16px;
 
 /* Type */
 .tl :where(h1, h2, h3) { font-family: var(--font-serif); font-weight: 500; overflow-wrap: anywhere; }
-.tl h1 { font-size: var(--h1); line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
-.tl h2 { font-size: var(--h2); line-height: 1.15; letter-spacing: -.015em; text-wrap: balance; }
-.tl h3 { font-size: var(--h3); line-height: 1.22; letter-spacing: -.01em; }
+.tl h1 { font-size: var(--h1); line-height: 1.04; letter-spacing: -.05em; text-wrap: balance; }
+.tl h2 { font-size: var(--h2); line-height: 1.06; letter-spacing: -.045em; text-wrap: balance; }
+.tl h3 { font-size: var(--h3); line-height: 1.16; letter-spacing: -.03em; }
 .tl p { line-height: 1.55; }
 .tl-small { font-size: 14px; }
 .tl-quiet { color: var(--quiet); }
