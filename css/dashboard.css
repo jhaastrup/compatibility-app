@@ -62,6 +62,8 @@
 .d-goes li + li { margin-top: 6px; }
 .d-bye { justify-content: flex-end; min-height: calc(100dvh - 24px); }
 .d-del b { flex-basis: 100%; margin-top: 6px; }
+/* A match's answers: "See their answers" opens them and "Hide their answers" closes them, on a phone too */
+.d-answers:not(.is-open) { display: none; }
 .d-answers ul { margin: 6px 0 0; padding: 0; list-style: none; }
 .d-answers li { display: flex; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--hairline); }
 .d-answers li:last-child { border: 0; padding-bottom: 0; }
@@ -109,7 +111,6 @@
 
 @media (max-width: 899.98px) {
   .d-pills .tl-pill { padding: 0 14px; }
-  .d-answers-btn { display: none; }
 }
 @media (hover: hover) { .d-row:hover .d-mini svg { transform: scale(1.08); } }
 @media (min-width: 900px) {
@@ -133,7 +134,6 @@
   .d-card :is(.d-back, [data-act="back"]) { display: none; }
   .d-card .q-top { min-height: 0; }
   .d-card .q-count { margin-left: auto; }
-  .d-answers:not(.is-open) { display: none; }
   .d-lead > :first-child { flex: 1 0 auto; }
   .d-lead > :first-child .d-link { margin-top: auto; }
   .d-lead > :first-child > .d-head + p { margin-bottom: 20px; }
