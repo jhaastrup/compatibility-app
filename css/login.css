@@ -1,0 +1,24 @@
+/* Sign in (login.html). Uses the tiles in tiles.css and the screen layout in quiz.css. */
+.s-panel { gap: 24px; }
+.s-do { display: flex; flex-direction: column; gap: 20px; }
+.s-alert { padding: 14px 16px; border-radius: 14px; background: var(--pink); font-weight: 600; }
+.s-note { font-size: 14px; color: var(--quiet); }
+.s-or { margin-top: 20px; text-align: center; }
+
+/* Google's own light button: white, grey outline, colour logo. Their rules, so it doesn't take our colours. */
+.s-google { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 20px; border: 1px solid #747775; border-radius: 99px;
+  background: #fff; color: #1f1f1f; font-size: 18px; font-weight: 600; cursor: pointer; transition: background-color .15s ease, transform .15s ease; }
+.s-google svg { flex: none; width: 22px; height: 22px; }
+.s-google:hover { background: #f2f2f2; }
+.s-google:active { transform: scale(.98); }
+.s-google:disabled { opacity: .6; cursor: default; transform: none; }
+
+@media (max-width: 899.98px) {
+  .s-row .q-pair { flex: none; margin-top: 4px; }
+  .s-row .s-panel { flex: none; }
+  .s-do h2 { display: none; }
+}
+@media (min-width: 900px) {
+  .s-row .s-panel { max-width: 640px; }
+  .s-do { gap: 22px; margin: auto 0; }
+}
