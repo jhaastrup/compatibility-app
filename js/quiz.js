@@ -49,11 +49,11 @@ function pairHtml(far, { checking = false } = {}) {
   const you = quiz ? 'You' : '';
   if (checking) {
     return `<div class="q-pair" aria-hidden="true"><svg viewBox="0 0 340 180"><defs><clipPath id="q-you"><circle cx="${c - far}" cy="90" r="80"/></clipPath></defs>
-      <circle cx="${c - far}" cy="90" r="80" fill="#f9f6f3"/><g class="q-move"><circle cx="${c + far}" cy="90" r="80" fill="#f7ced1"/></g>
-      <g clip-path="url(#q-you)"><g class="q-move"><circle cx="${c + far}" cy="90" r="80" fill="#3f151a"/></g></g>
+      <circle cx="${c - far}" cy="90" r="80" fill="#fdf6f014" stroke="#fdf6f059" stroke-width="1.5"/><g class="q-move"><circle cx="${c + far}" cy="90" r="80" fill="#c4616c4d"/></g>
+      <g clip-path="url(#q-you)"><g class="q-move"><circle cx="${c + far}" cy="90" r="80" fill="#c4616c"/></g></g>
       <text x="${c - far - 30}" y="98" font-size="25">You</text><g class="q-move"><text x="${c + far + 30}" y="98" font-size="25">${them}</text></g></svg></div>`;
   }
-  return `<div class="q-pair" aria-hidden="true"><svg viewBox="0 0 340 180"><circle cx="${c - far}" cy="90" r="80" fill="#f9f6f3"/><circle cx="${c + far}" cy="90" r="80" class="q-other" fill="#e7625d"/>
+  return `<div class="q-pair" aria-hidden="true"><svg viewBox="0 0 340 180"><circle cx="${c - far}" cy="90" r="80" fill="#fdf6f014" stroke="#fdf6f059" stroke-width="1.5"/><circle cx="${c + far}" cy="90" r="80" class="q-other" fill="#c4616c"/>
     <text x="${c - far}" y="99" font-size="26">${you}</text><text x="${c + far}" y="99" font-size="26">${them}</text></svg></div>`;
 }
 
@@ -289,7 +289,7 @@ function wireTipAsk() {
 // Beside a quiz's welcome (under it on a phone): make one yourself.
 const ownQuiz = () => `<section class="tl-tile tl-tile--cream q-own">
     ${LOGO}
-    <svg class="q-own-pair" viewBox="0 0 340 180" aria-hidden="true"><circle cx="86" cy="90" r="78" fill="#f7ced1"/><circle cx="254" cy="90" r="77" fill="none" stroke="#3f151a" stroke-width="2" stroke-dasharray="7 8"/><text x="86" y="99" font-size="28">You</text><text x="254" y="108" font-size="52">?</text></svg>
+    <svg class="q-own-pair" viewBox="0 0 340 180" aria-hidden="true"><circle cx="86" cy="90" r="78" fill="#c4616c59"/><circle cx="254" cy="90" r="77" fill="none" stroke="#fdf6f080" stroke-width="2" stroke-dasharray="7 8"/><text x="86" y="99" font-size="28">You</text><text x="254" y="108" font-size="52">?</text></svg>
     <div>
       <h2>Create your own quiz</h2>
       <p>Ask what matters to you. Only people who match can leave you a way to reach them.</p>
@@ -1135,7 +1135,7 @@ function renderMatch(pending, { resumed = false } = {}) {
   const band = bandFor(score);
   render(`
     <div class="q-row">
-      <section class="tl-tile q-main q-score" style="background:${band.bg};color:${band.ink}">
+      <section class="tl-tile tl-tile--cream q-main q-score">
         <div class="q-top">${LOGO}<span class="q-who">Your score with ${n}</span></div>
         ${vennSvg(score, shortName())}
       </section>
@@ -1480,7 +1480,7 @@ function celebrate() {
   if (typeof window.confetti !== 'function') return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const end = Date.now() + 2500;
-  const colors = ['#e7625d', '#f7ced1', '#f9f6f3', '#a0e2ab', '#fdf0ac'];
+  const colors = ['#c4616c', '#e8929a', '#d4a574', '#fdf6f0'];
   (function frame() {
     window.confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0, y: 0.7 }, colors });
     window.confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1, y: 0.7 }, colors });
