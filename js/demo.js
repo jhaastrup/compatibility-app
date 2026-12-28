@@ -518,6 +518,26 @@ export function createDemoClient() {
       return ok(null); // demo: nothing is counted
     },
 
+    // Notifications (supabase/push-notifications.sql). Demo: a made-up key, and the
+    // devices kept in this browser; nothing is ever sent.
+    push_public_key() {
+      return ok('BDezoRKqSBPN74sTQ3f2kfddlHi4QBSjDJKSd5Owu3uZCw3goqcYy6EoY3wg3ZWfmjMp9Z6ydiD0mxbshrgCnz4');
+    },
+    save_push_subscription({ p_endpoint }, db, me) {
+      if (!me) return ok({ ok: false, error: 'signed_out' });
+      db.push = (db.push || []).filter((p) => p.endpoint !== p_endpoint).concat({ endpoint: p_endpoint, user_id: me });
+      save(db);
+      return ok({ ok: true });
+    },
+    push_status({ p_endpoint }, db, me) {
+      return ok((db.push || []).some((p) => p.endpoint === p_endpoint && p.user_id === me));
+    },
+    delete_push_subscription({ p_endpoint }, db, me) {
+      db.push = (db.push || []).filter((p) => !(p.endpoint === p_endpoint && p.user_id === me));
+      save(db);
+      return ok(null);
+    },
+
     // More quizzes today (supabase/unlocks.sql). Demo: no real payment; a started
     // checkout counts as paid 3 seconds after demo_pay_unlock.
     get_unlock_offer(args, db) {

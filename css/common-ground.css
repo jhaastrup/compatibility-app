@@ -58,7 +58,10 @@ body.mo-site.cg { background: var(--ground); color: var(--ink); font-size: var(-
 .cg-hero { display: flex; flex-direction: column; }
 .cg-nav { display: flex; align-items: center; justify-content: space-between; height: 40px; }
 .cg-logo { display: flex; align-items: center; min-height: 44px; }
-.cg-logo svg { width: 128px; height: auto; }
+.cg-logo { gap: 8px; }
+.cg-logo svg { display: block; height: auto; }
+.cg-logo .logo-mark { width: 30px; margin-top: -2px; } /* level with the letters, not the descender */
+.cg-logo .logo-word { width: 116px; }
 .cg-nav__links { display: none; gap: 32px; font-size: 16px; font-weight: 500; color: var(--quiet); }
 .cg-nav__links a:hover { color: var(--ink); }
 .cg-nav__links [data-tip-link] { color: var(--gold); }
@@ -145,7 +148,9 @@ body.mo-site.cg { background: var(--ground); color: var(--ink); font-size: var(-
   .cg-nav { height: 48px; }
   .cg-nav__links { display: flex; }
   .cg-menu-btn, .cg-menu { display: none; }
-  .cg-logo svg { width: 168px; }
+  .cg-logo { gap: 10px; }
+  .cg-logo .logo-mark { width: 40px; }
+  .cg-logo .logo-word { width: 152px; }
   .cg h1 { margin: 48px 0; font-size: 60px; }
   .cg-hero__foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
   .cg-hero__foot p { flex: 1; max-width: 500px; margin: 0; font-size: 18px; }
@@ -203,7 +208,9 @@ body.mo-site.cg { background: var(--ground); color: var(--ink); font-size: var(-
 @media (min-width: 1921px) {
   .cg { --u: min(calc(100vw / 1920), 1.2px); --gap: calc(var(--u) * 12); --radius: calc(var(--u) * 40); --body: calc(var(--u) * 17); }
   .cg-nav { height: calc(var(--u) * 48); }
-  .cg-logo svg { width: calc(var(--u) * 168); }
+  .cg-logo { gap: calc(var(--u) * 10); }
+  .cg-logo .logo-mark { width: calc(var(--u) * 40); }
+  .cg-logo .logo-word { width: calc(var(--u) * 152); }
   .cg-nav__links { gap: calc(var(--u) * 32); }
   .cg-nav__links, .cg-label, .cg-btn { font-size: calc(var(--u) * 18); }
   .cg-hero__foot p, .cg-close p { font-size: calc(var(--u) * 20); }

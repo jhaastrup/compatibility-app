@@ -150,3 +150,9 @@
   .d-pills { gap: 8px; }
 }
 .d-danger { border-color: #ff8a8a80; color: var(--error); }
+/* "Get Compatible on your phone" (js/install.js) */
+.d-install p { margin: 6px 0 14px; }
+/* Notifications (js/push.js) */
+.d-push p[data-push-text] { margin: 6px 0 14px; }
+.d-push [data-push-note]:empty { display: none; }
+.d-push [data-push-note] { margin-top: 10px; color: var(--error); }

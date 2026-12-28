@@ -26,8 +26,12 @@
 .q-top .q-owner { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .q-top > .q-to-explore + .q-owner { margin-left: 0; } /* sits beside the back arrow, not pushed right */
 .q-count { flex: none; }
-.q-logo { display: flex; width: 128px; }
-.q-logo svg { width: 100%; height: auto; }
+.q-logo { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.q-logo svg { display: block; height: auto; }
+.q-logo .logo-mark { flex: none; width: 30px; margin-top: -2px; } /* level with the letters, not the descender */
+.q-logo .logo-word { width: 116px; min-width: 0; flex: 0 1 auto; } /* gives way to the buttons beside it */
+/* The dashboard's bar is the fullest: on phones it keeps just the round logo. */
+@media (max-width: 429px) { .q-top:has(.d-nav) .logo-word { display: none; } }
 
 /* The two circles: apart, meeting while we check, further apart when it's not a match */
 .q-pair { flex: 1 0 auto; display: grid; place-items: center; margin: 4px calc(var(--pad) * -1) 18px; overflow: hidden; }
@@ -232,7 +236,9 @@
   .q-aside:has(> .unlock:not([hidden])) .q-own { display: none; }
   #match-tip .q-sent { display: none; } /* the tile beside it says so */
   .q-count, .q-top { font-size: 17px; }
-  .q-logo { width: 168px; }
+  .q-logo { gap: 10px; }
+  .q-logo .logo-mark { width: 40px; }
+  .q-logo .logo-word { width: 152px; }
 
   /* The question on the left, each answer its own tile on the right */
   .q-question { position: relative; }

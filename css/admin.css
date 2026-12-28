@@ -4,7 +4,10 @@
   display: flex; flex-direction: column; gap: var(--gap); max-width: 1920px; margin: 0 auto; padding: var(--gap); }
 .a-main, .a-main > #content { min-width: 0; }
 .a-logo { color: var(--ink); }
-.a-logo svg { display: block; width: 128px; height: auto; fill: currentColor; }
+.a-logo { display: flex; align-items: center; gap: 8px; }
+.a-logo svg { display: block; height: auto; fill: currentColor; }
+.a-logo .logo-mark { width: 30px; margin-top: -2px; }
+.a-logo .logo-word { width: 116px; }
 .a-menu { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px; margin: 20px -10px 0; }
 .a-menu[hidden] { display: none; }
 .a-menu a { display: flex; align-items: center; min-height: 44px; padding: 0 13px; border-radius: 99px; font-size: 15px; font-weight: 500; text-decoration: none; }

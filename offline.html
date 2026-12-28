@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1a0a0e">
+  <meta name="robots" content="noindex">
+  <title>You're offline · Compatible</title>
+  <!-- Shown by sw.js when there's no connection, so everything it needs is in this file. -->
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; display: flex; padding: 6px; background: #1a0a0e; color: #fdf6f0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; padding: 24px 20px; border: 1px solid #ffffff14; border-radius: 24px; background: #2d1118; }
+    svg { width: 72px; height: auto; margin-bottom: auto; }
+    h1 { margin: 0; font: 500 31px/1.1 Georgia, serif; letter-spacing: -.03em; }
+    p { margin: 0; color: #fdf6f0b0; max-width: 30em; }
+    button { align-self: flex-start; min-height: 50px; margin-top: 8px; padding: 0 24px; border: 0; border-radius: 99px; background: #b5525e; color: #fdf6f0; font: 500 17px system-ui, sans-serif; cursor: pointer; }
+    button:focus-visible { outline: 2px solid #e8929a; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <svg viewBox="0 0 106 101" aria-hidden="true"><path d="M62.835 32.5752C58.919 32.5752 55.1602 34.3986 52.707 37.2793C50.2539 34.3986 46.4951 32.5752 42.5791 32.5752C35.6476 32.5753 30.2014 38.0217 30.2012 44.9531C30.2012 53.4602 37.8531 60.3923 49.4434 70.9023L52.707 73.873L55.9707 70.9248C67.561 60.3923 75.2129 53.4602 75.2129 44.9531C75.2128 38.0216 69.7665 32.5754 62.835 32.5752Z" fill="#fdf6f0"/><path d="M50.1973 0C51.0388 4.13054e-06 51.8756 0.0205803 52.707 0.0615234C26.1501 1.3693 5.02051 23.3159 5.02051 50.1973C5.02051 77.0786 26.1501 99.0242 52.707 100.332C51.8756 100.373 51.0389 100.395 50.1973 100.395C22.4742 100.395 4.1238e-06 77.9203 0 50.1973C0 22.4742 22.4742 0 50.1973 0Z" fill="#FFCCD0"/><path d="M55.2168 0C54.3752 4.13054e-06 53.5385 0.0205803 52.707 0.0615234C79.264 1.3693 100.394 23.3159 100.394 50.1973C100.394 77.0786 79.264 99.0242 52.707 100.332C53.5385 100.373 54.3752 100.395 55.2168 100.395C82.9398 100.395 105.414 77.9203 105.414 50.1973C105.414 22.4742 82.9398 0 55.2168 0Z" fill="#F95657"/><path d="M52.707 0.0615234C79.2639 1.36925 100.394 23.3161 100.395 50.1973C100.394 77.0784 79.2638 99.0243 52.707 100.332C26.1505 99.024 5.01979 77.0783 5.01953 50.1973C5.01978 23.3162 26.1504 1.3695 52.707 0.0615234ZM62.835 32.5752C58.919 32.5752 55.1602 34.3986 52.707 37.2793C50.2539 34.3986 46.4951 32.5752 42.5791 32.5752C35.6476 32.5753 30.2014 38.0217 30.2012 44.9531C30.2012 53.4602 37.8531 60.3923 49.4434 70.9023L52.707 73.873L55.9707 70.9248C67.561 60.3923 75.2129 53.4602 75.2129 44.9531C75.2128 38.0216 69.7665 32.5754 62.835 32.5752Z" fill="#451119"/></svg>
+    <h1>You&rsquo;re offline</h1>
+    <p>Compatible needs a connection to show quizzes and matches. Check your data or Wi&#8209;Fi, then try again.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </main>
+</body>
+</html>

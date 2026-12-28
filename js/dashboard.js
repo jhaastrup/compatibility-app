@@ -5,6 +5,7 @@ import {
   inNigeria, stateFromUser, saveStateToAccount, stateOptions, stateName, clockTime,
 } from './lib.js';
 import { bandFor, vennSvg } from './score-card.js';
+import { setupPush, forgetThisDevice } from './push.js';
 
 setupBanner();
 
@@ -67,6 +68,7 @@ function start() {
   saveAdultConfirmation();
   setupGift();
   setupAbout();
+  setupPush($('#push-card')); // notifications about new matches (js/push.js)
   // Country only, for the owner's "Where people are from" stats.
   sb.rpc('record_country').then(() => {}, () => {});
   $('#who').textContent = session.user.email || '';
@@ -86,6 +88,7 @@ function start() {
   $('#about-back').addEventListener('click', goHome);
   wide.addEventListener('change', () => { if (quizzes.length) renderMatches(); });
   $('#signout').addEventListener('click', async () => {
+    await forgetThisDevice().catch(() => {}); // this phone stops getting this account's notifications
     await sb.auth.signOut();
     location.href = '/';
   });

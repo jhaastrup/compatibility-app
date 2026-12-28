@@ -64,7 +64,7 @@ const ICON_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5
 const ICON_BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>';
 const ICON_GO = '<span class="tl-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
 const ICON_CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-const LOGO = '<a class="q-logo" href="/" aria-label="Compatible, home"><svg viewBox="0 0 657 143" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>';
+const LOGO = '<a class="q-logo" href="/" aria-label="Compatible, home"><svg class="logo-mark" viewBox="0 0 106 101" aria-hidden="true"><use href="/img/logo-mark.svg#mark"/></svg><svg class="logo-word" viewBox="0 0 657 143" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>';
 const backBtn = (label = 'Back') => `<button type="button" class="tl-disc" id="back" aria-label="${label}">${ICON_BACK}</button>`;
 // Big buttons: `label` is HTML. cls: '', 'tl-btn--light' or 'tl-btn--line'.
 const btnHtml = (label, { id = '', cls = '', type = 'button', off = false } = {}) =>
