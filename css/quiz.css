@@ -39,7 +39,22 @@
 @keyframes q-meet { from { transform: translateX(46px); } to { transform: translateX(-14px); } }
 
 /* Welcome */
-.q-legal { font-size: 13px; }
+.q-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
+.q-facts li { display: flex; align-items: center; min-height: 36px; padding: 4px 14px; border-radius: 99px; background: #3f151a14; font-size: 15px; font-weight: 600; }
+.q-facts li:first-child { background: var(--cream); }
+.q-ages { max-width: 34em; margin-top: 22px; padding: 20px; border-radius: 22px; background: var(--cream); }
+.q-ages h2 { font-size: 24px; }
+.q-ages p { margin-top: 8px; font-size: 16px; }
+.q-ages .tl-btn { margin-top: 16px; }
+.q-legal { padding: 16px var(--pad); font-size: 14px; }
+.q-legal:empty { display: none; }
+.q-aside { display: flex; flex-direction: column; min-width: 0; }
+.q-own { display: flex; flex-direction: column; gap: 16px; }
+.q-own h2 { font-size: clamp(28px, 2.6vw, 42px); }
+.q-own p { max-width: 34em; margin-top: 10px; }
+.q-own .tl-btn { margin-top: 20px; }
+.q-own-pair { display: none; }
+.q-own-pair text { text-anchor: middle; font-family: var(--font-serif); font-weight: 500; letter-spacing: -.03em; fill: var(--ink); }
 .q-legal p + p, .q-legal details, .q-legal > * + * { margin-top: 10px; }
 
 /* Questions */
@@ -136,6 +151,7 @@
   .q-ask { min-height: 34vh; }
   .q-score .q-who { display: none; }
 }
+@media (min-width: 900px) and (max-height: 700px) { .q-own-pair { display: none; } }
 @media (max-width: 359.98px) { .q-mini img { right: 14px; width: 112px; } }
 @media (min-width: 900px) {
   .q-row { flex-direction: row; min-height: min(calc(100dvh - 24px), 960px); }
@@ -146,8 +162,11 @@
   .q-text { max-width: 760px; }
   .q-text p { max-width: 560px; }
   .q-pair svg { max-width: 460px; }
-  .q-legal { display: flex; flex-direction: column; flex: 0 1 380px !important; padding: var(--pad); font-size: 14px; }
-  .q-legal > :first-child { margin-bottom: auto; }
+  .q-text p.q-agree { max-width: none; }
+  .q-legal { padding-bottom: 8px; }
+  .q-own { flex: 1; justify-content: space-between; }
+  .q-own-pair { display: block; flex: 0 1 160px; width: 100%; min-height: 0; max-width: 300px; margin: auto; }
+  .q-own .tl-btn { max-width: none; }
   .q-count, .q-top { font-size: 17px; }
   .q-logo { width: 168px; }
 

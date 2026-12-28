@@ -45,6 +45,21 @@
 .d-card :focus-visible { outline: 2px solid var(--band-ink); outline-offset: 2px; }
 .d-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
 .d-del { display: contents; }
+.d-care { margin-bottom: 18px; max-width: 36em; font-size: 15px; line-height: 1.45; }
+.d-report { margin-top: 18px; padding-top: 16px; border-top: 1px solid currentColor; }
+.d-report h3 { font-size: 22px; }
+.d-report p { margin-top: 6px; font-size: 15px; overflow-wrap: anywhere; }
+.d-leave { margin-top: 30px; }
+.d-help > p { margin-top: 8px; }
+.d-help ul { margin: 18px 0 0; padding: 0; list-style: none; }
+.d-help li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid var(--hairline); }
+.d-help li:last-child { padding-bottom: 0; }
+.d-help small { display: block; margin-top: 2px; color: var(--quiet); font-size: 14px; line-height: 1.35; }
+.d-help .tl-pill { flex: none; }
+.d-goes h2 { font-size: 24px; }
+.d-goes ul { margin: 14px 0 0; padding-left: 20px; line-height: 1.5; }
+.d-goes li + li { margin-top: 6px; }
+.d-bye { justify-content: flex-end; min-height: calc(100dvh - 24px); }
 .d-del b { flex-basis: 100%; margin-top: 6px; }
 .d-answers ul { margin: 6px 0 0; padding: 0; list-style: none; }
 .d-answers li { display: flex; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--hairline); }
@@ -116,6 +131,7 @@
   .d-answers:not(.is-open) { display: none; }
   .d-lead > :first-child { flex: 1 0 auto; }
   .d-lead > :first-child .d-link { margin-top: auto; }
+  .d-lead > :first-child > .d-head + p { margin-bottom: 20px; }
   .d-lead > .tl-tile:first-child h2 { font-size: var(--h1); }
   .d-push { margin-top: auto !important; padding-top: 24px; }
   .d-grid > * { flex: 1 1 280px; }

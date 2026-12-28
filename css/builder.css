@@ -169,3 +169,4 @@
   .c-q.on { width: calc(100% + 28px); margin: 0 -14px; padding: 14px; border-color: transparent; border-radius: 18px; background: var(--pink); }
   .c-q.on .c-tag-important { background: var(--cream); }
 }
+.c-agehint { margin-top: 10px; font-size: 14px; }

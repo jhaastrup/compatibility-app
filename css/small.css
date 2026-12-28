@@ -1,0 +1,63 @@
+/* The small pages: privacy.html and 404.html. Builds on tiles.css, quiz.css and explore.css. */
+.s-title p { margin-top: 10px; }
+.s-text { display: grid; gap: var(--gap); min-width: 0; }
+
+/* Contents: folded on a phone, always open beside the text */
+.s-toc { margin-top: 20px; border-top: 1px solid var(--hairline); }
+.s-toc summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; font-weight: 600; list-style: none; cursor: pointer; }
+.s-toc summary::-webkit-details-marker { display: none; }
+.s-toc summary::after { content: ""; width: 9px; height: 9px; margin: -5px 4px 0 0; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s ease; }
+.s-toc[open] summary::after { margin-top: 5px; transform: rotate(-135deg); }
+.s-toc a { display: block; padding: 10px 0; color: inherit; text-decoration: none; }
+.s-toc a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.s-short { padding-block: 28px; }
+.s-short ul { display: grid; margin: 16px 0 0; padding: 0; list-style: none; }
+.s-short li { padding: 14px 0; border-top: 1px solid #3f151a40; font-size: 17px; line-height: 1.4; }
+.s-short li:last-child { padding-bottom: 0; }
+
+.s-body { gap: 40px; padding-block: 30px 40px; }
+.s-sec { scroll-margin-top: 20px; }
+.s-sec + .s-sec { padding-top: 40px; border-top: 1px solid var(--hairline); }
+.s-sec h2 { font-size: 27px; }
+.s-sec > div { margin-top: 16px; line-height: 1.55; }
+.s-sec h3 { margin: 30px 0 10px; font-size: 20px; }
+.s-sec > div > h3:first-child { margin-top: 0; }
+.s-sec p + p, .s-sec ul + p { margin-top: 14px; }
+.s-sec ul { margin: 10px 0 0; padding-left: 20px; }
+.s-sec li + li { margin-top: 10px; }
+.s-sec a { color: inherit; text-underline-offset: 3px; overflow-wrap: anywhere; }
+
+/* Page not found */
+.s-lost .x-grid { grid-template-rows: 1fr auto; }
+.s-lost .x-head { background: #d6d4d3; color: #3b3838; }
+.s-heart { flex: 1 0 auto; display: grid; place-items: center; padding: 12px 0 36px; }
+.s-heart svg { width: 58%; max-width: 440px; height: auto; }
+.s-next { justify-content: space-between; gap: 26px; }
+.s-next p { margin-top: 10px; }
+.s-actions { display: grid; gap: 10px; }
+
+@media (min-width: 900px) {
+  .s-privacy .x-head { grid-row: 1; min-height: min(100vh - 2 * var(--gap), 860px); }
+  .s-privacy .s-title { margin-top: auto; }
+  .s-privacy .x-head h1 { font-size: clamp(44px, 4.2vw, 64px); }
+  .s-toc { margin-top: 22px; padding-top: 14px; }
+  .s-toc summary { display: none; }
+  .s-toc a { padding: 5px 0; font-size: 15.5px; }
+  .s-short { padding-block: var(--pad); }
+  .s-short ul { grid-template-columns: 1fr 1fr; column-gap: 40px; margin-top: 24px; }
+  .s-short li:last-child { grid-column: 1 / -1; padding-bottom: 14px; }
+  .s-body { padding-block: 48px 64px; gap: 48px; }
+  .s-sec + .s-sec { padding-top: 48px; }
+  .s-lost .x-grid { grid-template: 1fr / 1.35fr 1fr; }
+  .s-lost .x-head { grid-row: 1; position: relative; top: auto; align-self: stretch; }
+  .s-next h2 { font-size: clamp(38px, 3.6vw, 60px); }
+  .s-next p { font-size: 19px; }
+  .s-next .tl-btn { width: 100%; }
+  .s-heart svg { width: auto; max-width: 80%; height: clamp(200px, 42vh, 520px); }
+}
+@media (min-width: 1200px) {
+  .s-sec { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2.4fr); gap: 40px; }
+  .s-sec > div { max-width: 46em; margin-top: 4px; }
+}
+@media (min-width: 900px) and (max-height: 760px) { .s-toc nav { columns: 2; } }
