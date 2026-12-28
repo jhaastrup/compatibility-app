@@ -3,6 +3,10 @@
 .d-match:empty, .d-lead:empty { display: none; }
 .q-top .d-nav { display: flex; gap: 8px; margin-left: auto; }
 .d-nav .tl-disc { font: 500 19px/1 var(--font-serif); }
+.d-nav .tl-pill { padding: 0 16px; }
+.d-tip { gap: 6px; }
+.d-tip svg { flex: none; width: 16px; height: 16px; fill: currentColor; }
+.d-tip[hidden] { display: none; }
 .d-title p { margin-top: 10px; max-width: 34em; }
 .tl :is(h1, h2, h3):focus { outline: none; box-shadow: none; }
 #first:not([data-state="new"]) .d-new { display: none; }
@@ -97,6 +101,10 @@
 .d-line p { margin-top: 4px; }
 .d-line .tl-pill { flex: none; }
 .d-ask { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--hairline); }
+.d-state { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.d-state .select { flex: 1 1 200px; min-width: 0; min-height: 46px; }
+#state-ask-pick, #about-state { -webkit-appearance: none; appearance: none; padding-right: 44px; text-overflow: ellipsis; cursor: pointer;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233f151a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 20px; }
 .d-ground { padding: 24px var(--pad); color: var(--on-ground); }
 .d-ground p { margin: 6px 0 14px; color: var(--on-ground-quiet); overflow-wrap: anywhere; }
 .d-ground .d-pills { margin-top: 0; }

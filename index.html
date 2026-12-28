@@ -119,8 +119,7 @@
       <h2 class="cg-title-m" id="support-title">Keep Compatible free</h2>
       <p>Hi, I&rsquo;m Adejoke. I built Compatible on my own and it&rsquo;s free for everyone. Tips pay for the servers that keep it fast and let more people take quizzes each day.</p>
       <div class="cg-tip__buttons">
-        <a class="cg-small-btn" id="tip-local" target="_blank" rel="noopener" hidden><svg class="cg-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z"/></svg><span>Tip in &#8358;</span></a>
-        <a class="cg-small-btn cg-small-btn--outline" id="tip-usd" target="_blank" rel="noopener" hidden><svg class="cg-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z"/></svg><span>Tip in $</span></a>
+        <a class="cg-small-btn" data-tip-link hidden><svg class="cg-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z"/></svg><span data-tip-label>Tip</span></a>
       </div>
     </section>
 
@@ -180,7 +179,7 @@
   </script>
 
   <script type="module">
-    import { CONFIG, sb, setupBanner, storage, tipChoice, TIP_URL, TIP_URL_USD } from '/js/lib.js';
+    import { CONFIG, sb, setupBanner, storage } from '/js/lib.js';
     setupBanner();
 
     // Small-screen menu.
@@ -197,12 +196,8 @@
       all.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
     }));
 
-    // Both tip links side by side. Elsewhere in Africa the first one isn't naira, so it says "Send a tip".
-    const showTip = (id, url) => { const a = document.getElementById(id); a.hidden = !url; if (url) a.href = url; };
-    showTip('tip-local', TIP_URL);
-    showTip('tip-usd', TIP_URL_USD);
-    const tip = tipChoice();
-    if (tip?.place === 'africa' && tip.url === TIP_URL) document.querySelector('#tip-local span').textContent = tip.label;
+    // One tip button, as everywhere else: Bachs in Africa ("Tip in ₦" in Nigeria),
+    // Selar elsewhere ("Tip in $"). lib.js wireTipLinks() sets its link and label.
 
     // The sponsor button has no arrow on this page.
     const sponsorCta = document.querySelector('.sponsor-cta');

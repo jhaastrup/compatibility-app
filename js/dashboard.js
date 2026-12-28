@@ -2,6 +2,7 @@ import {
   sb, $, $$, escapeHtml, quizLink, waChatLink, waShareLink, xShareLink, copyText, toast, timeAgo,
   requireSession, setupBanner, CONTACT_METHODS, isHandleMethod, profileLink, ADULT_KEY,
   aboutFromUser, saveAboutToAccount, GENDER_LETTER, currentUser, SAFETY_READY,
+  inNigeria, stateFromUser, saveStateToAccount, stateOptions, stateName, clockTime,
 } from './lib.js';
 import { bandFor, vennSvg } from './score-card.js';
 
@@ -178,8 +179,7 @@ async function setupGift() {
   if (!extra) return;
   const limit = Number(gift.limit) || 0;
   const left = Math.max(0, Number(gift.left_today) || 0);
-  let until = '';
-  try { until = new Date(gift.ends_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch { /* old browser */ }
+  const until = clockTime(gift.ends_at);
   const christmas = new Date().getMonth() === 11 && [24, 25, 26].includes(new Date().getDate());
   $('#gift-title').textContent = christmas ? 'Merry Christmas! A gift for you' : 'A gift for you';
   const when = until ? ` until ${until}` : ' today';
@@ -201,7 +201,17 @@ function setupAbout() {
   const err = $('#about-err');
   const show = $('#about-show');
   let saved = aboutFromUser(session.user);
+  let savedState = stateFromUser(session.user);
   let gender = null;
+  // "Your state": for people in Nigeria, or anyone who already saved one.
+  const stateSel = $('#about-state');
+  const offerState = () => inNigeria() || !!savedState;
+  const paintState = () => {
+    $('#about-state-row').hidden = !offerState();
+    stateSel.innerHTML = stateOptions(savedState, 'Not saying');
+    $('#state-ask').hidden = !(inNigeria() && !savedState);
+    $('#state-ask-pick').innerHTML = stateOptions(null);
+  };
   const letter = (g) => (GENDER_LETTER[g] || ['M'])[0];
   const group = (g) => (g === 'female' ? 'Women' : 'Men');
   const paint = () => {
@@ -223,14 +233,35 @@ function setupAbout() {
     $('#about-clear').hidden = !about;
     $('#about-edit').textContent = about ? 'Change' : 'Add';
     $('#about-summary').textContent = about
-      ? [about.age, about.gender ? GENDER_LETTER[about.gender][1].toLowerCase() : ''].filter(Boolean).join(', ')
-      : 'Add your age once, and Explore won’t keep asking.';
+      ? [about.age, about.gender ? GENDER_LETTER[about.gender][1].toLowerCase() : '', stateName(savedState) || ''].filter(Boolean).join(', ')
+      : `${stateName(savedState) ? `${stateName(savedState)}. ` : ''}Add your age once, and Explore won’t keep asking.`;
     const ask = !!(about?.gender && about.shown === null);
     $('#about-ask').hidden = !ask;
     if (ask) $('#about-ask-letter').textContent = letter(about.gender);
   };
   fill(saved);
+  paintState();
   card.hidden = false;
+  // About to ask for their state? Check first that they haven't added it on another device.
+  if (!$('#state-ask').hidden) {
+    currentUser().then((fresh) => {
+      if (!fresh) return;
+      savedState = stateFromUser(fresh);
+      paintState();
+      fill(aboutFromUser(fresh) || saved);
+    });
+  }
+  const stateSaved = (code) => `Saved. Explore shows quizzes from ${stateName(code)} first, and your quiz shows under ${stateName(code)} within a few minutes.`;
+  $('#state-ask').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pick = $('#state-ask-pick');
+    if (!pick.value) { pick.focus(); return; }
+    if (!(await saveStateToAccount(pick.value))) { toast('Couldn\u2019t save that. Try again.', 'error'); return; }
+    savedState = pick.value;
+    paintState();
+    fill(saved);
+    toast(stateSaved(savedState));
+  });
   // About to ask? Check first that they haven't answered on another device.
   if (saved?.gender && saved.shown === null) {
     currentUser().then((fresh) => { if (fresh) fill(aboutFromUser(fresh)); });
@@ -264,6 +295,13 @@ function setupAbout() {
     err.hidden = true;
     const btn = $('#about-save');
     btn.disabled = true;
+    // The state is saved on its own, and only when it changed.
+    const pickState = offerState() ? (stateSel.value || null) : savedState;
+    if (pickState !== savedState) {
+      if (!(await saveStateToAccount(pickState))) { toast('Couldn\u2019t save that. Try again.', 'error'); btn.disabled = false; return; }
+      savedState = pickState;
+      paintState();
+    }
     await save({ age: v, gender, shown: show.checked },
       gender && show.checked ? `Saved. \u201c${letter(gender)}\u201d shows on your quiz in Explore within a few minutes.` : 'Saved. Explore will use this.');
     btn.disabled = false;
@@ -273,6 +311,8 @@ function setupAbout() {
   $('#about-ask-no').addEventListener('click', () => saved && save({ ...saved, shown: false }, 'OK, your gender stays off your quiz.'));
   $('#about-clear').addEventListener('click', async () => {
     if (!(await saveAboutToAccount(null))) { toast('Couldn\u2019t do that. Try again.', 'error'); return; }
+    savedState = null;
+    paintState();
     fill(null);
     err.hidden = true;
     toast('Forgotten. Explore will ask again.');

@@ -1,7 +1,8 @@
 /* Explore (explore.html): filters beside a list that's quick to scan, however many quizzes there are. Builds on tiles.css, and quiz.css for the screen, circles and top-ups. */
 .x-grid { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--gap); }
 .x-body { display: contents; }
-.x-body > .spinner, .x-body > .unlock-wait { grid-column: 1 / -1; margin: 90px auto; }
+.x-body > .spinner { grid-column: 1 / -1; margin: 90px auto; }
+.x-body > .unlock-wait { grid-column: 1 / -1; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tl h1:focus { outline: none; box-shadow: none; }
 
@@ -33,13 +34,15 @@
 .x-text b { display: block; font: 500 20px/1.18 var(--font-serif); letter-spacing: -.03em; overflow-wrap: anywhere; }
 .x-text small { display: block; margin-top: 4px; color: var(--quiet); font-size: 14.5px; line-height: 1.4; overflow-wrap: anywhere; }
 .x-text small > span { white-space: nowrap; }
+.x-flag { display: inline-block; width: 20px; height: 15px; margin-left: 2px; vertical-align: -2px; border-radius: 3px; object-fit: cover; box-shadow: 0 0 0 1px var(--hairline); }
+.x-near { color: var(--ink); font-weight: 600; white-space: nowrap; }
 .x-list .tl-pill { align-self: flex-start; margin-top: 16px; }
 
 /* On the ground: the tip, making your own, the footer */
 .x-tip { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-width: 0; padding: 20px var(--pad) 0; color: var(--on-ground); }
 .x-tip p { margin-top: 4px; color: var(--on-ground-quiet); }
 .x-tip .tl-pill { flex: none; }
-#used-up-tip { display: grid; align-items: center; }
+#used-up-tip[hidden] { display: none; }
 .x-cta { display: grid; align-items: center; gap: 22px; padding-block: 34px; }
 .x-cta p, .x-next p { max-width: 46em; margin-top: 10px; }
 .x-next .tl-btn { margin-top: 22px; }

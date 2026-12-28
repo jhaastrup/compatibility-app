@@ -6,7 +6,7 @@
 // and Bachs products are in app_private_settings (unlock_price_5, unlock_product_5, ...).
 // Shown only while unlock_mode is 'on', or 'test' for the accounts listed in
 // unlock_testers (they also get it at the top of Explore). Used by explore.js and quiz.js.
-import { sb, CONFIG, storage, isDemo, toast } from './lib.js';
+import { sb, CONFIG, storage, isDemo, toast, clockTime } from './lib.js';
 
 const local = storage();
 const session = storage('session');
@@ -158,11 +158,40 @@ export async function confirmReturn(code, showWaiting) {
   }
 }
 
-export const waitingHtml = `<div class="unlock-wait" role="status">
+export const waitingHtml = `<section class="tl-tile tl-tile--pink unlock-wait" role="status">
     <span class="unlock-spin" aria-hidden="true"></span>
     <h2>Confirming your payment&hellip;</h2>
-    <p class="unlock-text">This usually takes a few seconds.</p>
+    <p class="unlock-text">This usually takes a few seconds. Your extra quizzes are added as soon as it&rsquo;s confirmed.</p>
+  </section>`;
+
+// When today's limit resets (midnight UTC) in their own time: "1:00 AM" in Lagos, "midnight" in London.
+export function resetAt() {
+  const next = new Date();
+  next.setUTCHours(24, 0, 0, 0);
+  if (next.getHours() === 0 && next.getMinutes() === 0) return 'midnight';
+  return clockTime(next);
+}
+
+// Today's quizzes as bars, in batches (5 at a time abroad): "5 of 15 quizzes today".
+// Used at the top of the limit screens and the tip notes abroad.
+export function todayMeter(n, limit, batch = 5) {
+  const total = Math.max(0, Math.round(Number(limit) || 0));
+  const done = Math.max(0, Math.min(total, Math.round(Number(n) || 0)));
+  if (!total) return '';
+  const size = Math.max(1, Math.round(Number(batch) || 5));
+  const groups = [];
+  if (total <= 30) {
+    for (let start = 0; start < total; start += size) {
+      const bars = [];
+      for (let i = start; i < Math.min(total, start + size); i += 1) bars.push(`<i${i < done ? ' class="on"' : ''}></i>`);
+      groups.push(`<span>${bars.join('')}</span>`);
+    }
+  }
+  return `<div class="q-today" role="img" aria-label="${done} of ${total} quizzes taken today">
+    <p class="q-today-n" aria-hidden="true"><b>${done}</b><span>of ${total} quizzes today</span></p>
+    ${groups.length ? `<div class="q-today-bars" aria-hidden="true">${groups.join('')}</div>` : ''}
   </div>`;
+}
 
 const asked = new Set(); // codes already checked with Bachs on this page
 let infoPromise = null;
@@ -193,34 +222,46 @@ export async function testerOffer() {
   const offer = await getOffer();
   return !!offer && offer.mode === 'test';
 }
+// Before the limit, on a quiz's first screen when 1 or 2 are left: whether a
+// top-up can be bought now, and the database's count of what's left today
+// (a signed-in visitor's count covers every device). Asked only then, so most
+// visits don't make the extra call.
+export async function earlyOffer() {
+  const info = await getInfo();
+  const left = Number(info?.left_today);
+  return { offer: !!(await getOffer()), left: Number.isFinite(left) ? left : null, limit: Number(info?.limit) || null };
+}
 
-const tierHtml = (t) => `<span class="unlock-n">${Number(t.quizzes)} more</span><span class="unlock-price">${naira(t.price)}</span>`;
+const tierHtml = (t) => `<span class="unlock-n">${Number(t.quizzes)}</span><span class="unlock-word">more quizzes</span><span class="unlock-price">${naira(t.price)}</span>`;
 const timesWord = (n) => (n === 1 ? 'once more' : `${n} more times`);
-const offerHtml = (offer) => {
+const offerHtml = (offer, early) => {
   const done = Number(offer.topups_today) || 0;
   const left = Number(offer.topups_left);
   const max = Number(offer.topups_max) || 1;
+  const quizzesLeft = Number(offer.left_today) || 0;
   return `
   ${offer.mode === 'test' ? '<p class="unlock-testnote">Test mode: only your account can see this</p>' : ''}
-  <p class="unlock-title">${done > 0 ? 'Want to keep going?' : 'Want to take more today?'}</p>
-  <p class="unlock-text">${done > 0 && left > 0
-    ? `You can top up ${timesWord(left)} today.`
-    : 'Get more quizzes today and help keep Compatible running.'}</p>
-  <div class="unlock-tiers">${offer.tiers.map((t) => `<button type="button" class="btn unlock-tier" data-tier="${Number(t.quizzes)}" aria-label="${Number(t.quizzes)} more quizzes for ${naira(t.price)}">${tierHtml(t)}</button>`).join('')}</div>
+  <p class="unlock-title" tabindex="-1">${early ? 'Get more quizzes for today' : done > 0 ? 'Want to keep going?' : 'Want to take more today?'}</p>
+  <p class="unlock-text">${early
+    ? `The extra quizzes are added to the ${quizzesLeft === 1 ? 'one' : quizzesLeft} you have left, so you can keep going.`
+    : done > 0 && left > 0
+      ? `You can top up ${timesWord(left)} today.`
+      : 'Get more quizzes today and help keep Compatible running.'}</p>
+  <div class="unlock-tiers">${offer.tiers.map((t) => `<button type="button" class="unlock-tier" data-tier="${Number(t.quizzes)}" aria-label="${Number(t.quizzes)} more quizzes for ${naira(t.price)}">${tierHtml(t)}</button>`).join('')}</div>
   <p class="unlock-fine">Paid securely through Bachs by card or bank transfer. A transfer can take a while to confirm. ${max === 1 ? 'One top-up a day.' : `Up to ${max} top-ups a day.`}</p>
   <p class="unlock-error" role="alert" hidden></p>`;
 };
 
 const pendingHtml = `
-  <p class="unlock-title">Confirming your payment&hellip;</p>
+  <p class="unlock-title"><span class="unlock-spin unlock-spin--small" aria-hidden="true"></span>Confirming your payment&hellip;</p>
   <p class="unlock-text">Your extra quizzes are added as soon as it&rsquo;s confirmed. A bank transfer can take a while, sometimes a few hours, so there&rsquo;s no need to pay again. You can come back later.</p>
-  <div class="unlock-tiers"><button type="button" class="btn unlock-tier" id="unlock-check">Check again</button></div>
+  <div class="unlock-do"><button type="button" class="tl-pill tl-pill--solid" id="unlock-check">Check again</button></div>
   <p class="unlock-fine">Didn&rsquo;t send the payment? <button type="button" class="unlock-again" id="unlock-again">See the prices</button><br>If you pay again and both go through, you get the quizzes from both.</p>`;
 
 const onAccountHtml = (quizzes) => `
   <p class="unlock-title">Your payment went through</p>
   <p class="unlock-text">Your ${Number(quizzes)} extra quizzes are on your account. Sign in here to use them, or go back to where you paid.</p>
-  <div class="unlock-tiers"><a class="btn unlock-tier" href="/login.html">Sign in</a></div>`;
+  <div class="unlock-do"><a class="tl-pill tl-pill--solid" href="/login.html">Sign in</a></div>`;
 
 const laterHtml = `
   <p class="unlock-title">You&rsquo;ve already topped up today</p>
@@ -236,8 +277,10 @@ const ERRORS = {
 // back to this quiz instead of Explore. beforeLeave: runs just before checkout.
 // onUnlocked(quizzes): the extra quizzes were added. onToppedUp: they've had all
 // of today's top-ups (the database says so), so there's nothing more to offer.
+// early: opened from "Get more for today" while they still have quizzes left,
+// so the offer shows anyway (the top-up adds to what's left).
 export async function mountOffer(slot, opts = {}, tries = 0) {
-  const { tip = null, slug = null, from = null, beforeLeave = null, onUnlocked, onToppedUp } = opts;
+  const { tip = null, slug = null, from = null, beforeLeave = null, onUnlocked, onToppedUp, early = false } = opts;
   if (!slot) return;
   const show = (html) => {
     slot.innerHTML = html;
@@ -285,7 +328,7 @@ export async function mountOffer(slot, opts = {}, tries = 0) {
   // after paying, or by hand): this browser catches up and carries on.
   const left = Number(info?.left_today) || 0;
   const limit = Number(info?.limit);
-  if (left > 0 && Number.isFinite(limit) && slot.isConnected) {
+  if (!early && left > 0 && Number.isFinite(limit) && slot.isConnected) {
     local.set('quizzes-today', { day: todayUtc(), n: limit - left, limit });
     onUnlocked?.(left);
     return;
@@ -298,7 +341,7 @@ export async function mountOffer(slot, opts = {}, tries = 0) {
   if (info?.used_today) { if (slot.isConnected) onToppedUp?.(); return; }
   const offer = await getOffer();
   if (!offer || !slot.isConnected) return;
-  show(offerHtml(offer));
+  show(offerHtml(offer, early));
   count('unlock_shown');
   const error = slot.querySelector('.unlock-error');
   slot.querySelectorAll('[data-tier]').forEach((btn) => btn.addEventListener('click', async () => {

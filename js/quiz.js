@@ -3,7 +3,7 @@ import {
   quizLink, toast, aboutFromUser, copyText,
   CONTACT_METHODS, METHOD_ORDER, isHandleMethod, normalizeHandle, isValidHandle, genderHtml,
 } from './lib.js';
-import { mountOffer, takeReturnCode, confirmReturn, waitingHtml, toppedUpToday } from './unlock.js';
+import { mountOffer, takeReturnCode, confirmReturn, waitingHtml, toppedUpToday, todayMeter, resetAt, earlyOffer } from './unlock.js';
 import { bandFor, drawScoreCard, vennSvg } from './score-card.js';
 
 const app = $('#app');
@@ -109,39 +109,66 @@ const countTip = (kind) => countExplore(kind);
 const tipButtons = () => `<div class="tip-pair">${tipLink('tl-pill tl-pill--solid', `${TIP_HEART}${escapeHtml(TIP.label)}`)}</div>`;
 const tipThanks = () => `<p class="fine tip-thanks">${TIP_HEART}<span>Thanks for supporting Compatible.</span></p>`;
 
-// After a match is sent: a note from Adejoke with the tip buttons, every time
-// (someone who tipped before can still tip again). Like the no-match ask, a tip
-// unlocks 6 suggestions instead of 3; that line only shows once we know there
-// are more than 3 to give (fillExplore) and to people who haven't tipped lately.
-const tipCard = () => {
-  if (!showTips()) return '';
+// After a match is sent: a screen of its own, "Glad you found a match", a note
+// from Adejoke with the tip as the big button and a small "Maybe later". It says
+// at the top that the details were sent, and either button goes on to the "Sent
+// to …" screen. A tip there shows 6 suggestions instead of 3 (that line only
+// shows once we know there are more than 3 to give, and to people who haven't
+// tipped lately). Someone who tipped in the last day goes straight to "Sent".
+const TIP_AGAIN_MS = 24 * 60 * 60 * 1000;
+function tippedToday() {
+  const at = Number(store.get(TIPPED_KEY));
+  return Number.isFinite(at) && at > 0 && Date.now() - at < TIP_AGAIN_MS;
+}
+function renderMatchTip(method) {
   const offer = canExplore() && !tippedRecently();
-  return `<section class="q-note" id="tip-card" aria-labelledby="tip-card-title">
-      <p class="tl-small">A note from ${escapeHtml(FOUNDER)}</p>
-      <h3 id="tip-card-title">Glad you found a match</h3>
-      <p>I built ${escapeHtml(CONFIG.APP_NAME)} on my own and keep it free. If it helped you today, a tip pays for the servers so more people can find their match too.</p>
-      ${offer ? `<p class="q-reward" id="tip-reward" hidden>${ICON_GIFT}<span><b>A thank-you:</b> tip and we’ll show you 6 quizzes you’re likely to match, instead of 3.</span></p>` : ''}
-      <div class="tip-pair">${tipLink('tl-pill', `${TIP_HEART}${escapeHtml(TIP.label)}`)}</div>
-      <button type="button" class="tip-skip" id="tip-later">Maybe later</button>
-    </section>`;
-};
-function wireTipCard() {
-  const card = $('#tip-card', app);
-  if (!card) return;
-  $$('a', card).forEach((a) => a.addEventListener('click', () => {
+  const via = CONTACT_METHODS[method]?.via;
+  render(`
+    <div class="q-row q-tipbreak">
+      <section class="tl-tile tl-tile--pink q-main" id="match-tip" aria-labelledby="match-tip-title">
+        <div class="q-top">${LOGO}<span class="q-sent">${ICON_CHECK}<span>Sent to ${nameHtml()}</span></span></div>
+        <div class="q-thanks" aria-hidden="true">${TIP_HEART}</div>
+        <div class="q-text">
+          <p class="tl-small">A note from ${escapeHtml(FOUNDER)}</p>
+          <h1 id="match-tip-title" tabindex="-1">Glad you found a match</h1>
+          <p>I built ${escapeHtml(CONFIG.APP_NAME)} on my own and keep it free for everyone. If it helped you today, a small tip pays for the servers so more people can find their match too.</p>
+          ${offer ? `<p class="q-reward" id="tip-reward" hidden>${ICON_GIFT}<span><b>A thank-you:</b> tip and we’ll show you 6 quizzes you’re likely to match, instead of 3.</span></p>` : ''}
+          ${tipLink('tl-btn q-tip-btn', `<span>${escapeHtml(TIP.label)}</span><span class="tl-arrow" aria-hidden="true">${TIP_HEART}</span>`)}
+          <button type="button" class="tip-skip" id="tip-later">Maybe later</button>
+        </div>
+      </section>
+      <div class="q-side">
+        <section class="tl-tile tl-tile--coral q-upnext">
+          <span class="q-tick" aria-hidden="true">${ICON_CHECK}</span>
+          <h2>Sent to ${nameHtml()}</h2>
+          <p>${nameHtml()} has your details now. If it feels right, they’ll reach out${via ? ` on ${escapeHtml(via)}` : ''}.</p>
+        </section>
+      </div>
+    </div>`);
+  const card = $('#match-tip', app);
+  $('#match-tip-title', card).focus({ preventScroll: true });
+  // Promise 6 only when there are more than 3 to show.
+  if (offer) loadExplore().then((data) => {
+    const reward = $('#tip-reward', card);
+    if (reward && Array.isArray(data?.quizzes) && data.quizzes.length > 3) reward.hidden = false;
+  });
+  const next = () => showSent(method);
+  $$('a[data-tip-place]', card).forEach((a) => a.addEventListener('click', () => {
     store.set(TIPPED_KEY, Date.now());
     countTip('tip_sent');
-    const unlocked = $('#tip-reward', card) && !$('#tip-reward', card).hidden;
+    const more = $('#tip-reward', card) && !$('#tip-reward', card).hidden;
     // After the browser has opened the tip page in a new tab.
     setTimeout(() => {
-      card.innerHTML = `<p class="tip-thanks">${TIP_HEART}<span>Thank you for supporting ${escapeHtml(CONFIG.APP_NAME)}.${unlocked ? ' Here are more quizzes you’re likely to match.' : ''}</span></p>`;
-      showSuggestions();
+      card.innerHTML = `<div class="q-top">${LOGO}<span class="q-sent">${ICON_CHECK}<span>Sent to ${nameHtml()}</span></span></div>
+        <div class="q-thanks" aria-hidden="true">${TIP_HEART}</div>
+        <div class="q-text"><h1 tabindex="-1" id="tip-thanks-title">Thank you</h1>
+        <p>Thank you for supporting ${escapeHtml(CONFIG.APP_NAME)}. It really helps.${more ? ' Here are more quizzes you’re likely to match.' : ''}</p>
+        ${btnHtml('Carry on', { id: 'tip-go' })}</div>`;
+      $('#tip-go', card).addEventListener('click', next);
+      $('#tip-thanks-title', card).focus({ preventScroll: true });
     }, 0);
   }));
-  $('#tip-later', card).addEventListener('click', () => {
-    card.remove();
-    $('#explore-title')?.focus();
-  });
+  $('#tip-later', card).addEventListener('click', next);
 }
 
 // Outside Africa there's no top-up yet (Bachs only takes naira), so they get
@@ -175,18 +202,30 @@ function renderTipBreak() {
   const title = n <= batch ? `That’s your first ${n} quizzes` : `That’s ${n} quizzes today`;
   const next = last ? `Your last ${nextBatch} for today are next.` : `${nextBatch} more are next.`;
   countTip('tip_abroad_shown');
+  // The tip is the big button; "Maybe later" carries on. Beside it on a computer: the quiz that's next.
   render(`
-    <div class="q-row"><section class="tl-tile tl-tile--pink q-main" id="tip-break" aria-labelledby="tip-break-title">
-      <div class="q-top">${LOGO}</div>
-      <div class="q-text">
-        <p class="tl-small">A note from ${escapeHtml(FOUNDER)}</p>
-        <h1 id="tip-break-title">${title}</h1>
-        <p>I built ${escapeHtml(CONFIG.APP_NAME)} on my own and keep it free for everyone. If you’re enjoying it, a small tip pays for the servers that keep it running. ${next}</p>
-        <div class="tip-pair">${tipLink('tl-pill tl-pill--solid', `${TIP_HEART}${escapeHtml(TIP.label)}`)}</div>
-        <button type="button" class="tip-skip" id="tip-later">Maybe later</button>
-        <p class="tl-small tl-quiet">${Number.isFinite(limit) ? `Up to ${limit} quizzes a day, in batches of ${batch}.` : ''}</p>
+    <div class="q-row q-tipbreak">
+      <section class="tl-tile tl-tile--pink q-main" id="tip-break" aria-labelledby="tip-break-title">
+        <div class="q-top">${LOGO}</div>
+        ${todayMeter(n, Number.isFinite(limit) ? limit : n + nextBatch, batch)}
+        <div class="q-thanks" aria-hidden="true">${TIP_HEART}</div>
+        <div class="q-text">
+          <p class="tl-small">A note from ${escapeHtml(FOUNDER)}</p>
+          <h1 id="tip-break-title">${title}</h1>
+          <p>I built ${escapeHtml(CONFIG.APP_NAME)} on my own and keep it free for everyone. If you’re enjoying it, a small tip pays for the servers that keep it running. ${next}</p>
+          ${tipLink('tl-btn q-tip-btn', `<span>${escapeHtml(TIP.label)}</span><span class="tl-arrow" aria-hidden="true">${TIP_HEART}</span>`)}
+          <button type="button" class="tip-skip" id="tip-later">Maybe later</button>
+          <p class="tl-small tl-quiet">${Number.isFinite(limit) ? `Up to ${limit} quizzes a day, in batches of ${batch}.` : ''}</p>
+        </div>
+      </section>
+      <div class="q-side">
+        <section class="tl-tile tl-tile--cream q-upnext">
+          <p class="tl-small">Up next</p>
+          <h2>${quiz.headline ? escapeHtml(quiz.headline) : `Are you a match for ${nameHtml()}?`}</h2>
+          <p class="tl-quiet">${nameHtml()}’s quiz &middot; ${(quiz.questions || []).length} question${(quiz.questions || []).length === 1 ? '' : 's'}</p>
+        </section>
       </div>
-    </section></div>`);
+    </div>`);
   const card = $('#tip-break', app);
   $$('a[data-tip-place]', card).forEach((a) => a.addEventListener('click', () => {
     store.set(TIPPED_KEY, Date.now());
@@ -194,9 +233,12 @@ function renderTipBreak() {
     countTip('tip_abroad_sent');
     // After the browser has opened the tip page in a new tab.
     setTimeout(() => {
-      card.innerHTML = `<div class="q-text"><h1>Thank you</h1><p>Thank you for supporting ${escapeHtml(CONFIG.APP_NAME)}. Enjoy your next ${nextBatch}.</p>
+      card.innerHTML = `<div class="q-top">${LOGO}</div>
+        <div class="q-thanks" aria-hidden="true">${TIP_HEART}</div>
+        <div class="q-text"><h1 tabindex="-1" id="tip-thanks-title">Thank you</h1><p>Thank you for supporting ${escapeHtml(CONFIG.APP_NAME)}. It really helps. Enjoy your next ${nextBatch}.</p>
         ${btnHtml(`Carry on to ${nameHtml()}’s quiz`, { id: 'tip-go' })}</div>`;
       $('#tip-go', card).addEventListener('click', carryOn);
+      $('#tip-thanks-title', card).focus({ preventScroll: true });
     }, 0);
   }));
   $('#tip-later', card).addEventListener('click', () => {
@@ -295,9 +337,7 @@ function regionName(code) {
 
 let explorePromise = null; // one request per page view
 let exploreData = null;     // { data, list } once loaded
-async function fillExplore() {
-  const box = $('#explore');
-  if (!box) return;
+function loadExplore() {
   if (!explorePromise) {
     const args = { p_exclude: takenSlugs(), p_limit: 6 };
     if (age) args.p_age = age;
@@ -305,12 +345,14 @@ async function fillExplore() {
     explorePromise = sb.rpc('explore_quizzes', args)
       .then(({ data, error }) => (error ? null : data), () => null);
   }
-  const data = await explorePromise;
+  return explorePromise;
+}
+async function fillExplore() {
+  const box = $('#explore');
+  if (!box) return;
+  const data = await loadExplore();
   const list = Array.isArray(data?.quizzes) ? data.quizzes : [];
   if (!box.isConnected) return;
-  // The sent screen's tip card: promise 6 only when there are more than 3.
-  const reward = $('#tip-reward', app);
-  if (reward && list.length > 3) reward.hidden = false;
   const ask = $('#tip-ask', app);
   if (ask && tipAskState === 'asking') {
     // Only promise "more" when there are more than the usual 3 to give.
@@ -582,22 +624,59 @@ function showDailyLimit(kind) {
     renderMessage('Full for today', `${quiz?.display_name || 'This'}’s quiz has had all the answers it can take today. Come back tomorrow and try again.`, { cta: true, tone: 'coral', side: exploreSlot(), below: tip + reportBlock() });
   } else {
     markUsedUp();
-    // Topped up today: another top-up can be bought (up to 3 a day), with no tip ask.
-    // Once every top-up for today is used too: the plain screen.
-    const usedExtra = 'You’ve used today’s quizzes, including the extra ones.';
-    const usedAll = `${usedExtra} Come back tomorrow to take more.`;
-    const paid = toppedUpToday();
-    renderMessage('That’s it for today', paid ? usedExtra : 'You’ve taken as many quizzes as you can today. Come back tomorrow to take more.', {
-      cta: true, tone: 'coral', side: '<div class="unlock tl-tile tl-tile--cream" id="unlock" hidden></div>',
-      below: `<div class="q-limit-tip" id="limit-tip"${paid ? ' hidden' : ''}>${tip}</div>`,
-    });
-    // "Want to take more today?" (js/unlock.js), in place of the tip while it's offered.
-    mountOffer($('#unlock'), {
-      tip: $('#limit-tip'), slug, from: fromParam, beforeLeave: keepAnswers,
-      onUnlocked: () => { if (!resumeAnswers()) renderWelcome(); },
-      onToppedUp: () => { $('#message').textContent = usedAll; $('#limit-tip').hidden = true; },
-    });
+    renderLimit();
   }
+}
+
+// "That's it for today": today's quizzes as bars, when they can come back, then the
+// way to more. In Nigeria and the rest of Africa that's a top-up ("Want to take more
+// today?", js/unlock.js); abroad, and once the top-ups are used, a note asking for a tip.
+// Topped up today: another top-up can be bought (up to 3 a day), with no tip ask.
+// Once every top-up for today is used too: the plain screen.
+function renderLimit() {
+  const t = store.get('quizzes-today');
+  const limit = Math.max(Number(quiz?.visitor_limit) || 0, t && t.day === todayUtc() ? Number(t.limit) || 0 : 0);
+  const n = Math.max(takenToday(), limit);
+  const at = resetAt();
+  const back = at ? `after ${at}` : 'tomorrow';
+  const usedExtra = 'You’ve used today’s quizzes, including the extra ones.';
+  const usedAll = `${usedExtra} Come back ${back} to take more.`;
+  const paid = toppedUpToday();
+  const tip = showTips() && !paid ? `<section class="tl-tile tl-tile--pink q-tipcard" id="limit-tip" aria-labelledby="limit-tip-title">
+      <p class="tl-small">A note from ${escapeHtml(FOUNDER)}</p>
+      <h2 id="limit-tip-title">Enjoyed today’s quizzes?</h2>
+      <p>I built ${escapeHtml(CONFIG.APP_NAME)} on my own and keep it free for everyone. A small tip pays for the servers, so the daily limits can go up.</p>
+      ${tipLink('tl-btn q-tip-btn', `<span>${escapeHtml(TIP.label)}</span><span class="tl-arrow" aria-hidden="true">${TIP_HEART}</span>`)}
+    </section>` : '';
+  endScreen(`
+    <div class="q-top">${LOGO}${at ? `<span class="q-reset">Back at ${escapeHtml(at)}</span>` : ''}</div>
+    ${todayMeter(n, n, Number(quiz?.tip_at) || 5)}
+    <div class="q-text">
+      <h1>That’s it for today</h1>
+      <p id="message">${paid ? usedExtra : `You’ve taken as many quizzes as you can today. Come back ${back} to take more.`}</p>
+      ${linkHtml('Make your own quiz', '/', 'tl-btn--line')}
+    </div>`, {
+    tone: 'coral', side: `<div class="unlock tl-tile tl-tile--cream" id="unlock" hidden></div>${tip}`,
+    below: sponsor('quiz-visitor-limit'),
+  });
+  afterRender();
+  const tipTile = $('#limit-tip', app);
+  if (tipTile) {
+    $$('a[data-tip-place]', tipTile).forEach((a) => a.addEventListener('click', () => {
+      store.set(TIPPED_KEY, Date.now());
+      countTip('tip_sent');
+      setTimeout(() => {
+        tipTile.innerHTML = `<div class="q-thanks" aria-hidden="true">${TIP_HEART}</div><h2 tabindex="-1" id="limit-thanks">Thank you</h2><p>Thank you for supporting ${escapeHtml(CONFIG.APP_NAME)}. See you ${at ? `after ${escapeHtml(at)}` : 'tomorrow'}.</p>`;
+        $('#limit-thanks', tipTile).focus({ preventScroll: true });
+      }, 0);
+    }));
+  }
+  // "Want to take more today?" (js/unlock.js), in place of the tip while it's offered.
+  mountOffer($('#unlock'), {
+    tip: tipTile, slug, from: fromParam, beforeLeave: keepAnswers,
+    onUnlocked: () => { if (!resumeAnswers()) renderWelcome(); },
+    onToppedUp: () => { $('#message').textContent = usedAll; if (tipTile) tipTile.hidden = true; },
+  });
 }
 
 // ---------------------------------------------------------------- welcome + age
@@ -610,6 +689,117 @@ function ageRange() {
 }
 const outsideAges = (v) => v < quiz.min_age || v > quiz.max_age;
 
+// Opened from the Explore list: a back arrow to the list, in case they change their mind.
+function exploreBack() {
+  if (sourceKind !== 'browse' || quiz.preview) return '';
+  return `<a class="tl-disc q-to-explore" href="${EXPLORE_URL}" id="to-explore" aria-label="Back to Explore">${ICON_BACK}</a>`;
+}
+
+// How many quizzes they have left today, on the first screen ("3 of 5 quizzes
+// left today"): this browser's count, or the database's once it has been asked.
+// None for the owner's preview. With 1 or 2 left, in Nigeria and the rest of
+// Africa: "Get more for today", which opens the top-up offer (js/unlock.js)
+// beside the quiz, so they can buy before they run out.
+// Abroad the day comes in rounds of 5 with a tip ask between them
+// (renderTipBreak), so the count is the round's: every day starts with 5, and
+// with 1 or 2 left, "Tip for more" (a tip there stands for this round's ask, so
+// the next 5 follow straight on). It can be ignored: the ask still comes at 5.
+const LOW_LEFT = 2;
+function roundToday() {
+  const batch = tipBatch();
+  const limit = Number(quiz?.visitor_limit);
+  if (!showTips() || !(batch > 0) || !Number.isFinite(limit) || limit <= 0) return null;
+  const n = Math.max(0, takenToday());
+  const b = store.get(TIP_BREAK_KEY);
+  const next = b && b.day === todayUtc() ? Number(b.next) : batch;
+  const end = Math.min(limit, Number.isFinite(next) && next > n ? next : (Math.floor(n / batch) + 1) * batch);
+  const size = end - Math.floor((end - 1) / batch) * batch; // 5, or what's left of the day in its last round
+  return { batch: size, left: Math.max(0, end - n), end, more: end > batch, last: end >= limit, step: batch };
+}
+function roundHtml(r) {
+  let bars = '';
+  for (let i = 0; i < r.batch; i += 1) bars += `<i${i < r.left ? ' class="on"' : ''}></i>`;
+  const text = `${r.left} of ${r.batch}${r.more ? ' more' : ''} quizzes left today`;
+  const tip = r.left <= LOW_LEFT && r.left > 0
+    ? tipLink('tl-pill tl-pill--solid q-more', `${TIP_HEART}<span>${r.last ? escapeHtml(TIP.label) : 'Tip for more'}</span>`)
+    : '';
+  return `<div class="q-left${r.left <= LOW_LEFT ? ' q-left--low' : ''}" id="left-today">
+      <span class="q-left-bars" aria-hidden="true"><span>${bars}</span></span>
+      <span class="q-left-n">${text}</span>
+      ${tip}
+    </div>`;
+}
+function wireRound(r) {
+  const a = $('#left-today a[data-tip-place]', app);
+  if (!a) return;
+  a.addEventListener('click', () => {
+    store.set(TIPPED_KEY, Date.now());
+    countTip('tip_sent');
+    // This round's ask is answered: no tip screen at the end of it.
+    if (!r.last) store.set(TIP_BREAK_KEY, { day: todayUtc(), next: r.end + r.step });
+    // After the browser has opened the tip page in a new tab.
+    setTimeout(() => {
+      if (!a.isConnected) return;
+      a.outerHTML = `<span class="q-left-thanks" role="status">${TIP_HEART}<span>Thank you!${r.last ? '' : ` Your next ${Math.min(r.step, Number(quiz.visitor_limit) - r.end)} follow straight on.`}</span></span>`;
+    }, 0);
+  });
+}
+function leftToday() {
+  const limit = Number(quiz?.visitor_limit);
+  if (quiz?.preview || !Number.isFinite(limit) || limit <= 0) return null;
+  return Math.max(0, limit - takenToday());
+}
+function leftHtml(left) {
+  const limit = Number(quiz.visitor_limit);
+  const total = Math.max(limit, left);
+  const extra = left > limit || toppedUpToday();
+  const groups = [];
+  for (let start = 0; total <= 30 && start < total; start += 5) {
+    let bars = '';
+    for (let i = start; i < Math.min(total, start + 5); i += 1) bars += `<i${i < left ? ' class="on"' : ''}></i>`;
+    groups.push(`<span>${bars}</span>`);
+  }
+  const text = extra ? `${left} quiz${left === 1 ? '' : 'zes'} left today` : `${left} of ${limit} quizzes left today`;
+  return `<div class="q-left${left <= LOW_LEFT ? ' q-left--low' : ''}" id="left-today">
+      ${groups.length ? `<span class="q-left-bars" aria-hidden="true">${groups.join('')}</span>` : ''}
+      <span class="q-left-n">${text}</span>
+      <button type="button" class="tl-pill tl-pill--solid q-more" id="get-more" hidden>Get more for today</button>
+    </div>`;
+}
+function wireLeft(left) {
+  const row = $('#left-today', app);
+  if (!row || left > LOW_LEFT || tipBatch() > 0) return; // tip batches: abroad, where there are no top-ups yet
+  earlyOffer().then(({ offer, left: known, limit }) => {
+    if (!row.isConnected) return;
+    // The database counts every device a signed-in visitor uses.
+    if (known != null && limit && known !== left && known > 0) {
+      store.set('quizzes-today', { day: todayUtc(), n: limit - known, limit });
+      row.outerHTML = leftHtml(known);
+      wireLeft(known);
+      return;
+    }
+    const btn = $('#get-more', row);
+    if (!offer || !btn) return;
+    btn.hidden = false;
+    btn.addEventListener('click', async () => {
+      const slot = $('#unlock', app);
+      btn.disabled = true;
+      await mountOffer(slot, {
+        early: true, slug, from: fromParam,
+        onUnlocked: () => renderWelcome(),
+        onToppedUp: () => { btn.remove(); toast('You’ve used all of today’s top-ups. Come back tomorrow for more.'); },
+      });
+      if (!btn.isConnected) return;
+      btn.disabled = false;
+      if (slot.hidden) return;
+      btn.hidden = true;
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      slot.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+      $('.unlock-title', slot)?.focus({ preventScroll: true });
+    });
+  });
+}
+
 function renderWelcome() {
   const headline = quiz.headline ? escapeHtml(quiz.headline) : `Are you a match for ${nameHtml()}?`;
   const intro = quiz.intro
@@ -619,10 +809,12 @@ function renderWelcome() {
   const mins = Math.max(1, Math.round((count * 10) / 60));
   // We already know their age and it doesn't fit: say so now, not after they start.
   const wrongAge = !!known && !quiz.preview && outsideAges(known.age);
+  const round = roundToday();
+  const left = round ? null : leftToday();
   render(`
     <div class="q-row">
       <section class="tl-tile tl-tile--pink q-main${headline.length > 48 ? ' q-long' : ''}">
-        <div class="q-top">${ownerName()}</div>
+        <div class="q-top">${exploreBack()}${ownerName()}</div>
         ${pairHtml(88)}
         <div class="q-text">
           <h1>${headline}</h1>
@@ -633,12 +825,14 @@ function renderWelcome() {
             ${linkHtml('See other quizzes', EXPLORE_URL)}
             <p>Not ${known.age}? <a class="link" href="#" id="change-about">Change your age</a></p>
           </div>` : `<ul class="q-facts"><li>${ageRange() ? `For ${ageRange()}` : 'Any age, 18+'}</li><li>${count} question${count === 1 ? '' : 's'}</li><li>About ${mins} min</li></ul>
+          ${round ? roundHtml(round) : left != null ? leftHtml(left) : ''}
           ${btnHtml('Begin the quiz', { id: 'start' })}
           ${known ? `<p class="tl-small">Taking it as ${known.age}${quiz.ask_gender && known.gender ? `, ${known.gender === 'male' ? 'a man' : 'a woman'}` : ''} &middot; <a class="link" href="#" id="change-about">Change</a></p>` : ''}
           <p class="tl-small q-agree">By starting, you agree to our <a class="link" href="/terms.html" target="_blank" rel="noopener">terms</a> and that your answers are used to check if you and ${nameHtml()} match. Some questions may be personal. <a class="link" href="/privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>`}
         </div>
       </section>
       <div class="q-aside">
+        <div class="unlock tl-tile tl-tile--cream" id="unlock" hidden></div>
         ${ownQuiz()}
         <div class="tl-ground q-legal">${tipLine()}${reportBlock()}</div>
       </div>
@@ -654,11 +848,22 @@ function renderWelcome() {
       renderAge();
     }
   };
+  if (!wrongAge && round) wireRound(round);
+  else if (!wrongAge && left != null) wireLeft(left);
   $('#change-about')?.addEventListener('click', (e) => {
     e.preventDefault();
     if (known) { age = known.age; if (quiz.ask_gender) gender = known.gender || gender; }
     known = null;
     renderAge();
+  });
+  // Straight back to the list they came from, where it was, when that's the page before.
+  $('#to-explore')?.addEventListener('click', (e) => {
+    let prev = null;
+    try { prev = document.referrer ? new URL(document.referrer) : null; } catch { /* no referrer */ }
+    if (prev && prev.origin === location.origin && /^\/explore(\.html)?$/.test(prev.pathname) && history.length > 1) {
+      e.preventDefault();
+      history.back();
+    }
   });
   wireReport();
 }
@@ -1182,6 +1387,10 @@ function renderDetails(pending) {
 function finish(method) {
   store.remove(`pending:${slug}`);
   store.set(`taken:${slug}`, 'sent');
+  if (showTips() && !tippedToday()) renderMatchTip(method);
+  else showSent(method);
+}
+function showSent(method) {
   endScreen(`
     <span class="q-tick" aria-hidden="true">${ICON_CHECK}</span>
     <div class="q-text" style="padding-top:60px">
@@ -1192,9 +1401,8 @@ function finish(method) {
     </div>`, {
     tone: 'coral',
     side: exploreSlot({ more: true }),
-    below: tipCard() + sponsor('quiz-sent') + reportBlock(),
+    below: sponsor('quiz-sent') + reportBlock(),
   });
-  wireTipCard();
   afterRender();
 }
 

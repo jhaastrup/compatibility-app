@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/css/mosaic.css">
   <link rel="stylesheet" href="/css/tiles.css">
   <link rel="stylesheet" href="/css/quiz.css">
-  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/dashboard.css?v=3">
 </head>
 <body class="mo-site tl qz">
   <main id="app" data-view="home">
@@ -28,6 +28,7 @@
               <a class="q-logo" href="/" aria-label="Compatible, home"><svg viewBox="0 0 657 143" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>
               <div class="d-nav">
                 <a class="tl-pill" href="/explore.html" id="explore-link">Explore</a>
+                <a class="tl-pill tl-pill--solid d-tip" data-tip data-tip-link hidden aria-label="Tip to support Compatible"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z"/></svg><span>Tip</span></a>
                 <button type="button" class="tl-disc" id="open-about" aria-label="You and your account">?</button>
               </div>
             </div>
@@ -68,6 +69,14 @@
               <button type="button" class="tl-pill" id="about-ask-no">Not now</button>
             </div>
           </div>
+          <form class="d-ask" id="state-ask" novalidate hidden>
+            <p><b>New:</b> people can now find quizzes by state. Add yours, so people near you find your quiz first.</p>
+            <div class="d-state">
+              <label class="mo-sr" for="state-ask-pick">Your state</label>
+              <select class="select" id="state-ask-pick"></select>
+              <button type="submit" class="tl-pill tl-pill--solid">Save</button>
+            </div>
+          </form>
         </section>
         <div class="d-ground" data-sponsor="dashboard" hidden></div>
         <section class="d-ground" data-tip hidden>
@@ -102,6 +111,11 @@
                   <button type="button" role="radio" data-gender="female">Woman</button>
                   <button type="button" role="radio" data-gender="">Skip</button>
                 </div>
+              </div>
+              <div class="tl-field" id="about-state-row" hidden>
+                <label for="about-state">Your state <span class="hint">(optional)</span></label>
+                <select id="about-state" class="select" aria-describedby="about-state-hint"></select>
+                <p class="hint" id="about-state-hint">Shown on your quiz in Explore, so people in your state find it first. Explore also shows you quizzes from your state first.</p>
               </div>
               <label class="check" id="about-show-row" hidden>
                 <input type="checkbox" id="about-show">

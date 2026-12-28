@@ -1,5 +1,6 @@
 import {
   sb, $, $$, escapeHtml, slugify, quizLink, toast, copyText, requireSession, setupBanner, IMPORTANCE, METHOD_ORDER, CONTACT_METHODS,
+  inNigeria, stateFromUser, saveStateToAccount, stateOptions, stateName,
 } from './lib.js';
 import { bandFor, vennSvg } from './score-card.js';
 import { CATEGORIES, STARTER_PROMPTS, findBankQuestion } from './question-bank.js';
@@ -55,6 +56,7 @@ const uid = () => {
 const linkPrefix = () => quizLink('').replace(/^https?:\/\//, '');
 
 const session = await requireSession();
+let myState = stateFromUser(session.user); // "Your state", saved on the account (setupState)
 if (session) init();
 
 const problem = (title, text, action) =>
@@ -234,6 +236,7 @@ function fillForm() {
   $('#notify').checked = quiz.notify_by_email;
   $('#in_explore').checked = !!quiz.in_explore;
   $('#explore-stopped').hidden = !(quiz.in_explore && quiz.explore_hidden);
+  showStateRow();
   $('#is_published').checked = quiz.is_published;
   updateHeadlinePlaceholder();
 }
@@ -307,7 +310,8 @@ function wire() {
   }));
 
   $('#notify').addEventListener('change', (e) => { quiz.notify_by_email = e.target.checked; markDirty(); });
-  $('#in_explore').addEventListener('change', (e) => { quiz.in_explore = e.target.checked; markDirty(); });
+  $('#in_explore').addEventListener('change', (e) => { quiz.in_explore = e.target.checked; markDirty(); showStateRow(); });
+  setupState();
   $('#publish').addEventListener('click', () => setLive(true));
   $('#offline').addEventListener('click', () => { askOffline(true); $('#offline-no').focus(); });
   $('#offline-no').addEventListener('click', () => { askOffline(false); $('#offline').focus(); });
@@ -769,6 +773,28 @@ function validateAll() {
 }
 
 // ---------------------------------------------------------------- save
+// "Your state" (people in Nigeria, or anyone who already saved one), under the
+// Explore switch while it's on. It's saved on the account straight away, not
+// with the quiz: it's the same for all their quizzes (lib.js saveStateToAccount).
+function showStateRow() {
+  $('#state-row').hidden = !(quiz.in_explore && (inNigeria() || myState));
+}
+function setupState() {
+  const sel = $('#my-state');
+  sel.innerHTML = stateOptions(myState, 'Not saying');
+  showStateRow();
+  sel.addEventListener('change', async () => {
+    const pick = sel.value || null;
+    if (!(await saveStateToAccount(pick))) {
+      toast('Couldn\u2019t save your state. Try again.', 'error');
+      sel.value = myState || '';
+      return;
+    }
+    myState = pick;
+    toast(pick ? `Saved. Your quiz shows under ${stateName(pick)} in Explore within a few minutes.` : 'Removed. Your quiz no longer shows a state.');
+  });
+}
+
 async function save(e) {
   e?.preventDefault();
   if (saving) return;

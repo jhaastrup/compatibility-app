@@ -450,9 +450,18 @@ export function createDemoClient() {
       return ok({ country: null, quizzes: list });
     },
 
-    // Mirrors browse_quizzes() in supabase/browse.sql, without countries,
-    // daily counts or a seeded order. Your own quizzes show too, as above.
-    browse_quizzes({ p_age = null, p_gender = null, p_exclude = [], p_offset = 0, p_limit = 12, p_from = null }, db, me) {
+    // Mirrors browse_quizzes() in supabase/browse.sql and supabase/explore-states.sql,
+    // without daily counts or a seeded order. A demo quiz's country is its `country`
+    // field (none by default), the visitor's is db.visitor_country. Your own quizzes show too, as above.
+    browse_quizzes({ p_country = null, p_age = null, p_gender = null, p_exclude = [], p_offset = 0, p_limit = 12, p_from = null, p_state = null, p_near = null }, db, me) {
+      const STATES = 'AB AD AK AN BA BY BE BO CR DE EB ED EK EN FC GO IM JI KD KN KT KE KO KW LA NA NI OG ON OS OY PL RI SO TA YO ZA'.split(' ');
+      const ngState = (x) => (STATES.includes(String(x || '').toUpperCase()) ? String(x).toUpperCase() : null);
+      const countryOf = (q) => q.country || null;
+      const stateOf = (q) => (countryOf(q) === 'NG' ? ngState(db.users.find((u) => u.id === q.owner_id)?.user_metadata?.explore_state) : null);
+      const visitorCountry = db.visitor_country || null;
+      const pick = p_country == null ? visitorCountry : String(p_country).toUpperCase() === 'ALL' ? null : String(p_country).toUpperCase();
+      const pickState = pick === 'NG' ? ngState(p_state) : null;
+      const near = ngState(p_near);
       const skip = new Set((p_exclude || []).map((x) => String(x).toLowerCase()));
       // The creator's gender, only when they show it (like explore_list.creator_gender).
       const shownGender = (q) => {
@@ -482,14 +491,27 @@ export function createDemoClient() {
         if (c != null) return Math.min(3, Math.floor(Math.abs(c - p_age) / 3));
         return Math.min(3, Math.floor((Math.abs(2 * p_age - q.min_age - q.max_age) + Math.floor(Math.max(0, q.max_age - q.min_age - 15) / 2)) / 6));
       };
-      all.sort((a, b) => fit(a) - fit(b) || Number(savedAge(a) == null) - Number(savedAge(b) == null));
-      const page = all.slice(Math.max(0, p_offset || 0), Math.max(0, p_offset || 0) + Math.min(Math.max(p_limit || 12, 1), 24))
+      const inCountry = all.filter((q) => !pick || countryOf(q) === pick);
+      const chosen = inCountry.filter((q) => !pickState || stateOf(q) === pickState);
+      const far = (q) => (near && stateOf(q) === near ? 0 : 1);
+      chosen.sort((a, b) => far(a) - far(b) || fit(a) - fit(b) || Number(savedAge(a) == null) - Number(savedAge(b) == null));
+      const count = (list, key) => {
+        const m = new Map();
+        list.forEach((q) => { const k = key(q); if (k) m.set(k, (m.get(k) || 0) + 1); });
+        return [...m].map(([code, n]) => ({ code, n }));
+      };
+      const page = chosen.slice(Math.max(0, p_offset || 0), Math.max(0, p_offset || 0) + Math.min(Math.max(p_limit || 12, 1), 24))
         .map((q) => ({
-          slug: q.slug, display_name: q.display_name, headline: q.headline || null, questions: quizQuestions(db, q.id).length, country: null,
-          min_age: q.min_age, max_age: q.max_age, sample: sampleQuestions(db, q.id), creator_gender: shownGender(q),
+          slug: q.slug, display_name: q.display_name, headline: q.headline || null, questions: quizQuestions(db, q.id).length, country: countryOf(q),
+          state: stateOf(q), min_age: q.min_age, max_age: q.max_age, sample: sampleQuestions(db, q.id), creator_gender: shownGender(q),
         }));
       const left = Math.max(0, visitorLimit(db) - ((db.daily || {})[utcDay()] || 0));
-      return ok({ visitor_country: db.visitor_country || null, country: null, total: all.length, all_total: all.length, countries: [], quizzes: page, limit: visitorLimit(db), left_today: left });
+      return ok({
+        visitor_country: visitorCountry, country: pick, state: pickState, total: chosen.length, all_total: all.length,
+        countries: count(all, countryOf).sort((a, b) => b.n - a.n),
+        states: pick === 'NG' ? count(inCountry, stateOf).sort((a, b) => a.code.localeCompare(b.code)) : null,
+        quizzes: page, limit: visitorLimit(db), left_today: left,
+      });
     },
 
     count_explore() {

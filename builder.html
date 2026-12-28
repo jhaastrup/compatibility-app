@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/css/mosaic.css">
   <link rel="stylesheet" href="/css/tiles.css">
   <link rel="stylesheet" href="/css/quiz.css">
-  <link rel="stylesheet" href="/css/builder.css">
+  <link rel="stylesheet" href="/css/builder.css?v=2">
 </head>
 <body class="mo-site tl qz">
   <main id="app">
@@ -156,6 +156,11 @@
             <div>
               <label class="c-switch"><span>Show my quiz to people near me</span><input type="checkbox" role="switch" class="mo-sr" id="in_explore" aria-describedby="explore-hint"><i></i></label>
               <p class="c-status" id="explore-hint">When it&rsquo;s live, it appears on Explore, and we may suggest it to people in your country. Only people whose age fits see it. Your link works either way.</p>
+              <div class="tl-field c-state" id="state-row" hidden>
+                <label for="my-state">Your state <span class="hint">(optional)</span></label>
+                <select id="my-state" class="select" aria-describedby="state-hint"></select>
+                <p class="c-status" id="state-hint">Shown on your quiz in Explore, so people in your state find it first. It&rsquo;s saved on your account, for all your quizzes.</p>
+              </div>
               <p class="c-status bad" id="explore-stopped" hidden>We&rsquo;ve stopped suggesting this quiz because several people reported it. Your own link still works.</p>
             </div>
             <div class="c-next c-draft-only">

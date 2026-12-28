@@ -116,6 +116,15 @@ export const sb = isConfigured
     .createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY)
   : (await import('./demo.js')).createDemoClient(); // demo code only loads in demo mode
 
+// A time of day as "1:00 AM", whatever language the browser is set to: in
+// Nigeria (en-NG) and the UK, toLocaleTimeString writes just "1:00", with no AM or PM.
+export function clockTime(value) {
+  const t = new Date(value);
+  if (Number.isNaN(t.getTime())) return '';
+  const h = t.getHours();
+  return `${h % 12 || 12}:${String(t.getMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
 export function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -288,9 +297,50 @@ export async function saveAboutToAccount(about) {
         explore_gender: about.gender || null,
         explore_gender_public: about.gender ? about.shown !== false : null,
       }
-    : { explore_age: null, explore_age_set: null, explore_gender: null, explore_gender_public: null };
+    : { explore_age: null, explore_age_set: null, explore_gender: null, explore_gender_public: null, explore_state: null };
   const { error } = await sb.auth.updateUser({ data }).then((r) => r, () => ({ error: true }));
   return !error;
+}
+
+// Nigeria's 36 states and the FCT, by their ISO 3166-2:NG codes, for "Your state"
+// (About you, the builder) and Explore's State filter. A creator's state shows on
+// their quiz in Explore and puts it first for people in the same state
+// (supabase/explore-states.sql). We don't guess it from the network: in Nigeria
+// most mobile data shows as Lagos wherever the phone is.
+export const NG_STATES = [
+  ['AB', 'Abia'], ['FC', 'Abuja (FCT)'], ['AD', 'Adamawa'], ['AK', 'Akwa Ibom'], ['AN', 'Anambra'], ['BA', 'Bauchi'],
+  ['BY', 'Bayelsa'], ['BE', 'Benue'], ['BO', 'Borno'], ['CR', 'Cross River'], ['DE', 'Delta'], ['EB', 'Ebonyi'],
+  ['ED', 'Edo'], ['EK', 'Ekiti'], ['EN', 'Enugu'], ['GO', 'Gombe'], ['IM', 'Imo'], ['JI', 'Jigawa'], ['KD', 'Kaduna'],
+  ['KN', 'Kano'], ['KT', 'Katsina'], ['KE', 'Kebbi'], ['KO', 'Kogi'], ['KW', 'Kwara'], ['LA', 'Lagos'], ['NA', 'Nasarawa'],
+  ['NI', 'Niger'], ['OG', 'Ogun'], ['ON', 'Ondo'], ['OS', 'Osun'], ['OY', 'Oyo'], ['PL', 'Plateau'], ['RI', 'Rivers'],
+  ['SO', 'Sokoto'], ['TA', 'Taraba'], ['YO', 'Yobe'], ['ZA', 'Zamfara'],
+];
+const STATE_NAMES = new Map(NG_STATES);
+export const stateName = (code) => STATE_NAMES.get(String(code || '').toUpperCase()) || null;
+export const validState = (code) => (stateName(code) ? String(code).toUpperCase() : null);
+
+// Whether to offer a state: their network was last seen in Nigeria (Explore),
+// or, before that's known, their phone is set to Nigerian time.
+export function inNigeria() {
+  const country = seenCountry();
+  return country ? country === 'NG' : timeZone() === 'Africa/Lagos';
+}
+
+export function stateFromUser(user) {
+  return validState(user?.user_metadata?.explore_state);
+}
+
+// Saves (or, with null, removes) the state on the account. Resolves to true when saved.
+export async function saveStateToAccount(code) {
+  const { error } = await sb.auth.updateUser({ data: { explore_state: validState(code) } }).then((r) => r, () => ({ error: true }));
+  return !error;
+}
+
+// <option>s for a state select: a first option, then the states A to Z.
+export function stateOptions(selected, first = 'Choose your state') {
+  const pick = validState(selected);
+  return `<option value="">${escapeHtml(first)}</option>`
+    + NG_STATES.map(([code, name]) => `<option value="${code}"${code === pick ? ' selected' : ''}>${escapeHtml(name)}</option>`).join('');
 }
 
 // The account as Auth has it now. A session saved in this browser can be

@@ -37,6 +37,9 @@
 .c-link input:focus-visible { outline: none; }
 .c-link:focus-within { outline: 2px solid var(--burgundy); outline-offset: 1px; }
 .c-status { margin-top: 8px; color: var(--quiet); font-size: 14px; overflow-wrap: anywhere; }
+.c-state { margin-top: 20px; }
+#my-state { -webkit-appearance: none; appearance: none; padding-right: 44px; text-overflow: ellipsis; cursor: pointer;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233f151a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 20px; }
 .c-status.good { color: #1b6b38; font-weight: 600; }
 .c-status.good::before { content: "✓ "; }
 .c-status.bad { color: var(--error); font-weight: 600; }
