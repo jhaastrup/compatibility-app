@@ -14,7 +14,7 @@ $('#google-block').hidden = false;
 if (googleOn) {
   $('#google-block').hidden = false;
   $('#lead').textContent = 'Sign in with Google, or get a sign-in link by email. No password needed. Already have an account? Same thing.';
-  $('#send').classList.replace('btn-primary', 'btn-secondary');
+  $('#send').classList.add('tl-btn--line');
 }
 */
 
@@ -159,11 +159,10 @@ $('#login').addEventListener('submit', async (e) => {
   }
 
   $('#app').innerHTML = `
-    <div class="screen-enter">
-      <div class="heart-icon" aria-hidden="true">\u{1F48C}</div>
-      <h2 class="result-title">Check your inbox</h2>
-      <p class="subtitle">We sent a sign-in link to <strong>${escapeHtml(value)}</strong>. Open it on this device to get started. It can take a minute, and it might land in spam.</p>
-      <a class="btn btn-secondary btn-full" href="/login.html">Use a different email</a>
-    </div>`;
+    <div class="q-screen"><div class="q-row"><section class="tl-tile tl-tile--coral q-main"><div class="q-text">
+      <h1>Check your inbox</h1>
+      <p>We sent a sign-in link to <strong>${escapeHtml(value)}</strong>. Open it on this device to get started. It can take a minute, and it might land in spam.</p>
+      <a class="tl-btn" href="/login.html">Use a different email</a>
+    </div></section></div></div>`;
 });
 */
