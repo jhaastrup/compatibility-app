@@ -3,7 +3,7 @@
 // by country. Uses browse_quizzes() in supabase/browse.sql.
 import {
   sb, CONFIG, $, $$, escapeHtml, storage, quizLink, setupBanner, tipChoice, rememberCountry, wireTipLinks, toast,
-  aboutFromUser, saveAboutToAccount, currentUser,
+  aboutFromUser, saveAboutToAccount, GENDER_LETTER, currentUser,
 } from './lib.js';
 import { mountOffer, takeReturnCode, confirmReturn, waitingHtml, testerOffer, toppedUpToday } from './unlock.js';
 
@@ -56,88 +56,69 @@ function regionName(code) {
   try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || code; } catch { return code; }
 }
 
-const ARROW = '<span class="tl-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
-
-// The pink tile at the top stays put; each state changes its words (HTML) and
-// what's under them. States: about, loading, list, empty, done, stop, error.
-function setHead(state, title, text, tools = '') {
-  $('#app').dataset.state = state;
-  $('#title').innerHTML = title;
-  $('#subtitle').innerHTML = text;
-  $('#tools').innerHTML = tools;
-}
-
-// Who they'd like to meet: everyone, or creators who show they're a man or a woman.
-// The same choice on the first screen and above the list.
-const INTERESTED = [['', 'Everyone'], ['male', 'Men'], ['female', 'Women']];
-const interestedHtml = () => `<div class="tl-field" id="interested" role="group" aria-labelledby="interested-label">
-    <p class="label" id="interested-label">I&rsquo;m interested in</p>
-    <div class="tl-chips">${INTERESTED.map(([v, t]) => `<button type="button" data-from="${v}" aria-pressed="${(from || '') === v}">${t}</button>`).join('')}</div>
-  </div>`;
-function onInterested(then) {
-  $$('#interested [data-from]').forEach((b) => b.addEventListener('click', () => {
-    if ((from || '') === b.dataset.from) return;
-    from = b.dataset.from || null;
-    session.set(FROM_KEY, from);
-    $$('#interested [data-from]').forEach((x) => x.setAttribute('aria-pressed', x === b));
-    then?.();
-  }));
-}
-
 const count = (kind) => sb.rpc('count_explore', { p_kind: kind }).then(() => {}, () => {});
 
 // ---------------------------------------------------------------- step 1: about you
-function renderAboutYou(focus = false) {
-  setHead('about', 'Find your kind of person', 'Take someone&rsquo;s quiz. If you match, you can leave them a way to reach you.');
+function renderAboutYou(message = '') {
+  const g = me?.gender ?? null;
   app.innerHTML = `
-    <form class="tl-tile tl-tile--cream tl-form x-about" id="about" novalidate>
-      <div class="tl-field">
-        <label for="age">How old are you?</label>
-        <input id="age" class="input" type="number" inputmode="numeric" min="18" max="99" required value="${me?.age ?? ''}" aria-describedby="age-err age-hint">
-        <p id="age-err" class="error-text" role="alert" hidden></p>
-        <p class="hint" id="age-hint">${user
-          ? 'So we only show quizzes you could match. We&rsquo;ll remember it on your account, so Explore won&rsquo;t ask again. You can change it in your dashboard.'
-          : 'So we only show quizzes you could match. We don&rsquo;t save it. Saved your age on your dashboard? <a class="link" href="/login.html">Sign in</a> and Explore won&rsquo;t ask.'}</p>
+    <form class="panel explore-about" id="about" novalidate>
+      <h2>First, a bit about you</h2>
+      <p class="panel-sub">${user
+        ? 'So we only show quizzes you could match. We&rsquo;ll remember it on your account, so Explore won&rsquo;t ask again. You can change it in your dashboard.'
+        : 'So we only show quizzes you could match. We don&rsquo;t save it. Saved your age on your dashboard? <a class="link" href="/login.html">Sign in</a> and Explore won&rsquo;t ask.'}</p>
+      <div class="explore-about-fields">
+        <div class="field">
+          <label for="age" class="field-label">How old are you?</label>
+          <input id="age" class="input explore-age" type="number" inputmode="numeric" min="18" max="99" required value="${me?.age ?? ''}" aria-describedby="age-err">
+        </div>
+        <div class="field">
+          <p class="field-label" id="gender-label">I&rsquo;m a <span class="optional">(optional)</span></p>
+          <div class="seg" role="radiogroup" aria-labelledby="gender-label">
+            <button type="button" role="radio" data-gender="male" aria-checked="${g === 'male'}" aria-pressed="${g === 'male'}">Man</button>
+            <button type="button" role="radio" data-gender="female" aria-checked="${g === 'female'}" aria-pressed="${g === 'female'}">Woman</button>
+            <button type="button" role="radio" data-gender="" aria-checked="${!g}" aria-pressed="${!g}">Skip</button>
+          </div>
+          ${user ? '<p class="field-hint">If you have a quiz, this shows on it in Explore as M or F.</p>' : ''}
+        </div>
       </div>
-      ${interestedHtml()}
-      <button type="submit" class="tl-btn"><span>Show quizzes</span>${ARROW}</button>
+      <p id="age-err" class="error-text" ${message ? '' : 'hidden'}>${escapeHtml(message)}</p>
+      <button type="submit" class="btn btn-primary">Show quizzes</button>
     </form>`;
-  onInterested();
+  let picked = g;
+  $$('[data-gender]', app).forEach((b) => b.addEventListener('click', () => {
+    picked = b.dataset.gender || null;
+    $$('[data-gender]', app).forEach((x) => {
+      const on = x === b;
+      x.setAttribute('aria-pressed', on);
+      x.setAttribute('aria-checked', on);
+    });
+  }));
   $('#about').addEventListener('submit', (e) => {
     e.preventDefault();
     const v = Number($('#age').value);
     if (!Number.isInteger(v) || v < 1 || v > 120) {
-      $('#age-err').textContent = 'Enter your age in years.';
-      $('#age-err').hidden = false;
-      $('#age').classList.add('invalid');
+      renderAboutYou('Enter your age in years.');
       $('#age').focus();
       return;
     }
     if (v < 18) {
-      setHead('stop', 'Compatible is for adults', 'You need to be 18 or older to take quizzes here.');
-      app.innerHTML = '';
-      $('#title').focus();
+      app.innerHTML = `<div class="panel empty"><h2>Compatible is for adults</h2><p class="panel-sub">You need to be 18 or older to take quizzes here.</p></div>`;
       return;
     }
-    // Their own gender is only known if a quiz asked for it, or it's on their account.
-    me = { age: Math.min(v, 99), gender: me?.gender ?? null };
+    me = { age: Math.min(v, 99), gender: picked };
     session.set(ME_KEY, me);
     if (user) {
-      // Only the age is asked here: keep the gender, and whether it shows, as set on the dashboard.
+      // Keep a "don't show my gender" they chose on the dashboard, maybe on another device.
       const about = { ...me };
       currentUser()
-        .then((fresh) => {
-          const kept = aboutFromUser(fresh || user);
-          return saveAboutToAccount({ age: about.age, gender: kept ? kept.gender : about.gender, shown: kept?.shown !== false });
-        })
+        .then((fresh) => saveAboutToAccount({ ...about, shown: aboutFromUser(fresh || user)?.shown === false ? false : true }))
         .then((ok) => { if (ok) toast('Saved to your account. Explore won\u2019t ask again.'); });
     }
     country = null;
     load(true);
-    scrollTo(0, 0);
   });
-  // Not on a first visit: a phone's keyboard would cover the page.
-  if (focus) $('#age').focus();
+  $('#age').focus();
 }
 
 // ---------------------------------------------------------------- step 2: the quizzes
@@ -146,7 +127,6 @@ async function load(fresh) {
   busy = true;
   if (fresh) {
     loaded = [];
-    $('#app').dataset.state = 'loading';
     app.innerHTML = '<div class="spinner" role="status" aria-label="Loading"></div>';
   }
   const args = { p_country: country, p_age: me.age, p_exclude: takenSlugs(), p_seed: seed(), p_offset: loaded.length, p_limit: PAGE };
@@ -155,8 +135,7 @@ async function load(fresh) {
   const { data, error } = await sb.rpc('browse_quizzes', args).then((r) => r, () => ({ error: true }));
   busy = false;
   if (error || !data) {
-    setHead('error', 'Couldn&rsquo;t load quizzes', 'Check your connection and try again.', `<button type="button" class="tl-btn" id="retry"><span>Try again</span>${ARROW}</button>`);
-    app.innerHTML = '';
+    app.innerHTML = `<div class="panel empty"><h2>Couldn&rsquo;t load quizzes</h2><p class="panel-sub">Check your connection and try again.</p><button type="button" class="btn btn-secondary" id="retry">Try again</button></div>`;
     $('#retry').onclick = () => load(true);
     return;
   }
@@ -228,16 +207,20 @@ function renderUsedUp() {
     max: `You&rsquo;ve used today&rsquo;s quizzes, including the extra ones. Come back ${when} to take more, or make your own quiz so people can find you.`,
   }[state] || `You&rsquo;ve taken as many quizzes as you can today. Come back ${when} to take more, or make your own quiz so people can find you.`);
   const paid = toppedUpToday();
-  setHead('done', 'That&rsquo;s it for today', text(paid ? 'paid' : 'free'), `<a class="tl-btn" href="/"><span>Make your own quiz</span>${ARROW}</a>`);
   app.innerHTML = `
-    <div class="unlock tl-tile tl-tile--cream" id="unlock" hidden></div>
+    <div class="panel empty ex-done">
+      <h2>That&rsquo;s it for today</h2>
+      <p class="panel-sub" id="used-up-text">${text(paid ? 'paid' : 'free')}</p>
+      <a class="btn btn-primary" href="/">Make your own quiz</a>
+    </div>
+    <div class="unlock" id="unlock" hidden></div>
     <div id="used-up-tip"${paid ? ' hidden' : ''}>${tipCard()}</div>`;
   // "Want to take more today?" (js/unlock.js), in place of the tip card while it's offered.
   // Once they've used every top-up for today too: no payment or tip ask.
   mountOffer($('#unlock'), {
     tip: $('#used-up-tip'),
     onUnlocked: showList,
-    onToppedUp: () => { $('#subtitle').innerHTML = text('max'); $('#used-up-tip').hidden = true; },
+    onToppedUp: () => { $('#used-up-text').innerHTML = text('max'); $('#used-up-tip').hidden = true; },
   });
 }
 
@@ -253,73 +236,132 @@ function countryOptions(data) {
   return opts.join('');
 }
 
-// One quiz in the list. Everyone gets the same size of row.
-function rowHtml(q) {
+// A small flag for the creator's country (img/flags, from flag-icons, MIT).
+// The country's name is its alt text and tooltip.
+function flag(code) {
+  const c = String(code || '').toLowerCase();
+  if (!/^[a-z]{2}$/.test(c) || c === 'xx' || c === 't1') return '';
+  const name = escapeHtml(regionName(code) || code);
+  return `<img class="ex-flag" src="/img/flags/${c}.png" width="21" height="16" alt="${name}" title="${name}" loading="lazy" onerror="this.remove()">`;
+}
+
+// The same colour for the same name every time.
+function hue(name) {
+  let h = 0;
+  for (const ch of String(name || '')) h = (h + ch.codePointAt(0)) % 997;
+  return h % 4;
+}
+
+const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg>';
+
+function card(q, visitorCountry) {
   const n = Math.max(1, Number(q.questions) || 1);
+  const mins = Math.max(1, Math.round((n * 10) / 60));
+  const title = q.headline || `Are you a match for ${q.display_name}?`;
   const url = new URL(quizLink(q.slug));
   url.searchParams.set('from', 'browse');
   const name = String(q.display_name || '');
-  const initial = (Array.from(name.trim())[0] || '?').toUpperCase();
-  const code = String(q.country || '').toUpperCase();
-  const place = /^[A-Z]{2}$/.test(code) && code !== 'XX' ? `, ${escapeHtml(regionName(code))}` : '';
-  // No age range: the list only holds quizzes that fit the visitor's age.
-  return `<li><a class="tl-row" href="${escapeHtml(url.pathname + url.search)}">
-      <span class="tl-avatar" aria-hidden="true">${escapeHtml(initial)}</span>
-      <span class="x-text"><b>${escapeHtml(q.headline || `Are you a match for ${name}?`)}</b><small>${escapeHtml(name)}${place} <span>&bull; ${n} question${n === 1 ? '' : 's'}</span></small></span>
-    </a></li>`;
+  const initial = escapeHtml((Array.from(name.trim())[0] || '?').toUpperCase());
+  // "M" or "F" when the creator shows their gender (dashboard, About you).
+  const g = GENDER_LETTER[q.creator_gender];
+  const sex = g ? `<span class="ex-sex ex-sex-${g[0].toLowerCase()}" title="${g[1]}"><span aria-hidden="true">${g[0]}</span><span class="sr-only">${g[1]}</span></span>` : '';
+  const near = visitorCountry && q.country === visitorCountry ? '<span class="ex-near">Near you</span>' : '';
+  // The age range they're looking for ("18+" when it's open-ended).
+  const lo = Number(q.min_age);
+  const hi = Number(q.max_age);
+  const ages = Number.isInteger(lo) && Number.isInteger(hi)
+    ? `<span class="ex-ages">${hi >= 99 ? `${lo}+` : `Ages ${lo}–${hi}`}</span>` : '';
+  // Two of their questions, as a taste of the quiz.
+  const sample = Array.isArray(q.sample) ? q.sample.filter((x) => typeof x === 'string' && x.trim()).slice(0, 2) : [];
+  const chips = sample.length
+    ? `<span class="ex-chips">${sample.map((x) => `<span class="ex-chip">${escapeHtml(x)}</span>`).join('')}</span>` : '';
+  return `<a class="ex-card" href="${escapeHtml(url.pathname + url.search)}">
+      <span class="ex-head">
+        <span class="ex-avatar ex-hue-${hue(name)}" aria-hidden="true">${initial}</span>
+        <span class="ex-who"><span class="ex-name-row"><span class="ex-name">${escapeHtml(name)}</span>${sex}</span><span class="ex-place">${flag(q.country)}${near}${ages}</span></span>
+      </span>
+      <span class="ex-title">${escapeHtml(title)}</span>
+      ${chips}
+      <span class="ex-foot"><span>${n} questions &middot; about ${mins} min</span><span class="ex-take">Take quiz${ARROW}</span></span>
+    </a>`;
 }
 
-// "Explore is free. Tips keep it that way." with the tip button, under the list.
+// "Explore is free. Tips keep it that way." with the tip button, after the third card.
 // One button: Bachs in Africa, Selar elsewhere (lib.js tipChoice).
 const tipCard = () => {
   const tip = tipChoice();
-  return tip ? `<div class="x-tip">
-    <div><h3>Explore is free</h3><p>Tips keep it that way.</p></div>
-    <a class="tl-pill" href="${escapeHtml(tip.url)}" target="_blank" rel="noopener" data-tip-place="${tip.place}">${escapeHtml(tip.label)}</a>
+  return tip ? `<div class="ex-tip">
+    <span class="ex-tip-heart" aria-hidden="true">${HEART}</span>
+    <p class="ex-tip-text"><b>Explore is free</b><span>Tips keep it that way.</span></p>
+    <span class="ex-tip-btns"><a href="${escapeHtml(tip.url)}" target="_blank" rel="noopener" data-tip-place="${tip.place}">${escapeHtml(tip.label)}</a></span>
   </div>` : '';
 };
 
+function cardsHtml(data) {
+  const cards = loaded.map((q) => card(q, data.visitor_country));
+  cards.splice(Math.min(3, cards.length), 0, tipCard());
+  return cards.join('');
+}
+
 function render(data) {
   const here = data.country ? regionName(data.country) : null;
-  const picked = document.activeElement; // a filter keeps the keyboard's place
-  const keep = picked?.id === 'country' ? '#country' : picked?.dataset?.from != null ? `[data-from="${picked.dataset.from}"]` : null;
-  const button = (id, label) => `<button type="button" class="tl-btn" id="${id}"><span>${label}</span>${ARROW}</button>`;
-  const none = (title, text, action = '') => `<section class="tl-tile tl-tile--cream x-next"><h2>${title}</h2><p>${text}</p>${action}</section>`;
+  const who = `${me.age}${me.gender === 'male' ? ' · man' : me.gender === 'female' ? ' · woman' : ''}`;
   let body;
   if (loaded.length) {
-    body = `<section class="tl-tile tl-tile--cream x-list">
-        <ul>${loaded.map(rowHtml).join('')}</ul>
-        ${loaded.length < total ? '<button type="button" class="tl-pill" id="more">Show more</button>' : ''}
-      </section>${tipCard()}`;
+    body = `<div class="ex-grid">${cardsHtml(data)}</div>
+      ${loaded.length < total ? '<div class="browse-more"><button type="button" class="btn btn-secondary" id="more">Show more</button></div>' : ''}`;
   } else if (from) {
-    body = none(`No quizzes from ${from === 'male' ? 'men' : 'women'} fit you yet`, 'Creators have only just started showing their gender, so more appear every day.', button('see-everyone', 'Show everyone'));
+    body = `<div class="panel empty">
+        <h2>No quizzes from ${from === 'male' ? 'men' : 'women'} fit you yet</h2>
+        <p class="panel-sub">Creators have only just started showing their gender, so more appear every day.</p>
+        <button type="button" class="btn btn-secondary" id="see-everyone">Show everyone</button>
+      </div>`;
   } else if (data.country && Number(data.all_total) > 0) {
-    const n = Number(data.all_total);
-    body = none(`No quizzes from ${escapeHtml(here)} fit you yet`, `There ${n === 1 ? 'is 1 quiz' : `are ${n.toLocaleString('en')} quizzes`} you could take from people in other countries.`, button('see-all', 'See all countries'));
+    body = `<div class="panel empty">
+        <h2>No quizzes from ${escapeHtml(here)} fit you yet</h2>
+        <p class="panel-sub">There ${Number(data.all_total) === 1 ? 'is 1 quiz' : `are ${Number(data.all_total)} quizzes`} you could take from people in other countries.</p>
+        <button type="button" class="btn btn-secondary" id="see-all">See all countries</button>
+      </div>`;
   } else {
-    body = none('No quizzes fit you yet', 'New quizzes are added every day. Check back soon, or make your own so people can find you.');
+    body = `<div class="panel empty">
+        <h2>No quizzes fit you yet</h2>
+        <p class="panel-sub">New quizzes are added every day. Check back soon, or make your own so people can find you.</p>
+      </div>`;
   }
-  setHead(loaded.length ? 'list' : 'empty', loaded.length ? `${total.toLocaleString('en')} ${total === 1 ? 'quiz' : 'quizzes'}` : 'Explore',
-    `For age ${Number(me.age)}. <button type="button" class="x-change" id="change">Change</button>${from ? '<br>Only includes people who show their gender.' : ''}`,
-    `${interestedHtml()}
-      <div class="tl-field"><label for="country">Country</label><select class="select" id="country">${countryOptions(data)}</select></div>`);
-  app.innerHTML = `${tester ? '<div class="unlock tl-tile tl-tile--cream" id="unlock-test" hidden></div>' : ''}${body}`;
-  if (keep) $(keep)?.focus();
+  app.innerHTML = `
+    <div class="browse-bar">
+      <div class="browse-filters">
+        <label class="browse-filter">
+          <span class="field-label">Country</span>
+          <select class="select" id="country">${countryOptions(data)}</select>
+        </label>
+        <label class="browse-filter">
+          <span class="field-label">Quizzes from</span>
+          <select class="select" id="from">
+            <option value=""${from ? '' : ' selected'}>Everyone</option>
+            <option value="male"${from === 'male' ? ' selected' : ''}>Men</option>
+            <option value="female"${from === 'female' ? ' selected' : ''}>Women</option>
+          </select>
+        </label>
+      </div>
+      <p class="browse-who">Showing quizzes for ${escapeHtml(who)} &middot; <button type="button" class="link-btn" id="change">Change</button></p>
+    </div>
+    <p class="browse-count" role="status">${total === 1 ? '1 quiz' : `${total} quizzes`}${from ? ` from ${from === 'male' ? 'men' : 'women'}` : here ? ' from people' : ''}${here ? ` in ${escapeHtml(here)}` : ''}${from ? '<span class="browse-note"> &middot; only creators who show their gender</span>' : ''}${me?.age ? '<span class="browse-note"> &middot; closest to your age first</span>' : ''}</p>
+    ${tester ? '<div class="unlock" id="unlock-test" hidden></div>' : ''}
+    ${body}`;
   if (tester) mountOffer($('#unlock-test'), { onUnlocked: () => { tester = false; $('#unlock-test')?.remove(); } });
   $('#country').addEventListener('change', (e) => { country = e.target.value; load(true); });
-  onInterested(() => load(true));
+  $('#from').addEventListener('change', (e) => {
+    from = ['male', 'female'].includes(e.target.value) ? e.target.value : null;
+    session.set(FROM_KEY, from);
+    load(true);
+  });
   const everyone = $('#see-everyone');
   if (everyone) everyone.addEventListener('click', () => { from = null; session.set(FROM_KEY, null); load(true); });
-  $('#change').addEventListener('click', () => { renderAboutYou(true); scrollTo(0, 0); });
-  const next = $('#more');
-  if (next) {
-    next.addEventListener('click', async () => {
-      const n = loaded.length;
-      next.disabled = true;
-      await load(false);
-      $$('.x-list .tl-row')[n]?.focus({ preventScroll: true });
-    });
-  }
+  $('#change').addEventListener('click', () => renderAboutYou());
+  const more = $('#more');
+  if (more) more.addEventListener('click', () => { more.disabled = true; load(false); });
   const seeAll = $('#see-all');
   if (seeAll) seeAll.addEventListener('click', () => { country = 'ALL'; load(true); });
 }
@@ -355,7 +397,7 @@ function showList() {
   if (user) tester = await testerOffer();
   // Back from paying for 5 more today: wait for the payment to be confirmed.
   const code = takeReturnCode();
-  if (code) await confirmReturn(code, () => { setHead('loading', 'One moment', ''); app.innerHTML = waitingHtml; });
+  if (code) await confirmReturn(code, () => { app.innerHTML = `<div class="panel empty">${waitingHtml}</div>`; });
   showList();
 })();
 
