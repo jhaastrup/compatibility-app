@@ -15,7 +15,7 @@ const SEED_KEY = 'explore-seed'; // keeps the order the same while paging
 const LIST_KEY = 'explore-list'; // the list as last loaded, for coming back to it
 const FROM_KEY = 'explore-from'; // "Quizzes from": 'male', 'female' or everyone (null)
 const STATE_KEY = 'explore-state'; // the State filter (Nigeria), or null for all states
-const NEAR_KEY = 'explore-near';   // the last state they picked: its quizzes come first under "All states"
+const NEAR_KEY = 'explore-near';   // the last state they picked: its quizzes come first under "All of Nigeria"
 const LIST_MS = 10 * 60 * 1000;
 
 setupBanner();
@@ -281,10 +281,12 @@ function countryOptions(data) {
 // can see there's nothing there yet).
 function stateOptions(data) {
   const counts = new Map((data.states || []).map((x) => [x.code, Number(x.n) || 0]));
-  const all = (data.countries || []).find((c) => c.code === 'NG');
-  const opts = [`<option value="" ${state ? '' : 'selected'}>All states (${Number(all?.n) || 0})</option>`];
+  // The first choice is every quiz in Nigeria, with or without a state. It carries no number:
+  // Nigeria's is beside the country and in the title, and most creators haven't added their
+  // state yet, so the states' numbers add up to far less.
+  const opts = [`<option value="" ${state ? '' : 'selected'}>All of Nigeria</option>`];
   NG_STATES.forEach(([code, name]) => {
-    opts.push(`<option value="${code}" ${state === code ? 'selected' : ''}>${escapeHtml(name)} (${counts.get(code) || 0})</option>`);
+    opts.push(`<option value="${code}" ${state === code ? 'selected' : ''}>${escapeHtml(name)} (${(counts.get(code) || 0).toLocaleString('en')})</option>`);
   });
   return opts.join('');
 }
@@ -353,8 +355,10 @@ function render(data) {
   setHead(loaded.length ? 'list' : 'empty', loaded.length ? `${total.toLocaleString('en')} ${total === 1 ? 'quiz' : 'quizzes'}` : 'Explore',
     `For age ${Number(me.age)}. <button type="button" class="x-change" id="change">Change</button>${from ? '<br>Only includes people who show their gender.' : ''}`,
     `${interestedHtml()}
-      <div class="tl-field"><label for="country">Country</label><select class="select" id="country">${countryOptions(data)}</select></div>
-      ${data.country === 'NG' ? `<div class="tl-field"><label for="state">State</label><select class="select" id="state">${stateOptions(data)}</select></div>` : ''}`);
+      <div class="x-places">
+        <div class="tl-field"><label for="country">Country</label><select class="select" id="country">${countryOptions(data)}</select></div>
+        ${data.country === 'NG' ? `<div class="tl-field"><label for="state">State</label><select class="select" id="state">${stateOptions(data)}</select></div>` : ''}
+      </div>`);
   app.innerHTML = `${tester ? '<div class="unlock tl-tile tl-tile--cream" id="unlock-test" hidden></div>' : ''}${body}`;
   if (keep) $(keep)?.focus();
   if (tester) mountOffer($('#unlock-test'), { onUnlocked: () => { tester = false; $('#unlock-test')?.remove(); } });

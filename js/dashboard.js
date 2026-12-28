@@ -615,7 +615,7 @@ function matchCard(m) {
   const short = letters.length > 11 ? `${letters.slice(0, 10).join('')}…` : letters.join('');
 
   return `
-    <section class="tl-tile d-card" data-id="${m.id}" style="background:${b.bg};color:${b.ink};--band:${b.bg};--band-ink:${b.ink}">
+    <section class="tl-tile tl-tile--cream d-card" data-id="${m.id}">
       <div class="q-top">
         <button type="button" class="tl-disc" data-act="back" aria-label="Back to matches"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
         <span class="d-back">Matches</span>

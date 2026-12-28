@@ -208,7 +208,8 @@ function showThreshold() {
   const band = bandFor(v);
   $('#threshold-value').textContent = `${v}%`;
   $('#threshold-venn').innerHTML = vennSvg(v);
-  $('#threshold-card').style.cssText = `background:${band.bg};color:${band.ink}`;
+  // The circles keep the score's colours; the card itself stays a calm dark tile.
+  $('#threshold-card').style.cssText = '';
   $('#threshold').style.setProperty('--at', `${((v - 40) / 60) * 100}%`);
 }
 
