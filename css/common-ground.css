@@ -8,6 +8,7 @@
   --burgundy: #3f151a; --pink: #f7ced1; --coral: #e7625d; --cream: #f9f6f3;
   --quiet: #3f151abd; --on-ground: #f7ced1; --on-ground-quiet: #f7ced1cc; --hairline: #f7ced142;
   --font-serif: "Montagu Slab", Georgia, serif; --font-script: "Gveret Levin", cursive;
+  --page-max: 2304px; /* the page never gets wider than this; past it, it sits in the middle */
   --gap: 6px; --pad: 20px; --radius: 28px;
   --title-l: 38px; --title-m: 27px; --title-s: 23px; --body: 16px;
 }
@@ -24,7 +25,7 @@ body.mo-site.cg { background: var(--burgundy); color: var(--ink); font-size: var
 .cg-label-s { font-size: 14px; }
 
 /* ---------------------------------------------------------------- page and tiles */
-.cg-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); max-width: 1440px; margin: 0 auto; padding: var(--gap); }
+.cg-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); max-width: var(--page-max); margin: 0 auto; padding: var(--gap); }
 .cg-page > * { grid-column: 1 / -1; min-width: 0; }
 .cg-tile { position: relative; overflow: hidden; padding: var(--pad); border-radius: var(--radius); }
 .cg-tile--cream { background: var(--cream); }
@@ -117,7 +118,7 @@ body.mo-site.cg { background: var(--burgundy); color: var(--ink); font-size: var
 .cg .sponsor-text, .cg .sponsor-label, .cg .sponsor-note { color: var(--on-ground-quiet); }
 .cg .sponsor-cta { margin: 8px 0 4px; border-color: var(--on-ground); background: none; color: var(--on-ground); }
 .cg .sponsor-note { font-size: 15px; }
-.cg-foot { display: flex; align-items: center; justify-content: space-between; max-width: calc(1440px - 2 * (var(--gap) + var(--pad))); margin: 0 calc(var(--gap) + var(--pad)); padding: 16px 0 24px;
+.cg-foot { display: flex; align-items: center; justify-content: space-between; width: calc(min(100%, var(--page-max)) - 2 * (var(--gap) + var(--pad))); margin: 0 auto; padding: 16px 0 24px;
   border-top: 1px solid var(--hairline); color: var(--on-ground-quiet); font-size: 15px; }
 .cg-foot nav { display: flex; gap: 20px; }
 .cg-foot a { padding: 12px 0; color: var(--on-ground); font-size: 14px; text-underline-offset: 3px; }
@@ -184,5 +185,29 @@ body.mo-site.cg { background: var(--burgundy); color: var(--ink); font-size: var
   .cg-sponsor { padding: 40px var(--pad) 12px; }
 }
 
-@media (min-width: 1441px) { .cg-foot { margin: 0 auto; } }
+/* ---------------------------------------------------------------- wide screens: the blocks stretch, what's inside keeps its size */
+@media (min-width: 1441px) {
+  .cg-three p { max-width: calc(var(--u) * 420); }
+  .cg-tip p, .cg .sponsor-text { max-width: calc(var(--u) * 1240); }
+}
+/* Past 1920 everything grows together, by up to a fifth, and then stops at --page-max (1920 x 1.2). */
+@media (min-width: 1921px) {
+  .cg { --u: min(calc(100vw / 1920), 1.2px); --gap: calc(var(--u) * 12); --radius: calc(var(--u) * 40); --body: calc(var(--u) * 17); }
+  .cg-nav { height: calc(var(--u) * 48); }
+  .cg-logo svg { width: calc(var(--u) * 168); }
+  .cg-nav__links { gap: calc(var(--u) * 32); }
+  .cg-nav__links, .cg-label, .cg-btn { font-size: calc(var(--u) * 18); }
+  .cg-hero__foot p, .cg-close p { font-size: calc(var(--u) * 20); }
+  .cg-hero__foot p { max-width: calc(var(--u) * 540); }
+  .cg-label-s, .cg-chips button, .cg-small-btn, .cg .sponsor-cta, .cg .sponsor-label { font-size: calc(var(--u) * 16); }
+  .cg-hero .cg-btn, .cg-close .cg-btn { width: calc(var(--u) * 280); height: calc(var(--u) * 60); padding: 0 calc(var(--u) * 8) 0 calc(var(--u) * 26); }
+  .cg-arrow { width: calc(var(--u) * 44); height: calc(var(--u) * 44); }
+  .cg-arrow svg { width: calc(var(--u) * 21); height: calc(var(--u) * 21); }
+  .cg-taken .cg-heart { width: calc(var(--u) * 46); height: calc(var(--u) * 46); }
+  .cg-chips button { height: calc(var(--u) * 46); padding: 0 calc(var(--u) * 17); }
+  .cg-small-btn, .cg .sponsor-cta { min-height: calc(var(--u) * 44); padding: 0 calc(var(--u) * 18); }
+  .cg-icon { width: calc(var(--u) * 32); height: calc(var(--u) * 32); }
+  .cg .sponsor-note, .cg-foot { font-size: calc(var(--u) * 15); }
+  .cg-foot a { font-size: calc(var(--u) * 14); }
+}
 @media (prefers-reduced-motion: reduce) { .cg-btn, .cg-see { transition: none; } }
