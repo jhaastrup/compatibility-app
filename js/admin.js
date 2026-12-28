@@ -39,11 +39,12 @@ async function start() {
       <div class="panel empty">
         <h2>This page is only for the site owner</h2>
         <p>Your account doesn’t have access to the owner dashboard.</p>
-        <a class="btn btn-primary" href="/dashboard.html">Back to your quizzes</a>
+        <a class="tl-pill tl-pill--solid" href="/dashboard.html">Back to your dashboard</a>
       </div>`;
     return;
   }
   $('#toolbar').hidden = false;
+  $('#menu').hidden = false;
   $$('[data-days]').forEach((b) => b.addEventListener('click', () => {
     days = Number(b.dataset.days);
     $$('[data-days]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -75,7 +76,7 @@ async function load() {
         <div class="panel empty">
           <h2>Couldn’t load the numbers</h2>
           <p>Check your connection and try again.</p>
-          <button class="btn btn-primary" id="retry">Try again</button>
+          <button type="button" class="tl-pill tl-pill--solid" id="retry">Try again</button>
         </div>`;
       $('#retry').onclick = load;
     }
@@ -87,21 +88,47 @@ async function load() {
 }
 
 // ---------------------------------------------------------------- layout
+const PAGES = {
+  overview: { name: 'Overview', html: overviewPage },
+  people: { name: 'People', html: peoplePage },
+  matching: { name: 'Matching', html: matchingPage },
+  quizzes: { name: 'Quizzes', html: quizzesPage },
+};
+const wide = window.matchMedia('(min-width: 1200px)'); // the side panel sits beside the numbers
+let page = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'overview';
+let open = null; // the number whose detail is in the side panel; null shows today
+
 function render() {
-  const t = stats.totals;
-  const p = stats.period;
+  content.innerHTML = PAGES[page].html(stats.totals, stats.period);
+  $('#title').textContent = PAGES[page].name;
+  $$('#menu a').forEach((a) => {
+    if (a.hash === `#${page}`) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  $$('[data-kpi]', content).forEach((b) => b.addEventListener('click', () => showDetail(b.dataset.kpi)));
+  drawLineChart();
+  renderSide();
+}
 
-  content.innerHTML = `
+window.addEventListener('hashchange', () => {
+  const next = location.hash.slice(1) || 'overview';
+  if (!PAGES[next] || next === page) return;
+  page = next;
+  open = null;
+  if (!stats) return;
+  render();
+  window.scrollTo(0, 0);
+});
+
+function overviewPage(t, p) {
+  return `
     <section class="kpis" aria-label="Headline numbers">
-      ${kpi('Creators', t.creators, p.signups, p.prev_signups, 'signed up')}
-      ${returningKpi(t)}
-      ${kpi('Quizzes', t.quizzes, p.quizzes, p.prev_quizzes, 'created', `${fmt(t.quizzes_live)} live, ${fmt(t.drafts)} draft`)}
-      ${kpi('Quiz takers', t.attempts, p.attempts, p.prev_attempts, 'took a quiz')}
-      ${kpi('Matches', t.matched, p.matched, p.prev_matched, 'matched')}
-      ${kpi('Contacts left', t.contacts, p.contacts, p.prev_contacts, 'left a contact')}
+      ${kpi('takers', 'Quiz takers', t.attempts, p.attempts, p.prev_attempts, 'took a quiz')}
+      ${kpi('matches', 'Matches', t.matched, p.matched, p.prev_matched, 'matched')}
+      ${kpi('creators', 'Creators', t.creators, p.signups, p.prev_signups, 'signed up')}
+      ${kpi('contacts', 'Contacts left', t.contacts, p.contacts, p.prev_contacts, 'left a contact')}
     </section>
-
-    <section class="panel block" aria-labelledby="h-activity">
+    <section class="panel" aria-labelledby="h-activity">
       <h2 id="h-activity">Activity per day</h2>
       <p class="panel-sub">${escapeHtml(capitalise(periodName()))}, Lagos time. Hover or tap the chart for a day’s numbers.</p>
       <div class="legend">${SERIES.map((s) => `<span><i style="background:${s.color}"></i>${escapeHtml(s.name)}</span>`).join('')}</div>
@@ -111,11 +138,7 @@ function render() {
         <div class="table-wrap">${dailyTable()}</div>
       </details>
     </section>
-
-    ${countriesSection()}
-
-    <div class="grid-2">
-      <section class="panel" aria-labelledby="h-visitors">
+    <section class="panel" aria-labelledby="h-visitors">
         <h2 id="h-visitors">From visit to contact</h2>
         <p class="panel-sub">Everyone who opened a quiz link, all time.</p>
         ${barList([
@@ -125,20 +148,22 @@ function render() {
           { name: 'Left a contact', value: t.contacts, note: `${pct(t.contacts, t.matched)}% of matches` },
         ])}
       </section>
+    <p class="fine">“Opened a quiz” counts every time a quiz page loads, not unique people. Creators previewing their own quiz aren’t counted anywhere.</p>`;
+}
 
-      <section class="panel" aria-labelledby="h-creators">
-        <h2 id="h-creators">From sign-up to first match</h2>
-        <p class="panel-sub">How far creators get, all time.</p>
-        ${barList([
-          { name: 'Signed up', value: t.creators },
-          { name: 'Made a quiz', value: t.creators_with_quiz, note: `${pct(t.creators_with_quiz, t.creators)}% of creators` },
-          { name: 'Went live', value: t.creators_live, note: `${pct(t.creators_live, t.creators_with_quiz)}% of quiz makers` },
-          { name: 'Got a contact', value: t.creators_with_match, note: `${pct(t.creators_with_match, t.creators_live)}% of live creators` },
-        ])}
+function peoplePage(t, p) {
+  return `
+    <section class="kpis kpis--2" aria-label="Headline numbers">
+      ${kpi('creators', 'Creators', t.creators, p.signups, p.prev_signups, 'signed up')}
+      ${returningKpi(t)}
+    </section>
+    ${countriesSection()}
+    <section class="panel" aria-labelledby="h-ages">
+        <h2 id="h-ages">Ages of quiz takers</h2>
+        <p class="panel-sub">Everyone who took a quiz, all time.</p>
+        ${barList(Object.entries(stats.ages).map(([band, value]) => ({ name: band, value })), { empty: 'Nobody has taken a quiz yet.' })}
       </section>
-    </div>
-
-    <section class="panel block" aria-labelledby="h-returning">
+    <section class="panel" aria-labelledby="h-returning">
       <h2 id="h-returning">Do creators come back?</h2>
       <p class="panel-sub">A creator is returning when they use Compatible on a later day than the one they signed up on (Lagos time). Counted from sign-ins and app activity, so these are minimums.</p>
       ${barList([
@@ -147,10 +172,12 @@ function render() {
         { name: 'Came back in the last 7 days', value: t.returning_7d, note: `${pct(t.returning_7d, t.active_7d)}% of this week’s active creators` },
         { name: 'Ever came back', value: t.returned_ever, note: `${pct(t.returned_ever, t.signed_up_before_today)}% of creators who signed up before today` },
       ])}
-    </section>
+    </section>`;
+}
 
-    <div class="grid-2">
-      <section class="panel" aria-labelledby="h-reasons">
+function matchingPage() {
+  return `
+    <section class="panel" aria-labelledby="h-reasons">
         <h2 id="h-reasons">Why people don’t match</h2>
         <p class="panel-sub">Quiz takers who didn’t match, all time.</p>
         ${barList(sortDesc([
@@ -160,16 +187,7 @@ function render() {
           { name: 'Not the gender wanted', value: stats.reasons.gender || 0 },
         ]), { empty: 'No non-matches yet.' })}
       </section>
-
-      <section class="panel" aria-labelledby="h-ages">
-        <h2 id="h-ages">Ages of quiz takers</h2>
-        <p class="panel-sub">Everyone who took a quiz, all time.</p>
-        ${barList(Object.entries(stats.ages).map(([band, value]) => ({ name: band, value })), { empty: 'Nobody has taken a quiz yet.' })}
-      </section>
-    </div>
-
     ${seekingPanel()}
-
     <div class="grid-2">
       <section class="panel" aria-labelledby="h-methods">
         <h2 id="h-methods">How matches want to be reached</h2>
@@ -182,7 +200,6 @@ function render() {
           { name: 'Email', value: stats.contact_methods.email, sub: `offered by ${fmt(stats.methods_offered.email)}` },
         ]), { empty: 'No contacts left yet.' })}
       </section>
-
       <section class="panel" aria-labelledby="h-follow">
         <h2 id="h-follow">Do creators follow up?</h2>
         <p class="panel-sub">What creators marked each contact as, all time.</p>
@@ -192,47 +209,146 @@ function render() {
           { name: 'Archived', value: stats.follow_up.archived },
         ], { empty: 'No contacts left yet.' })}
       </section>
-    </div>
+    </div>`;
+}
 
-    ${healthPanel()}
-
-    <section class="panel block" aria-labelledby="h-top">
+function quizzesPage(t, p) {
+  return `
+    <section class="kpis kpis--1" aria-label="Headline number">
+      ${kpi('quizzes', 'Quizzes', t.quizzes, p.quizzes, p.prev_quizzes, 'created', `${fmt(t.quizzes_live)} live, ${fmt(t.drafts)} draft`)}
+    </section>
+    <section class="panel" aria-labelledby="h-top">
       <h2 id="h-top">Busiest live quizzes</h2>
       <p class="panel-sub">Top 10 by quiz takers, all time.</p>
       ${topTable()}
     </section>
+    <section class="panel" aria-labelledby="h-creators">
+        <h2 id="h-creators">From sign-up to first match</h2>
+        <p class="panel-sub">How far creators get, all time.</p>
+        ${barList([
+          { name: 'Signed up', value: t.creators },
+          { name: 'Made a quiz', value: t.creators_with_quiz, note: `${pct(t.creators_with_quiz, t.creators)}% of creators` },
+          { name: 'Went live', value: t.creators_live, note: `${pct(t.creators_live, t.creators_with_quiz)}% of quiz makers` },
+          { name: 'Got a contact', value: t.creators_with_match, note: `${pct(t.creators_with_match, t.creators_live)}% of live creators` },
+        ])}
+      </section>
+    ${healthPanel()}`;
+}
 
-    <p class="fine" style="margin-top:1.25rem">“Opened a quiz” counts every time a quiz page loads, not unique people. Creators previewing their own quiz aren’t counted anywhere.</p>
-  `;
-  drawLineChart();
+// ---------------------------------------------------------------- side panel
+// Today's numbers, or the detail behind a number that was tapped.
+function showDetail(key) {
+  open = open === key ? null : key;
+  renderSide();
+  if (open && !wide.matches) {
+    const side = $('#side');
+    side.focus({ preventScroll: true });
+    side.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+}
+
+function renderSide() {
+  const side = $('#side');
+  side.hidden = false;
+  side.innerHTML = open ? detailHtml(open) : todayHtml();
+  $$('[data-kpi]', content).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kpi === open)));
+  $('#side-back')?.addEventListener('click', () => {
+    const tile = $(`[data-kpi="${open}"]`, content);
+    open = null;
+    renderSide();
+    tile?.focus({ preventScroll: true });
+    if (!wide.matches) tile?.scrollIntoView({ block: 'center' });
+  });
+}
+
+// Rows of a name and a number. Nothing to show gives '' so its heading goes too.
+const facts = (title, rows) => (rows.length ? `
+  ${title ? `<h3>${escapeHtml(title)}</h3>` : ''}
+  <dl>${rows.map(([name, value]) => `<div><dt>${escapeHtml(name)}</dt><dd>${escapeHtml(String(value))}</dd></div>`).join('')}</dl>` : '');
+// The same, as each one's share of the total, biggest first.
+function shares(title, rows, { sort = true, max = 5 } = {}) {
+  const total = rows.reduce((sum, [, n]) => sum + (Number(n) || 0), 0);
+  const list = rows.filter(([, n]) => n > 0);
+  if (sort) list.sort((a, b) => b[1] - a[1]);
+  return facts(title, list.slice(0, max).map(([name, n]) => [name, `${pct(n, total)}%`]));
+}
+const reasonRows = () => [
+  ['Missed a dealbreaker', stats.reasons.dealbreaker], ['Score too low', stats.reasons.score],
+  ['Outside the age range', stats.reasons.age], ['Not the gender wanted', stats.reasons.gender || 0],
+];
+const placeRows = (list, unknown) => [...(list || []).map((r) => [regionName(r.country), r.n]), ['Unknown', unknown || 0]];
+
+function todayHtml() {
+  const t = stats.totals;
+  const d = stats.daily[stats.daily.length - 1] || {};
+  const missed = reasonRows().sort((a, b) => b[1] - a[1])[0];
+  const notes = [
+    t.drafts_ready > 0 && `${fmt(t.drafts_ready)} quiz${t.drafts_ready === 1 ? ' is' : 'zes are'} ready but not live.`,
+    missed[1] > 0 && `Most common reason for no match: ${missed[0].toLowerCase()}.`,
+  ].filter(Boolean);
+  return `
+    <h2>Today</h2>
+    ${facts('', [['Took a quiz', fmt(d.attempts)], ['Matched', fmt(d.matched)], ['Left a contact', fmt(d.contacts)], ['New creators', fmt(d.signups)], ['Creators active', fmt(t.active_today)], ['Creators who came back', fmt(t.returning_today)]])}
+    ${notes.length ? `<div class="a-notes"><h3>Worth a look</h3>${notes.map((n) => `<p>${escapeHtml(n)}</p>`).join('')}</div>` : ''}`;
+}
+
+function detailHtml(key) {
+  const t = stats.totals;
+  const p = stats.period;
+  const c = stats.countries;
+  const when = periodName();
+  const d = {
+    takers: () => ['Quiz takers', t.attempts, `${fmt(p.attempts)} took a quiz in the ${when}.`,
+      shares(`Where they’re from, ${when}`, placeRows(c?.takers, c?.takers_unknown))
+      + shares('Their ages, all time', Object.entries(stats.ages).map(([band, n]) => [band.replace('-', ' to ').replace('50+', '50 and over'), n]), { sort: false, max: 6 })],
+    matches: () => ['Matches', t.matched, `${fmt(p.matched)} matched in the ${when}.`,
+      facts('All time', [['Of quiz takers', `${pct(t.matched, t.attempts)}%`], ...(t.avg_match_score != null ? [['Average score', `${t.avg_match_score}%`]] : []), ['Left a contact', `${pct(t.contacts, t.matched)}%`]])
+      + shares('Why the others didn’t match', reasonRows())],
+    creators: () => ['Creators', t.creators, `${fmt(p.signups)} signed up in the ${when}.`,
+      facts('How far they get, all time', [['Made a quiz', fmt(t.creators_with_quiz)], ['Went live', fmt(t.creators_live)], ['Got a contact', fmt(t.creators_with_match)]])
+      + shares('Where they’re from', placeRows(c?.creators, c?.creators_unknown))],
+    contacts: () => ['Contacts left', t.contacts, `${fmt(p.contacts)} left a contact in the ${when}.`,
+      shares('How to reach them', ['Instagram', 'Snapchat', 'X', 'WhatsApp', 'Email'].map((n) => [n, stats.contact_methods[n.toLowerCase()] ?? 0]))
+      + shares('What creators did next', [['Still new', stats.follow_up.new], ['Contacted', stats.follow_up.contacted], ['Archived', stats.follow_up.archived]], { sort: false })],
+    returning: () => ['Came back today', t.returning_today, `${pct(t.returning_today, t.active_today)}% of the creators active today.`,
+      facts('Over time', [['Last 7 days', fmt(t.returning_7d)], ['Ever came back', fmt(t.returned_ever)], ['Share of creators', `${pct(t.returned_ever, t.signed_up_before_today)}%`]])],
+    quizzes: () => ['Quizzes', t.quizzes, `${fmt(p.quizzes)} created in the ${when}.`,
+      facts('Right now', [['Live', fmt(t.quizzes_live)], ['Draft', fmt(t.drafts)], ['Draft, but ready', fmt(t.drafts_ready)], ['Questions, on average', t.avg_questions ?? '–']])
+      + facts('Live quizzes looking for', stats.seeking ? [['Women', 'female'], ['Men', 'male'], ['Everyone', 'both']].map(([n, k]) => [n, fmt(stats.seeking[k]?.quizzes)]) : [])],
+  }[key]();
+  return `
+    <p class="a-crumb">${escapeHtml(d[0])}</p>
+    <h2>${fmt(d[1])}</h2>
+    <p>${escapeHtml(d[2])}</p>
+    ${d[3]}
+    <button type="button" class="tl-pill a-push" id="side-back">Back to today</button>`;
 }
 
 function capitalise(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
 // Headline tile for returning creators (no period comparison: see "Do creators come back?").
 function returningKpi(t) {
-  return `
-    <div class="panel kpi">
-      <p class="kpi-label">Returning creators</p>
-      <p class="kpi-value">${fmt(t.returning_today)}</p>
-      <p class="kpi-sub">came back today</p>
-      <p class="kpi-delta">${fmt(t.returning_7d)} in the last 7 days · ${pct(t.returned_ever, t.signed_up_before_today)}% have ever come back</p>
-    </div>`;
+  return kpiTile('returning', 'Returning creators', t.returning_today, 'came back today',
+    `<span class="kpi-delta">${fmt(t.returning_7d)} in the last 7 days · ${pct(t.returned_ever, t.signed_up_before_today)}% have ever come back</span>`);
 }
 
-function kpi(label, total, now, before, verb, extra) {
-  let delta = '';
-  if (now > before) delta = `<p class="kpi-delta up">▲ up from ${fmt(before)} the ${days} days before</p>`;
-  else if (now < before) delta = `<p class="kpi-delta down">▼ down from ${fmt(before)} the ${days} days before</p>`;
-  else delta = `<p class="kpi-delta">Same as the ${days} days before</p>`;
+function kpi(key, label, total, now, before, verb, extra) {
+  let delta = `Same as the ${days} days before`;
+  if (now > before) delta = `▲ up from ${fmt(before)} the ${days} days before`;
+  else if (now < before) delta = `▼ down from ${fmt(before)} the ${days} days before`;
+  return kpiTile(key, label, total, `+${fmt(now)} ${verb} in the ${periodName()}`,
+    `<span class="kpi-delta">${delta}</span>${extra ? `<span class="kpi-delta">${escapeHtml(extra)}</span>` : ''}`);
+}
+
+// A number that opens its detail in the side panel.
+function kpiTile(key, label, value, sub, more) {
   return `
-    <div class="panel kpi">
-      <p class="kpi-label">${escapeHtml(label)}</p>
-      <p class="kpi-value">${fmt(total)}</p>
-      <p class="kpi-sub">+${fmt(now)} ${escapeHtml(verb)} in the ${escapeHtml(periodName())}</p>
-      ${delta}
-      ${extra ? `<p class="kpi-delta">${escapeHtml(extra)}</p>` : ''}
-    </div>`;
+    <button type="button" class="panel kpi" data-kpi="${key}" aria-pressed="false">
+      <span class="kpi-label">${escapeHtml(label)}</span>
+      <span class="kpi-value">${fmt(value)}</span>
+      <span class="kpi-sub">${escapeHtml(sub)}</span>
+      ${more}
+    </button>`;
 }
 
 function sortDesc(rows) { return [...rows].sort((a, b) => b.value - a.value); }
@@ -291,7 +407,7 @@ function countriesSection() {
         ${barList(countryRows(c.creators, c.creators_unknown), { empty: 'No creators have opened their dashboard since recording started.' })}
       </section>
     </div>
-    <p class="fine" style="margin-top:0.75rem">${check} Countries come from network addresses, so people using a VPN show up where their VPN is.</p>`;
+    <p class="fine">${check} Countries come from network addresses, so people using a VPN show up where their VPN is.</p>`;
 }
 
 function seekingPanel() {
@@ -306,11 +422,11 @@ function seekingPanel() {
   };
   const gender = stats.reasons.gender || 0;
   return `
-    <section class="panel block" aria-labelledby="h-seeking">
+    <section class="panel" aria-labelledby="h-seeking">
       <h2 id="h-seeking">Who creators are looking for</h2>
       <p class="panel-sub">Live quizzes by their “Looking for” setting. Quiz takers and matches are for the ${escapeHtml(periodName())}.</p>
       ${barList([row('female', 'Women'), row('male', 'Men'), row('both', 'Everyone')], { empty: 'No live quizzes yet.' })}
-      <p class="fine" style="margin-top:1rem">${gender
+      <p class="fine">${gender
         ? `${fmt(gender)} quiz taker${gender === 1 ? ' wasn’t' : 's weren’t'} the gender a creator wanted, all time. They’re counted under “Why people don’t match”.`
         : 'Nobody has been turned away for gender yet.'}</p>
     </section>`;
@@ -321,7 +437,7 @@ function healthPanel() {
   // The "sign-in emails today" meter was removed when email sign-in was switched
   // off (Google only). Bring it back from git history if email sign-in returns.
   return `
-    <section class="panel block" aria-labelledby="h-health">
+    <section class="panel" aria-labelledby="h-health">
       <h2 id="h-health">Health check</h2>
       <p class="panel-sub">Things to keep an eye on.</p>
       <div class="facts">
@@ -401,7 +517,7 @@ function drawLineChart() {
     if (!Number.isInteger(v)) continue;
     const yy = y(v);
     grid += `<line x1="${m.left}" x2="${W - m.right}" y1="${yy}" y2="${yy}" stroke="${k === 0 ? 'var(--axis)' : 'var(--grid)'}" stroke-width="1" />`;
-    grid += `<text x="${m.left - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="rgba(253,246,240,0.55)" style="font-variant-numeric:tabular-nums">${fmt(v)}</text>`;
+    grid += `<text x="${m.left - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="var(--quiet)" style="font-variant-numeric:tabular-nums">${fmt(v)}</text>`;
   }
 
   // X labels: about 5 evenly spaced days, always the first and last
@@ -415,7 +531,7 @@ function drawLineChart() {
   xl += xLabel(n - 1);
   function xLabel(i) {
     const anchor = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle';
-    return `<text x="${x(i)}" y="${H - 8}" text-anchor="${anchor}" font-size="11" fill="rgba(253,246,240,0.55)">${escapeHtml(dayLabel(data[i].day))}</text>`;
+    return `<text x="${x(i)}" y="${H - 8}" text-anchor="${anchor}" font-size="11" fill="var(--quiet)">${escapeHtml(dayLabel(data[i].day))}</text>`;
   }
 
   const lines = SERIES.map((s) => {
@@ -429,7 +545,7 @@ function drawLineChart() {
     <svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Daily quiz takers, matches and new creators for the ${escapeHtml(periodName())}. Full numbers in the table below.">
       ${grid}${xl}
       <g aria-hidden="true">${lines}</g>
-      <line class="cross" x1="0" x2="0" y1="${m.top}" y2="${m.top + ih}" stroke="rgba(253,246,240,0.35)" stroke-width="1" visibility="hidden" />
+      <line class="cross" x1="0" x2="0" y1="${m.top}" y2="${m.top + ih}" stroke="var(--quiet)" stroke-width="1" visibility="hidden" />
       <g class="cross-dots" visibility="hidden">${SERIES.map((s) => `<circle r="4" fill="${s.color}" stroke="var(--chart-surface)" stroke-width="2" data-k="${s.key}" />`).join('')}</g>
       <rect class="hit" x="${m.left}" y="${m.top}" width="${iw}" height="${ih}" fill="transparent" tabindex="0" aria-label="Chart: use left and right arrow keys to move between days" />
     </svg>

@@ -1,0 +1,102 @@
+/* Shared look for the app's pages: colour tiles on burgundy, the headline font, buttons, answers and form fields.
+   Loads after mosaic.css. The landing page has its own file (common-ground.css). */
+@font-face { font-family: "Montagu Slab"; src: url("/fonts/montagu-slab-v1.woff2") format("woff2"); font-weight: 100 700; font-display: swap; }
+
+.tl { --burgundy: #3f151a; --pink: #f7ced1; --coral: #e7625d; --cream: #f9f6f3; --ink: #3f151a; --error: #a3161d;
+  --quiet: #3f151abd; --on-ground: #f7ced1; --on-ground-quiet: #f7ced1cc; --hairline: #3f151a26; --font-serif: "Montagu Slab", Georgia, serif;
+  --gap: 6px; --pad: 20px; --radius: 28px; --h1: 42px; --h2: 32px; --h3: 23px; }
+body.mo-site.tl { background: var(--burgundy); color: var(--ink); font-size: 16px; }
+.tl :where(button, input, select, textarea) { font: inherit; color: inherit; }
+
+/* Type */
+.tl :where(h1, h2, h3) { font-family: var(--font-serif); font-weight: 500; overflow-wrap: anywhere; }
+.tl h1 { font-size: var(--h1); line-height: 1.04; letter-spacing: -.05em; text-wrap: balance; }
+.tl h2 { font-size: var(--h2); line-height: 1.06; letter-spacing: -.045em; text-wrap: balance; }
+.tl h3 { font-size: var(--h3); line-height: 1.16; letter-spacing: -.03em; }
+.tl-small { font-size: 14px; }
+.tl-quiet { color: var(--quiet); }
+.tl a.link { text-underline-offset: 3px; }
+
+/* Tiles, and text straight on the burgundy ground */
+.tl-tile { position: relative; display: flex; flex-direction: column; min-width: 0; padding: var(--pad); border-radius: var(--radius); }
+.tl-tile--pink { background: var(--pink); }
+.tl-tile--coral { background: var(--coral); }
+.tl-tile--cream { background: var(--cream); }
+.tl-ground { min-width: 0; padding: 24px var(--pad); color: var(--on-ground); }
+.tl-ground p { color: var(--on-ground-quiet); }
+
+/* Buttons */
+.tl-btn { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; width: 100%; min-height: 60px; padding: 8px 8px 8px 26px; border: 0; border-radius: 99px;
+  background: var(--burgundy); color: var(--pink); font-size: 18px; font-weight: 600; line-height: 1.25; text-align: left; text-decoration: none; cursor: pointer; transition: filter .15s ease, transform .15s ease; }
+.tl-btn--light { background: var(--pink); color: var(--ink); }
+.tl-btn--line { background: none; color: inherit; box-shadow: inset 0 0 0 1.5px currentColor; }
+.tl-btn:hover { filter: brightness(1.2); }
+.tl-btn--light:hover { filter: brightness(.96); }
+.tl-btn:active { transform: scale(.98); }
+.tl-btn:disabled { opacity: .45; cursor: default; filter: none; transform: none; }
+.tl-arrow { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--coral); color: var(--ink); }
+.tl-btn--line .tl-arrow { background: none; color: inherit; }
+.tl-arrow svg, .tl-disc svg, .tl-text-btn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tl-arrow svg { transition: transform .22s cubic-bezier(.3, 1.4, .5, 1); }
+@media (hover: hover) { .tl-btn:not(:disabled):hover .tl-arrow svg { transform: translateX(4px); } }
+.tl-disc { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--burgundy); color: var(--pink) !important; cursor: pointer; }
+.tl-pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1.5px solid currentColor; border-radius: 99px;
+  background: none; color: inherit; font-size: 16px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.tl-pill--solid { border-color: var(--burgundy); background: var(--burgundy); color: var(--pink); }
+.tl-text-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border: 0; background: none; font-weight: 600; cursor: pointer; }
+
+/* Choices */
+.tl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tl-chips button { display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px; border: 1px solid #3f151a80; border-radius: 99px; background: #fff; font-weight: 600; cursor: pointer; transition: background-color .2s ease, border-color .2s ease; }
+.tl-chips button::before { content: ""; width: 0; height: 7px; margin-top: -4px; border: solid var(--ink); border-width: 0; transition: width .2s ease, margin .2s ease; }
+.tl-chips button[aria-pressed="true"] { border-color: var(--coral); background: var(--coral); }
+.tl-chips button[aria-pressed="true"]::before { width: 13px; margin-right: 8px; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+
+/* Forms */
+.tl-form { display: flex; flex-direction: column; gap: 22px; }
+.tl-field > label:not(.check), .tl-field > .label { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 600; }
+.tl-field .hint { margin-top: 8px; color: var(--quiet); font-size: 14px; font-weight: 400; }
+.tl .input, .tl .select, .tl .textarea { width: 100%; min-height: 54px; padding: 0 16px; border: 1px solid #3f151a80; border-radius: 14px; background: #fff; font-size: 17px; }
+.tl .textarea { min-height: 108px; padding: 14px 16px; line-height: 1.45; resize: vertical; }
+.tl :is(.input, .textarea)::placeholder { color: #3f151a99; opacity: 1; }
+.tl :is(.input, .select, .textarea):focus-visible { outline: 2px solid var(--burgundy); outline-offset: 1px; }
+.tl .invalid, .tl .invalid .input { border-color: var(--error); box-shadow: 0 0 0 1px var(--error); }
+.tl .error-text { margin-top: 8px; color: var(--error); font-size: 15px; font-weight: 600; }
+.tl .handle-input { position: relative; border-radius: 14px; }
+.tl .handle-input > span { position: absolute; left: 16px; top: 0; line-height: 54px; }
+.tl .handle-input .input { padding-left: 36px; }
+.tl .row { display: flex; gap: 8px; }
+.tl .row .dial { flex: 0 1 42%; min-width: 0; }
+.tl .row .input { flex: 1; min-width: 0; }
+.tl .check { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.tl .check input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--burgundy); }
+
+/* Rows that lead somewhere: other quizzes, top-ups */
+.tl-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 0; border: 0; border-bottom: 1px solid var(--hairline); background: none; text-align: left; text-decoration: none; cursor: pointer; }
+.tl-row::after { content: ""; flex: none; width: 9px; height: 9px; margin: 0 4px 0 auto; border: solid var(--ink); border-width: 2px 2px 0 0; transform: rotate(45deg); transition: transform .2s ease; }
+@media (hover: hover) { .tl-row:hover::after { transform: translateX(3px) rotate(45deg); } }
+.tl-avatar { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--pink); font: 500 19px/1 var(--font-serif); }
+
+/* Sponsor and messages */
+.tl .sponsor-title { font: 500 var(--h3)/1.16 var(--font-serif); letter-spacing: -.03em; }
+.tl .sponsor-label { color: var(--on-ground-quiet); font-size: 15px; font-weight: 600; }
+.tl .sponsor-text, .tl .sponsor-note { color: var(--on-ground-quiet); }
+.tl .sponsor-note { font-size: 14px; }
+.tl .sponsor-cta { min-height: 44px; margin: 6px 0 2px; padding: 0 18px; border: 1.5px solid; box-shadow: none; font-weight: 600; }
+#toast-host { position: fixed; left: 50%; bottom: 24px; z-index: 100; display: flex; flex-direction: column; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); transform: translateX(-50%); pointer-events: none; }
+.toast { padding: 12px 20px; border-radius: 99px; background: var(--cream); color: var(--ink); font-weight: 600; box-shadow: 0 8px 30px #0005; transition: opacity .4s, transform .4s; }
+.toast-out { opacity: 0; transform: translateY(8px); }
+
+/* The score circles (js/score-card.js) */
+.venn { width: 100%; height: auto; overflow: visible; }
+.venn text { text-anchor: middle; font-family: var(--font-serif); font-weight: 500; }
+.venn .venn-score { letter-spacing: -.05em; }
+.venn .venn-word { font-size: 13px; }
+.venn .venn-pill { font: 600 11px var(--font-sans); }
+
+@media (min-width: 900px) {
+  .tl { --gap: 12px; --pad: clamp(26px, 2.6vw, 40px); --radius: 40px; --h1: clamp(48px, 5.2vw, 76px); --h2: clamp(36px, 3.2vw, 48px); --h3: 26px; }
+  body.mo-site.tl { font-size: 17px; }
+  .tl-tile .tl-btn, .tl-ground .tl-btn { max-width: 320px; }
+}
+@media (prefers-reduced-motion: reduce) { .tl *, .tl *::before, .tl *::after { transition: none !important; animation: none !important; } }

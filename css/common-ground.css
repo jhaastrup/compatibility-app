@@ -1,0 +1,259 @@
+/* Landing page, built from the Figma page "Mosaic · Desktop screens" (01 Home).
+   Loads after mosaic.css. The colours and fonts here apply to this page only. */
+
+@font-face { font-family: "Montagu Slab"; src: url("/fonts/montagu-slab-v1.woff2") format("woff2"); font-weight: 100 700; font-display: swap; }
+@font-face { font-family: "Gveret Levin"; src: url("/fonts/gveret-levin-v1.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+.cg {
+  --burgundy: #3f151a; --pink: #f7ced1; --coral: #e7625d; --cream: #f9f6f3;
+  --quiet: #3f151abd; --on-ground: #f7ced1; --on-ground-quiet: #f7ced1cc; --hairline: #f7ced142;
+  --font-serif: "Montagu Slab", Georgia, serif; --font-script: "Gveret Levin", cursive;
+  --page-max: 2304px; /* the page never gets wider than this; past it, it sits in the middle */
+  --gap: 6px; --pad: 20px; --radius: 28px;
+  --title-l: 38px; --title-m: 27px; --title-s: 23px; --body: 16px;
+}
+body.mo-site.cg { background: var(--burgundy); color: var(--ink); font-size: var(--body); }
+
+/* ---------------------------------------------------------------- type */
+.cg h1, .cg-title-l, .cg-title-m, .cg-title-s, .cg-number { font-family: var(--font-serif); font-weight: 500; font-optical-sizing: auto; }
+.cg-title-l { font-size: var(--title-l); line-height: 1.04; letter-spacing: -.05em; }
+.cg-title-m { font-size: var(--title-m); line-height: 1.08; letter-spacing: -.04em; }
+.cg-title-s { font-size: var(--title-s); line-height: 1.16; letter-spacing: -.03em; }
+.cg-number { display: block; font-size: 42px; line-height: 1.05; letter-spacing: -.06em; }
+.cg-label, .cg-label-s { font-weight: 600; line-height: 1.4; }
+.cg-label { font-size: 15px; }
+.cg-label-s { font-size: 14px; }
+
+/* ---------------------------------------------------------------- page and tiles */
+.cg-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); max-width: var(--page-max); margin: 0 auto; padding: var(--gap); }
+.cg-page > * { grid-column: 1 / -1; min-width: 0; }
+.cg-tile { position: relative; overflow: hidden; padding: var(--pad); border-radius: var(--radius); }
+.cg-tile--cream { background: var(--cream); }
+.cg-tile--pink { background: var(--pink); }
+.cg-tile--coral { background: var(--coral); }
+.cg-ground { padding: 44px var(--pad); color: var(--on-ground); }
+.cg-ground p { color: var(--on-ground-quiet); }
+
+/* ---------------------------------------------------------------- buttons */
+.cg-btn { display: flex; align-items: center; justify-content: space-between; flex: none; height: 60px; padding: 0 8px 0 26px; border-radius: var(--radius-pill);
+  background: var(--burgundy); color: var(--pink); font-size: 18px; font-weight: 600; line-height: 1.4; text-decoration: none; white-space: nowrap; transition: filter .15s ease; }
+.cg-btn--light { background: var(--pink); color: var(--ink); }
+.cg-btn:hover { filter: brightness(1.2); }
+.cg-btn--light:hover, .cg-see:hover { filter: brightness(.96); }
+.cg-arrow { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--radius-pill); background: var(--coral); color: var(--ink); }
+.cg-arrow svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cg-small-btn, .cg .sponsor-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1.5px solid var(--burgundy);
+  border-radius: var(--radius-pill); background: var(--burgundy); color: var(--pink); box-shadow: none; font-size: 16px; font-weight: 600; line-height: 1.35; text-decoration: none; white-space: nowrap; }
+.cg-small-btn--outline { background: none; color: var(--ink); }
+.cg-heart { width: 18px; height: 18px; fill: currentColor; }
+
+/* ---------------------------------------------------------------- hero */
+.cg-hero { display: flex; flex-direction: column; }
+.cg-nav { display: flex; align-items: center; justify-content: space-between; height: 40px; }
+.cg-logo { display: flex; align-items: center; min-height: 44px; }
+.cg-logo svg { width: 128px; height: auto; }
+.cg-nav__links { display: none; gap: 32px; font-size: 18px; font-weight: 600; }
+.cg-nav__links a { padding: 10px 0; text-decoration: none; }
+.cg-nav__links a:hover { text-decoration: underline; text-underline-offset: 5px; }
+.cg-menu-btn { width: 44px; height: 44px; margin-right: -9px; padding: 9px; border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink); cursor: pointer; }
+.cg-menu-btn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.cg-menu { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
+.cg-menu a { display: flex; align-items: center; min-height: 48px; padding: 0 16px; border-radius: var(--radius-sm); background: var(--white); font-weight: 600; text-decoration: none; }
+.cg h1 { margin: 26px 0 18px; font-size: min(10.6vw, 72px); line-height: 1; letter-spacing: -.06em; white-space: nowrap; }
+.cg h1 > span { display: block; }
+.cg h1 em { position: relative; z-index: 1; color: var(--coral); font: 400 1.18em/0 var(--font-script); letter-spacing: 0; } /* sits in front of "with" */
+.cg-hero__foot p { margin-bottom: 20px; font-size: 17px; }
+
+/* ---------------------------------------------------------------- quizzes taken, and the way to other quizzes */
+.cg-taken, .cg-see { display: flex; flex-direction: column; justify-content: space-between; min-height: 160px; padding: 18px; }
+.cg-page > .cg-taken, .cg-page > .cg-see { grid-column: auto; }
+.cg-taken .cg-heart { width: 34px; height: 34px; margin-left: -3px; }
+.cg-see { text-decoration: none; transition: filter .15s ease; }
+.cg-see .cg-arrow { align-self: flex-end; background: var(--burgundy); color: var(--pink); }
+
+/* ---------------------------------------------------------------- sample question */
+.cg-question { display: flex; flex-direction: column; }
+.cg-question h2 { margin: 12px 0 26px; }
+.cg-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.cg-chips button { display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 17px; border: 1px solid #3f151a80; border-radius: var(--radius-pill);
+  background: none; color: var(--ink); font: 600 16px/1.35 var(--font-sans); cursor: pointer; }
+.cg-chips svg { display: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cg-chips button[aria-pressed="true"] { border-color: var(--coral); background: var(--coral); }
+.cg-chips button[aria-pressed="true"] svg { display: block; }
+
+/* ---------------------------------------------------------------- post your score */
+.cg-post p { margin-top: 8px; }
+.cg-cards { display: flex; justify-content: center; margin: 28px 0 14px; }
+.cg-card { flex: none; width: min(46.5%, 212px); height: auto; border-radius: 18px; }
+.cg-card--back { transform: rotate(-6deg); }
+.cg-card--front { margin-left: -2%; transform: translateY(8px) rotate(6deg); }
+.cg-card text { text-anchor: middle; font-family: var(--font-serif); font-weight: 500; }
+.cg-card .cg-card__score, .cg-card .cg-card__line { letter-spacing: -.05em; }
+.cg-card .cg-card__line { font-size: 32.5px; }
+.cg-card .cg-card__word { font-size: 13px; }
+.cg-card .cg-card__pill { font: 600 11px var(--font-sans); }
+.cg-card .cg-card__url { font: 500 14.5px var(--font-sans); }
+
+/* ---------------------------------------------------------------- how it works, and why it feels different */
+.cg-three { display: grid; gap: 28px; margin-top: 28px; padding: 0; list-style: none; }
+.cg-three p { margin-top: 10px; }
+.cg-how li { padding-top: 26px; border-top: 1px solid var(--hairline); }
+.cg-why p, .cg-tip p { color: var(--quiet); }
+.cg-icon { width: 32px; height: 32px; margin: 0 0 18px -3px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------------------------------------------------------------- closing */
+.cg-close { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 56px 14px; text-align: center; }
+.cg-close h2 { text-wrap: balance; }
+.cg-close p { margin-top: 10px; font-size: 17px; }
+.cg-close .cg-btn { width: 100%; max-width: 420px; }
+.cg-halves { flex: none; width: 112px; height: auto; }
+
+/* ---------------------------------------------------------------- tip, sponsor and footer */
+.cg-tip p { margin-top: 10px; }
+.cg-tip__buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.cg-sponsor { padding: 34px var(--pad) 24px; }
+.cg .sponsor-card { gap: 8px; }
+.cg .sponsor-label { font-size: 16px; font-weight: 600; line-height: 1.35; }
+.cg .sponsor-title { font: 500 var(--title-s)/1.16 var(--font-serif); letter-spacing: -.03em; }
+.cg .sponsor-text, .cg .sponsor-label, .cg .sponsor-note { color: var(--on-ground-quiet); }
+.cg .sponsor-cta { margin: 8px 0 4px; border-color: var(--on-ground); background: none; color: var(--on-ground); }
+.cg .sponsor-note { font-size: 15px; }
+.cg-foot { display: flex; align-items: center; justify-content: space-between; width: calc(min(100%, var(--page-max)) - 2 * (var(--gap) + var(--pad))); margin: 0 auto; padding: 16px 0 24px;
+  border-top: 1px solid var(--hairline); color: var(--on-ground-quiet); font-size: 15px; }
+.cg-foot nav { display: flex; gap: 20px; }
+.cg-foot a { padding: 12px 0; color: var(--on-ground); font-size: 14px; text-underline-offset: 3px; }
+
+/* Phones: "Post your score" is red and comes after "Why it feels different", as in the Figma phone screen. */
+@media (max-width: 719.98px) {
+  .cg-post { order: 1; background: var(--coral); }
+  .cg-close, .cg-tip, .cg-sponsor { order: 2; }
+}
+@media (max-width: 350px) { .cg h1 { font-size: 10vw; } .cg-number { font-size: 38px; } .cg-label { font-size: 14px; } }
+
+/* ---------------------------------------------------------------- tablet */
+@media (min-width: 720px) {
+  .cg { --gap: 10px; --pad: 30px; --radius: 34px; --title-l: 48px; --title-m: 30px; --title-s: 23px; --body: 17px; }
+  .cg-nav { height: 48px; }
+  .cg-nav__links { display: flex; }
+  .cg-menu-btn, .cg-menu { display: none; }
+  .cg-logo svg { width: 168px; }
+  .cg h1 { margin: 56px 0; font-size: 84px; }
+  .cg-hero__foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
+  .cg-hero__foot p { flex: 1; max-width: 540px; margin: 0; font-size: 20px; }
+  .cg-hero .cg-btn, .cg-close .cg-btn { width: 280px; }
+  .cg-taken, .cg-see { min-height: 220px; padding: var(--pad); }
+  .cg-number { font-size: 60px; }
+  .cg-label { font-size: 18px; }
+  .cg-label-s { font-size: 16px; }
+  .cg-page > .cg-question, .cg-page > .cg-post { grid-column: auto; }
+  .cg-three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+}
+
+/* ---------------------------------------------------------------- desktop: Figma sizes at 1440 wide, shrinking in step below that */
+@media (min-width: 1000px) {
+  .cg { --u: min(calc(100vw / 1440), 1px); --gap: 12px; --pad: calc(var(--u) * 40); --radius: 40px;
+    --title-l: calc(var(--u) * 64); --title-m: calc(var(--u) * 40); --title-s: max(22px, calc(var(--u) * 26)); }
+  .cg-page { grid-template-columns: minmax(0, 702fr) minmax(0, 226fr) minmax(0, 464fr); } /* 702 | 226 | 464: hero is the first two, "post your score" the last two */
+  .cg-page > .cg-hero { grid-column: 1 / 3; grid-row: 1 / span 2; min-height: calc(var(--u) * 640); }
+  .cg-page > .cg-taken, .cg-page > .cg-see { grid-column: 3; min-height: calc(var(--u) * 314); }
+  .cg-page > .cg-question { grid-column: 1; }
+  .cg-page > .cg-post { grid-column: 2 / -1; }
+
+  .cg h1 { margin: auto 0; font-size: calc(var(--u) * 84); }
+  .cg-taken .cg-heart { width: 46px; height: 46px; }
+  .cg-number { font-size: calc(var(--u) * 72); }
+
+  .cg-question, .cg-post { min-height: calc(var(--u) * 380); }
+  .cg-question h2 { max-width: calc(var(--u) * 460); margin-top: 16px; }
+  .cg-post { display: flex; align-items: center; }
+  .cg-post > div:first-child { width: calc(var(--u) * 206); }
+  .cg-cards { position: absolute; top: calc(var(--u) * 47); right: calc(var(--u) * 44); margin: 0; }
+  .cg-card { width: calc(var(--u) * 212); border-radius: calc(var(--u) * 18); }
+  .cg-card--front { margin-left: calc(var(--u) * -18); transform: rotate(6deg); }
+
+  .cg-three { gap: 40px; margin-top: 32px; }
+  .cg-how { padding: calc(var(--u) * 72) var(--pad); }
+  .cg-why .cg-three { margin-top: 40px; }
+  .cg-why .cg-icon { margin-bottom: 28px; }
+
+  .cg-close { flex-direction: row; gap: calc(var(--u) * 56); padding: calc(var(--u) * 80) var(--pad); text-align: left; }
+  .cg-close > div { flex: 1; }
+  .cg-close h2 { max-width: calc(var(--u) * 640); text-wrap: wrap; }
+  .cg-close p { font-size: 20px; }
+  .cg-halves { width: calc(var(--u) * 160); margin: 0 calc(var(--u) * 34); }
+
+  .cg-sponsor { padding: 40px var(--pad) 12px; }
+}
+
+/* ---------------------------------------------------------------- wide screens: the blocks stretch, what's inside keeps its size */
+@media (min-width: 1441px) {
+  .cg-three p { max-width: calc(var(--u) * 420); }
+  .cg-tip p, .cg .sponsor-text { max-width: calc(var(--u) * 1240); }
+}
+/* Past 1920 everything grows together, by up to a fifth, and then stops at --page-max (1920 x 1.2). */
+@media (min-width: 1921px) {
+  .cg { --u: min(calc(100vw / 1920), 1.2px); --gap: calc(var(--u) * 12); --radius: calc(var(--u) * 40); --body: calc(var(--u) * 17); }
+  .cg-nav { height: calc(var(--u) * 48); }
+  .cg-logo svg { width: calc(var(--u) * 168); }
+  .cg-nav__links { gap: calc(var(--u) * 32); }
+  .cg-nav__links, .cg-label, .cg-btn { font-size: calc(var(--u) * 18); }
+  .cg-hero__foot p, .cg-close p { font-size: calc(var(--u) * 20); }
+  .cg-hero__foot p { max-width: calc(var(--u) * 540); }
+  .cg-label-s, .cg-chips button, .cg-small-btn, .cg .sponsor-cta, .cg .sponsor-label { font-size: calc(var(--u) * 16); }
+  .cg-hero .cg-btn, .cg-close .cg-btn { width: calc(var(--u) * 280); height: calc(var(--u) * 60); padding: 0 calc(var(--u) * 8) 0 calc(var(--u) * 26); }
+  .cg-arrow { width: calc(var(--u) * 44); height: calc(var(--u) * 44); }
+  .cg-arrow svg { width: calc(var(--u) * 21); height: calc(var(--u) * 21); }
+  .cg-taken .cg-heart { width: calc(var(--u) * 46); height: calc(var(--u) * 46); }
+  .cg-chips button { height: calc(var(--u) * 46); padding: 0 calc(var(--u) * 17); }
+  .cg-small-btn, .cg .sponsor-cta { min-height: calc(var(--u) * 44); padding: 0 calc(var(--u) * 18); }
+  .cg-icon { width: calc(var(--u) * 32); height: calc(var(--u) * 32); }
+  .cg .sponsor-note, .cg-foot { font-size: calc(var(--u) * 15); }
+  .cg-foot a { font-size: calc(var(--u) * 14); }
+}
+@media (prefers-reduced-motion: reduce) { .cg-btn, .cg-see { transition: none; } }
+
+/* ---------------------------------------------------------------- small movements
+   index.html adds .mv to the page only when the visitor hasn't asked for less motion. */
+
+/* 1. The two halves of the heart meet, then beat once. */
+.mv .cg-halves { overflow: visible; transform-origin: 50% 60%; }
+.mv .cg-halves path:first-child { transform: translateX(-13px); }
+.mv .cg-halves path:last-child { transform: translateX(13px); }
+.mv .cg-halves.in path { transform: none; transition: transform .5s cubic-bezier(.5, 0, .2, 1); }
+.mv .cg-halves.in { animation: cg-beat .42s .47s ease-in-out; }
+@keyframes cg-beat { 40% { transform: scale(1.08); } }
+
+/* 2. The score cards spread from a stack. */
+.mv .cg-cards:not(.in) .cg-card--back { transform: translateX(47%) rotate(-1deg); }
+.mv .cg-cards:not(.in) .cg-card--front { transform: translateX(-47%) rotate(1deg); }
+.mv .cg-cards.in .cg-card { transition: transform .65s cubic-bezier(.2, 1.2, .4, 1); }
+
+/* 3. The answers: a small bounce, and the tick draws itself. */
+.mv .cg-chips svg { display: block; width: 0; margin-right: -6px; stroke-dasharray: 20; stroke-dashoffset: 20; transition: width .2s ease, margin .2s ease; }
+.mv .cg-chips button { transition: background-color .2s ease, border-color .2s ease; }
+.mv .cg-chips button[aria-pressed="true"] svg { width: 18px; margin-right: 0; stroke-dashoffset: 0; }
+.mv .cg-chips button.pop { animation: cg-pop .32s ease-out; }
+.mv .cg-chips button.pop[aria-pressed="true"] svg { animation: cg-tick .3s .1s ease-out backwards; }
+@keyframes cg-pop { 30% { transform: scale(.94); } 70% { transform: scale(1.04); } }
+@keyframes cg-tick { from { stroke-dashoffset: 20; } }
+
+/* 4. The arrows nudge, and buttons press in. */
+.mv .cg-btn, .mv .cg-see { transition: filter .15s ease, transform .15s ease; }
+.mv .cg-arrow svg { transition: transform .22s cubic-bezier(.3, 1.4, .5, 1); }
+.mv .cg-btn:active { transform: scale(.97); }
+.mv .cg-see:active { transform: scale(.985); }
+@media (hover: hover) {
+  .mv .cg-btn:hover .cg-arrow svg, .mv .cg-see:hover .cg-arrow svg { transform: translateX(4px); }
+  .mv .cg-cards.in .cg-card:hover { z-index: 1; transform: translateY(-5px) scale(1.05); transition: transform .28s cubic-bezier(.3, 1.2, .5, 1); }
+}
+
+/* 5. "actually" is written by hand, stroke by stroke. The drawing sits exactly over the real word, which returns at the end. */
+.mv .cg h1 em { display: inline-block; }
+/* An empty box in the line of text, so the drawing shares the word's baseline. */
+.cg-pen { position: relative; display: inline-block; width: 0; height: 0; }
+.cg-pen svg { position: absolute; top: -.85em; left: -.1em; width: 4.1em; height: 1.25em; overflow: visible; pointer-events: none; }
+.cg-pen g path { visibility: hidden; fill: none; stroke: var(--coral); stroke-width: 122; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; stroke-dashoffset: 1; }
+.mv:not(.written) .cg h1 em { color: transparent; }
+.mv.write .cg-pen g path { animation: cg-write linear forwards; }
+@keyframes cg-write { from { visibility: visible; stroke-dashoffset: 1; } to { visibility: visible; stroke-dashoffset: 0; } }
+.mv.written .cg-pen, :root:not(.mv) .cg-pen { display: none; }

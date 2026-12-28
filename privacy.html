@@ -4,87 +4,73 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Privacy notice</title>
-  <meta name="theme-color" content="#1a0a0e">
+  <meta name="theme-color" content="#3f151a">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
-  <meta name="description" content="What we collect when you create or take a compatibility quiz, who can see it, how long we keep it, and your rights.">
+  <meta name="description" content="What you share when you create or take a compatibility quiz, who can see it, how long we keep it, and your rights.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Compatible">
   <meta property="og:url" content="https://compatiblequiz.com/privacy.html">
   <meta property="og:title" content="Privacy notice &middot; Compatible">
-  <meta property="og:description" content="What we collect when you create or take a compatibility quiz, who can see it, how long we keep it, and your rights.">
+  <meta property="og:description" content="What you share when you create or take a compatibility quiz, who can see it, how long we keep it, and your rights.">
   <meta property="og:image" content="https://compatiblequiz.com/og-image.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Compatible logo above the words: Find out who you&rsquo;re actually compatible with">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/app.css">
-  <style>
-    .prose h3 { font-family: 'Inter', sans-serif; font-size: 0.95rem; font-weight: 600; color: var(--cream); margin: 1.1rem 0 0.25rem; }
-    .prose strong { color: var(--cream-muted); font-weight: 600; }
-    .prose li + li { margin-top: 0.35rem; }
-    .summary { background: rgba(255,255,255,0.04); border: 1px solid var(--glass-border); border-radius: 16px; padding: 1rem 1.25rem; margin: 1.25rem 0 0.5rem; }
-    .summary ul { margin: 0; }
-    .toc { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 1rem 0 0; font-size: 0.85rem; }
-    .toc a { color: var(--rose-light); text-decoration: none; }
-    .toc a:hover { text-decoration: underline; }
-    mark.fill { background: rgba(212, 165, 116, 0.25); color: var(--cream); padding: 0 0.25em; border-radius: 4px; }
-  </style>
+  <link rel="preload" href="/fonts/montagu-slab-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/google-sans-flex-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/mosaic.css">
+  <link rel="stylesheet" href="/css/tiles.css">
+  <link rel="stylesheet" href="/css/quiz.css">
+  <link rel="stylesheet" href="/css/explore.css">
+  <link rel="stylesheet" href="/css/small.css">
 </head>
-<body>
-  <div class="orb orb-1"></div>
-  <div class="orb orb-2"></div>
-
-  <div class="shell">
-    <header class="topbar">
-      <div class="wrap narrow">
-        <a class="brand" href="/"><img class="brand-mark" src="/img/logo-mark.svg" width="30" height="30" alt=""><span data-app-name>Compatible</span></a>
-      </div>
-    </header>
-
-    <main class="page">
-      <div class="wrap narrow">
-        <article class="panel prose">
-          <h1>Privacy notice</h1>
-          <p class="fine">Last updated: 26 December 2026</p>
-
-          <div class="summary">
-            <p><strong>The short version</strong></p>
-            <ul>
+<body class="mo-site tl qz">
+  <main id="app" class="s-privacy">
+    <div class="x-grid">
+      <section class="tl-tile tl-tile--pink x-head">
+        <div class="q-top">
+          <a class="q-logo" href="/" aria-label="Compatible, home"><svg viewBox="0 0 657 143" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>
+          <nav class="x-nav" aria-label="Main">
+            <a href="/explore.html">Explore</a>
+            <a href="/login.html">Sign in</a>
+          </nav>
+        </div>
+        <div class="s-title"><h1>Privacy notice</h1>
+          <p>Last updated: 26 December 2026</p></div>
+        <details class="s-toc"><summary>On this page</summary>
+          <nav aria-label="On this page"><a href="#who">Who we are</a><a href="#collect">What you share with us</a><a href="#why">Why, and on what basis</a><a href="#sensitive">Personal topics</a><a href="#matching">How matching works</a><a href="#share">Who can see it</a><a href="#transfers">Where it&rsquo;s stored</a><a href="#browser">Your browser</a><a href="#keep">How long we keep it</a><a href="#security">Security</a><a href="#rights">Your rights</a><a href="#age">Age</a><a href="#changes">Changes</a></nav></details>
+      </section>
+      <div class="s-text">
+      <section class="tl-tile tl-tile--coral s-short"><h2>The short version</h2>
+        <ul>
               <li>Taking a quiz is anonymous: we store your age and answers, not your name.</li>
               <li>We only ask how to reach you if you match, and only share it with the quiz&rsquo;s creator after you tick the box agreeing to it.</li>
               <li>The creator&rsquo;s answers are never shown to you, and yours are only used to check compatibility with that one creator.</li>
               <li>No ads, no selling data, no tracking cookies.</li>
               <li>You can ask us to show you or delete your data at any time.</li>
             </ul>
-          </div>
-
-          <nav class="toc" aria-label="On this page">
-            <a href="#who">Who we are</a><a href="#collect">What we collect</a><a href="#why">Why, and on what basis</a>
-            <a href="#sensitive">Personal topics</a><a href="#matching">How matching works</a><a href="#share">Who can see it</a>
-            <a href="#transfers">Where it&rsquo;s stored</a><a href="#browser">Your browser</a><a href="#keep">How long we keep it</a>
-            <a href="#security">Security</a><a href="#rights">Your rights</a><a href="#age">Age</a><a href="#changes">Changes</a>
-          </nav>
-
-          <h2 id="who">Who we are</h2>
-          <p>This website is run by Compatible. We decide how your information is used, which makes us the &ldquo;data controller&rdquo;. For anything about your data, email <a class="link" data-privacy-email href="#">[privacy email]</a>.</p>
-          <p>Each quiz is made by an individual creator. When you leave your details for a creator, they receive them as a private person, and how they use them to contact you is between you and them.</p>
-
-          <h2 id="collect">What we collect</h2>
+      </section>
+      <article class="tl-tile tl-tile--cream s-body">
+        <section id="who" class="s-sec">
+          <h2>Who we are</h2>
+          <div><p>This website is run by Compatible. We decide how your information is used, which makes us the &ldquo;data controller&rdquo;. For anything about your data, email <a class="link" data-privacy-email href="#">[privacy email]</a>.</p>
+          <p>Each quiz is made by an individual creator. When you leave your details for a creator, they receive them as a private person, and how they use them to contact you is between you and them.</p></div>
+        </section>
+        <section id="collect" class="s-sec">
+          <h2>What you share with us</h2>
+          <div><p>Your information stays yours. Here&rsquo;s what Compatible uses to run quizzes and find matches, including a few things we pick up automatically.</p>
           <h3>If you create a quiz</h3>
           <ul>
             <li>Your email address, to sign you in and, if you switch it on, to email you about new matches.</li>
             <li>If you sign in with Google: Google confirms your email address and also sends us your name and profile picture. We only use your email address. Your name and picture are kept with your sign-in details but aren&rsquo;t shown or used.</li>
             <li>Your confirmation that you&rsquo;re 18 or older, and when you gave it.</li>
             <li>The country you&rsquo;re connecting from (see below).</li>
-            <li>Your quiz: the name you show, your link, your questions, the answers you&rsquo;d accept, how much each matters, your age range, who you&rsquo;re looking for (men, women or everyone) and your match threshold. Who you&rsquo;re looking for is private: it&rsquo;s never shown on your quiz or sent to visitors.</li>
-            <li>Whether you&rsquo;ve switched on &ldquo;Show my quiz to people near me&rdquo;. It&rsquo;s off unless you switch it on. When it&rsquo;s on, your live quiz appears on the Explore page, where visitors can browse quizzes by country, and we may suggest it to visitors in the same country as you after they finish someone else&rsquo;s quiz. Visitors see your quiz&rsquo;s name and headline, as they would from your link, and which country it&rsquo;s from, but never your email address or who you&rsquo;re looking for.</li>
+            <li>Your quiz: the name you show, your link, your questions, the answers you&rsquo;d accept, how much each matters, your age range, who you&rsquo;re looking for (men, women or everyone) and your match threshold. Your age range is shown on your quiz, so people know before they start. Who you&rsquo;re looking for is private: it&rsquo;s never shown on your quiz or sent to visitors.</li>
+            <li>Whether you&rsquo;ve switched on &ldquo;Show my quiz to people near me&rdquo;. It&rsquo;s off unless you switch it on. When it&rsquo;s on, your live quiz appears on the Explore page, where visitors can browse quizzes by country, and we may suggest it to visitors in the same country as you after they finish someone else&rsquo;s quiz. Visitors see your quiz&rsquo;s name and headline, as they would from your link, which country it&rsquo;s from, and M or F if you show your gender, but never your email address or who you&rsquo;re looking for.</li>
           </ul>
           <h3>If you take a quiz</h3>
           <ul>
@@ -94,7 +80,8 @@
             <li>A scrambled code made from your network address and the quiz, so we can limit each network to 3 tries per quiz per day. The code can&rsquo;t be turned back into your address, and we don&rsquo;t store the address itself.</li>
             <li>A count of how many quizzes you&rsquo;ve taken today, kept under a scrambled code made from your network address, the kind of device you&rsquo;re on (for example iPhone or Android) and the date, so we can limit how many quizzes one person takes a day. The code changes every day, so it can&rsquo;t be used to follow you from one day to the next, and we delete it after two days. If you&rsquo;re signed in, the count is kept with your account instead (under a daily code made from your account), so it&rsquo;s the same in every browser and on every device; quizzes you take while signed in also count on the device you used.</li>
             <li>If you pay for more quizzes in a day: the amount, the currency, Bachs&rsquo;s reference for the payment, when you paid and when the quizzes were added, kept with the same daily scrambled code (or your account, if you bought them while signed in) so the extra quizzes go to you. Your browser keeps a random code for the payment until the quizzes are added. We never see your card or bank details.</li>
-            <li>If you use the Explore page: the age you enter, and your gender if you choose to give it, are used only to look up quizzes you could match. If you&rsquo;re not signed in, we don&rsquo;t save them; your browser remembers them until you close the tab. If you&rsquo;re signed in, we save them to your account so Explore doesn&rsquo;t ask again. Either way, quizzes you open use the same age (and gender, where a quiz asks) instead of asking again, and you can change it before you start. If you&rsquo;re signed in and have a quiz in Explore, the age you saved also decides who sees your quiz first: people whose own quiz asks for your age, or people close to your age. Your age is never shown. Your gender, if you give it, shows on your quiz in Explore as M or F so people can filter by it, unless you untick that. You can change or remove both under &ldquo;About you&rdquo; in your dashboard.</li>
+            <li>If you use the Explore page: the age you enter and who you say you&rsquo;re interested in are used only to look up quizzes you could match. If you&rsquo;re not signed in, we don&rsquo;t save them; your browser remembers them until you close the tab. If you&rsquo;re signed in, we save your age to your account so Explore doesn&rsquo;t ask again. We don&rsquo;t save who you&rsquo;re interested in. Quizzes you open use the same age instead of asking again, and you can change it before you start. If you&rsquo;re signed in and have a quiz in Explore, the age you saved also decides who sees your quiz first: people whose own quiz asks for your age, or people close to your age. Your age is never shown.</li>
+            <li>Explore doesn&rsquo;t ask for your gender. If you&rsquo;ve already given it, either in a quiz that asks or under &ldquo;About you&rdquo; in your dashboard, we also use it to leave out quizzes you couldn&rsquo;t match, and quizzes that ask for it fill it in for you. If it&rsquo;s saved in your dashboard, it also shows on your quiz as M or F, and lets people find your quiz when they choose Men or Women in Explore, unless you untick that. You can change or remove your age and gender there at any time.</li>
             <li>If you report a quiz that was suggested to you: the reason you picked, kept under the same daily scrambled code so one person can&rsquo;t report a quiz many times. We don&rsquo;t store who you are.</li>
           </ul>
           <h3>If you match and agree to share</h3>
@@ -104,10 +91,11 @@
           </ul>
           <h3>What our providers see automatically</h3>
           <p>Like any website, the services that deliver these pages (listed under <a class="link" href="#share">Who can see it</a>) receive your network address and basic browser details when you load a page.</p>
-          <p>Our database provider works out which country your network address is in. We save only that country with your account or quiz attempt, never the address, so we can see which countries the service is used in. We only ever look at it as totals. When you finish a quiz, we also use it to suggest quizzes from people in the same country. To suggest only quizzes you could match, we also use the age and gender you gave in that quiz. Making these suggestions saves nothing new.</p>
-
-          <h2 id="why">Why we use it, and on what basis</h2>
-          <ul>
+          <p>Our database provider works out which country your network address is in. We save only that country with your account or quiz attempt, never the address, so we can see which countries the service is used in. We only ever look at it as totals. When you finish a quiz, we also use it to suggest quizzes from people in the same country. To suggest only quizzes you could match, we also use the age and gender you gave in that quiz. Making these suggestions saves nothing new.</p></div>
+        </section>
+        <section id="why" class="s-sec">
+          <h2>Why we use it, and on what basis</h2>
+          <div><ul>
             <li><strong>To run quizzes and work out matches,</strong> based on your consent. Creators agree when they sign up. Visitors agree when they start a quiz, and again, separately, before sharing contact details.</li>
             <li><strong>To pass your contact to the creator you matched with,</strong> based on the consent you give with the tick box.</li>
             <li><strong>To understand which countries use the service</strong> (country totals only), based on our legitimate interest in improving it.</li>
@@ -117,17 +105,20 @@
             <li><strong>To count how Explore and suggestions are used</strong>: daily totals only, such as how many quizzes were opened from Explore, with nothing about who.</li>
             <li><strong>To suggest other quizzes</strong> at the end of a quiz and on the Explore page: creators&rsquo; quizzes only with their consent (the &ldquo;Show my quiz to people near me&rdquo; switch), and to visitors based on our legitimate interest in helping people find quizzes they can take. A quiz stops being suggested if several people report it.</li>
           </ul>
-          <p>We don&rsquo;t use your information for advertising, we don&rsquo;t sell it, and we don&rsquo;t use it to profile you beyond the quiz you chose to take.</p>
-
-          <h2 id="sensitive">Personal topics in quizzes</h2>
-          <p>Some quizzes ask about personal things such as faith. Under Nigerian data protection law, information about religious beliefs is treated as sensitive. We only use these answers, with your consent, to check whether you and that quiz&rsquo;s creator are compatible. If you&rsquo;d rather not answer a quiz&rsquo;s questions, please don&rsquo;t start it. You can withdraw your consent at any time by asking us to delete your answers.</p>
-          <p>Who a creator is looking for can say something about their sexuality, which the law also treats as sensitive. Creators choose to set it, it&rsquo;s only used for matching, only they can see it, and it&rsquo;s never shown on their quiz. Visitors are never told it, even when they don&rsquo;t match.</p>
-
-          <h2 id="matching">How matching works</h2>
-          <p>Matching is automatic. When you finish, our system compares your answers with the answers the creator said they&rsquo;d accept, weighs each question by how much it matters to them, and checks your age is in their range. No person reviews it. The only effect of the result is whether you&rsquo;re offered the chance to leave your contact details. If you want to know more about how a result was reached, or to challenge it, email us.</p>
-
-          <h2 id="share">Who can see it</h2>
-          <ul>
+          <p>We don&rsquo;t use your information for advertising, we don&rsquo;t sell it, and we don&rsquo;t use it to profile you beyond the quiz you chose to take.</p></div>
+        </section>
+        <section id="sensitive" class="s-sec">
+          <h2>Personal topics in quizzes</h2>
+          <div><p>Some quizzes ask about personal things such as faith. Under Nigerian data protection law, information about religious beliefs is treated as sensitive. We only use these answers, with your consent, to check whether you and that quiz&rsquo;s creator are compatible. If you&rsquo;d rather not answer a quiz&rsquo;s questions, please don&rsquo;t start it. You can withdraw your consent at any time by asking us to delete your answers.</p>
+          <p>Who a creator is looking for can say something about their sexuality, which the law also treats as sensitive. Creators choose to set it, it&rsquo;s only used for matching, only they can see it, and it&rsquo;s never shown on their quiz. Visitors are never told it, even when they don&rsquo;t match.</p></div>
+        </section>
+        <section id="matching" class="s-sec">
+          <h2>How matching works</h2>
+          <div><p>Matching is automatic. When you finish, our system compares your answers with the answers the creator said they&rsquo;d accept, weighs each question by how much it matters to them, and checks your age is in their range. No person reviews it. The only effect of the result is whether you&rsquo;re offered the chance to leave your contact details. If you want to know more about how a result was reached, or to challenge it, email us.</p></div>
+        </section>
+        <section id="share" class="s-sec">
+          <h2>Who can see it</h2>
+          <div><ul>
             <li><strong>The quiz creator</strong> can see the answers and ages submitted to their own quiz, without names or contact details. If you matched and agreed to share, they also see your name, contact, note and answers. Creators never see anything from other creators&rsquo; quizzes.</li>
             <li><strong>Supabase</strong> stores the database and handles sign-in.</li>
             <li><strong>Google,</strong> only if you choose to sign in with Google. Google confirms who you are, so it knows you signed in to this site.</li>
@@ -137,26 +128,31 @@
             <li><strong>Bachs and Selar,</strong> only if you choose to send a tip or pay for more quizzes. Bachs runs the naira tip page and the payment page for more quizzes, and Selar runs the dollar tip page. You enter your details and payment details on their page, under their own privacy policy, and we never see your card details. They tell us the amount and the name or email you entered.</li>
             <li><strong>Instagram, Snapchat, X and WhatsApp:</strong> if a creator opens your profile or a chat with you, that happens on those platforms, under their own privacy policies. Compatible only helps you find each other: anything that happens between you after that, like chats, calls or meeting up, happens outside Compatible, and we aren&rsquo;t responsible for it.</li>
           </ul>
-          <p>We only share information with someone else if the law requires it or it&rsquo;s needed to protect someone&rsquo;s safety.</p>
-
-          <h2 id="transfers">Where it&rsquo;s stored</h2>
-          <p>Our providers store and process data outside Nigeria. The database is hosted by Supabase in Ireland (EU), and Netlify, Google and jsDelivr serve pages from data centres around the world. We use established providers that protect data with security safeguards and contractual commitments.</p>
-
-          <h2 id="browser">Storage in your browser</h2>
-          <p>We don&rsquo;t use cookies for advertising or tracking, and we don&rsquo;t use analytics. Your browser&rsquo;s own storage keeps creators signed in, and remembers whether you&rsquo;ve already taken a quiz so you aren&rsquo;t asked again or shown it as a suggestion. It also keeps the country Explore last saw you in, for up to 30 days, so the tip button opens the right payment page (Bachs in Africa, Selar everywhere else); your device&rsquo;s time zone is used for this too, and neither is sent to us. Clearing your browser data removes it.</p>
-
-          <h2 id="keep">How long we keep it</h2>
-          <ul>
+          <p>We only share information with someone else if the law requires it or it&rsquo;s needed to protect someone&rsquo;s safety.</p></div>
+        </section>
+        <section id="transfers" class="s-sec">
+          <h2>Where it&rsquo;s stored</h2>
+          <div><p>Our providers store and process data outside Nigeria. The database is hosted by Supabase in Ireland (EU), and Netlify, Google and jsDelivr serve pages from data centres around the world. We use established providers that protect data with security safeguards and contractual commitments.</p></div>
+        </section>
+        <section id="browser" class="s-sec">
+          <h2>Storage in your browser</h2>
+          <div><p>We don&rsquo;t use cookies for advertising or tracking, and we don&rsquo;t use analytics. Your browser&rsquo;s own storage keeps creators signed in, and remembers whether you&rsquo;ve already taken a quiz so you aren&rsquo;t asked again or shown it as a suggestion. It also keeps the country Explore last saw you in, for up to 30 days, so the tip button opens the right payment page (Bachs in Africa, Selar everywhere else); your device&rsquo;s time zone is used for this too, and neither is sent to us. Clearing your browser data removes it.</p></div>
+        </section>
+        <section id="keep" class="s-sec">
+          <h2>How long we keep it</h2>
+          <div><ul>
             <li><strong>Contact details from a match</strong> are kept until the creator deletes the match or their quiz, or until you ask us to delete them.</li>
             <li><strong>Quiz answers</strong> are kept for as long as the quiz exists, so the creator&rsquo;s results stay accurate. Deleting a quiz deletes every answer and match connected to it.</li>
             <li><strong>Creator accounts</strong> are kept until you ask us to delete yours.</li>
-          </ul>
-
-          <h2 id="security">Security</h2>
-          <p>All connections are encrypted. Database rules mean a creator can only read their own quiz&rsquo;s data, visitors can&rsquo;t read anyone&rsquo;s data, and a creator&rsquo;s preferred answers never leave the server. Contact details can only be left after a genuine match, and they have to be claimed within two hours. No system is perfectly secure. If a breach affects you, we&rsquo;ll tell you and the Nigeria Data Protection Commission as the law requires.</p>
-
-          <h2 id="rights">Your rights</h2>
-          <p>You can ask us to:</p>
+          </ul></div>
+        </section>
+        <section id="security" class="s-sec">
+          <h2>Security</h2>
+          <div><p>All connections are encrypted. Database rules mean a creator can only read their own quiz&rsquo;s data, visitors can&rsquo;t read anyone&rsquo;s data, and a creator&rsquo;s preferred answers never leave the server. Contact details can only be left after a genuine match, and they have to be claimed within two hours. No system is perfectly secure. If a breach affects you, we&rsquo;ll tell you and the Nigeria Data Protection Commission as the law requires.</p></div>
+        </section>
+        <section id="rights" class="s-sec">
+          <h2>Your rights</h2>
+          <div><p>You can ask us to:</p>
           <ul>
             <li>confirm whether we hold data about you, and give you a copy;</li>
             <li>correct anything that&rsquo;s wrong;</li>
@@ -166,17 +162,24 @@
             <li>withdraw your consent (this doesn&rsquo;t affect anything done before you withdrew).</li>
           </ul>
           <p>Email <a class="link" data-privacy-email href="#">[privacy email]</a>. Because taking a quiz is anonymous, tell us which quiz it was, roughly when, and the name and contact you left (if any), so we can find your data. We may ask you to confirm it&rsquo;s you. We aim to respond within 30 days.</p>
-          <p>If you&rsquo;re unhappy with how we handle your data, you can complain to the <a class="link" href="https://ndpc.gov.ng" target="_blank" rel="noopener">Nigeria Data Protection Commission</a>. If you live outside Nigeria, you can also contact the data protection authority where you live.</p>
-
-          <h2 id="age">Age</h2>
-          <p>This service is only for people aged 18 and over. Both creators and visitors confirm their age, and the system turns away anyone who says they&rsquo;re younger. If we learn we hold data from someone under 18, we delete it.</p>
-
-          <h2 id="changes">Changes to this notice</h2>
-          <p>If we change how we use your information, we&rsquo;ll update this page and the date at the top. For significant changes, we&rsquo;ll also let creators know by email.</p>
-        </article>
+          <p>If you&rsquo;re unhappy with how we handle your data, you can complain to the <a class="link" href="https://ndpc.gov.ng" target="_blank" rel="noopener">Nigeria Data Protection Commission</a>. If you live outside Nigeria, you can also contact the data protection authority where you live.</p></div>
+        </section>
+        <section id="age" class="s-sec">
+          <h2>Age</h2>
+          <div><p>This service is only for people aged 18 and over. Both creators and visitors confirm their age, and the system turns away anyone who says they&rsquo;re younger. If we learn we hold data from someone under 18, we delete it.</p></div>
+        </section>
+        <section id="changes" class="s-sec">
+          <h2>Changes to this notice</h2>
+          <div><p>If we change how we use your information, we&rsquo;ll update this page and the date at the top. For significant changes, we&rsquo;ll also let creators know by email.</p></div>
+        </section>
+      </article>
       </div>
-    </main>
-  </div>
+    </div>
+    <footer class="x-foot">
+      <p>&copy; Compatible</p>
+      <p><a href="/">Home</a><a href="/explore.html">Explore</a><a href="/terms.html">Terms</a></p>
+    </footer>
+  </main>
 
   <script type="module">
     import { CONFIG } from '/js/config.js';
@@ -185,6 +188,11 @@
       a.textContent = CONFIG.PRIVACY_CONTACT;
       a.href = `mailto:${CONFIG.PRIVACY_CONTACT}`;
     });
+    // The contents list is folded away on a phone and always open beside the text.
+    const wide = matchMedia('(min-width: 900px)');
+    const fold = () => { document.querySelector('.s-toc').open = wide.matches; };
+    fold();
+    wide.addEventListener('change', fold);
   </script>
 </body>
 </html>

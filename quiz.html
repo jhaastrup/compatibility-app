@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Are you a match? &mdash; Compatibility quiz</title>
-  <meta name="theme-color" content="#1a0a0e">
+  <meta name="theme-color" content="#3f151a">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -19,14 +19,14 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Compatible logo above the words: Are we compatible? Take my quiz and find out.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/quiz.css">
+  <link rel="preload" href="/fonts/montagu-slab-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/google-sans-flex-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/mosaic.css">
+  <link rel="stylesheet" href="/css/tiles.css">
+  <link rel="stylesheet" href="/css/quiz.css?v=6">
 </head>
-<body class="center qz">
-  <main id="app" class="card" aria-live="polite">
+<body class="mo-site tl qz">
+  <main id="app" aria-live="polite">
     <div class="spinner" role="status" aria-label="Loading"></div>
   </main>
 

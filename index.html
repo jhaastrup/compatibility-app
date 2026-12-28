@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Compatible &mdash; find out who you&rsquo;re actually compatible with</title>
-  <meta name="theme-color" content="#1a0a0e">
+  <meta name="theme-color" content="#3f151a">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -21,139 +21,193 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Compatible logo above the words: Find out who you&rsquo;re actually compatible with">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/app.css">
-  <link rel="stylesheet" href="/css/landing.css">
+  <link rel="preload" href="/fonts/montagu-slab-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/google-sans-flex-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/gveret-levin-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/mosaic.css">
+  <link rel="stylesheet" href="/css/common-ground.css">
+  <script>
+    // Small movements (styles at the end of css/common-ground.css), only if the visitor hasn't asked for less motion.
+    // Set before the page is drawn, so nothing flashes. "actually" is written once per visit.
+    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('mv');
+      try { if (sessionStorage.getItem('compatible-written')) document.documentElement.classList.add('written'); } catch { /* write it again */ }
+    }
+  </script>
 </head>
-<body class="lp-body">
-  <div class="shell">
-    <header class="topbar">
-      <div class="wrap">
-        <a class="brand" href="/"><img class="brand-mark" src="/img/logo-mark.svg" width="30" height="30" alt=""><span data-app-name>Compatible</span></a>
-        <div class="top-actions">
-          <a class="btn btn-ghost btn-sm" href="/explore">Explore</a>
-          <a class="btn btn-ghost btn-sm" href="/login.html" id="nav-signin">Sign in</a>
-          <a class="btn btn-sm tip-pill" data-tip data-tip-link hidden aria-label="Tip to support Compatible"><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg><span class="tip-word">Tip</span></a>
-        </div>
+<body class="mo-site cg">
+  <main class="cg-page">
+
+    <section class="cg-tile cg-tile--cream cg-hero" aria-labelledby="cg-title">
+      <header class="cg-nav">
+        <a class="cg-logo" href="/" aria-label="Compatible, home"><svg viewBox="0 0 657 143" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>
+        <nav class="cg-nav__links" aria-label="Main">
+          <a href="/explore.html">Explore</a>
+          <a href="/login.html" data-nav-signin>Sign in</a>
+          <a data-tip data-tip-link hidden aria-label="Tip to support Compatible">Tip</a>
+        </nav>
+        <button type="button" class="cg-menu-btn" id="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16"/></svg></button>
+      </header>
+      <nav class="cg-menu" id="menu" aria-label="Menu" hidden>
+        <a href="/explore.html">Explore</a>
+        <a href="/login.html" data-nav-signin>Sign in</a>
+        <a data-tip data-tip-link hidden>Tip</a>
+      </nav>
+      <h1 id="cg-title"><span>Find out who</span> <span>you&rsquo;re <em>actually</em></span> <span>compatible with</span></h1>
+      <div class="cg-hero__foot">
+        <p>Write the questions that matter to you, share one link, and only hear from people who match.</p>
+        <a class="cg-btn" href="/login.html" id="cta-main">Create your quiz<span class="cg-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
       </div>
-    </header>
+    </section>
 
-    <main class="page lp">
-      <div class="wrap">
-        <section class="lp-hero">
-          <div class="lp-hero-text screen-enter">
-            <!-- Live totals replace these when the page loads (get_site_stats, refreshed every 15 minutes).
-                 These typed-in numbers only show if that can't be reached. -->
-            <p class="lp-proof"><span class="lp-proof-dot" aria-hidden="true"></span><span><span data-stat="quizzes-long">205,000+</span> quizzes taken in <span data-stat="countries">183</span> countries</span></p>
-            <h1 class="lp-title">Find out who you&rsquo;re <em>actually</em> compatible with</h1>
-            <p class="lp-lead">Write the questions that matter to you, share one link, and only hear from people who match.</p>
-            <div class="lp-ctas">
-              <a class="lp-btn lp-btn-rose" href="/login.html" id="cta-main">Make your quiz, free</a>
-              <a class="lp-btn lp-btn-soft" href="/explore">Take someone&rsquo;s quiz</a>
-            </div>
-            <p class="lp-fine">18+ only &middot; takes about 3 minutes to set up</p>
-          </div>
+    <!-- Live totals replace the numbers on this page when it loads (get_site_stats, refreshed every
+         15 minutes). These typed-in numbers only show if that can't be reached. -->
+    <div class="cg-tile cg-tile--coral cg-taken">
+      <svg class="cg-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z"/></svg>
+      <p><b class="cg-number" data-stat="quizzes-short">555k+</b> <span class="cg-label">quizzes taken</span></p>
+    </div>
+    <a class="cg-tile cg-tile--pink cg-see" href="/explore.html"><span class="cg-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="cg-title-m">See other quizzes</span></a>
 
-          <div class="lp-preview" aria-hidden="true">
-            <div class="lp-q-card">
-              <div class="lp-q-bar"><span></span></div>
-              <p class="lp-q-count">Question 3 of 6</p>
-              <p class="lp-q-text">Do you want children?</p>
-              <p class="lp-q-opt is-picked">Yes</p>
-              <p class="lp-q-opt">Maybe someday</p>
-              <p class="lp-q-opt">No</p>
-            </div>
-            <div class="lp-m-card">
-              <p class="lp-m-label">It&rsquo;s a match</p>
-              <p class="lp-m-score">92%</p>
-              <p class="lp-m-text">You and Tobi line up on what matters most.</p>
-            </div>
-          </div>
-        </section>
-
-        <section class="lp-stats" aria-label="Compatible so far">
-          <div class="lp-stat"><b data-stat="quizzes-short">205k+</b><span>quizzes taken</span></div>
-          <div class="lp-stat"><b data-stat="matches-short">68k+</b><span>matches</span></div>
-          <div class="lp-stat"><b data-stat="countries">183</b><span>countries</span></div>
-        </section>
-
-        <section class="lp-section" id="how" aria-labelledby="how-title">
-          <h2 class="lp-h2" id="how-title">How it works</h2>
-          <ol class="lp-steps">
-            <li class="lp-step">
-              <span class="lp-step-num" aria-hidden="true">1</span>
-              <div><h3>Build your quiz</h3><p>Pick ready-made questions or write your own, and tick the answers you&rsquo;d accept.</p></div>
-            </li>
-            <li class="lp-step">
-              <span class="lp-step-num" aria-hidden="true">2</span>
-              <div><h3>Share one link</h3><p>Put it in your bio or WhatsApp status. Nobody sees your answers, so they can&rsquo;t game it.</p></div>
-            </li>
-            <li class="lp-step">
-              <span class="lp-step-num" aria-hidden="true">3</span>
-              <div><h3>Only matches reach you</h3><p>They leave their Instagram, Snapchat, X or WhatsApp. You decide whether to say hi.</p></div>
-            </li>
-          </ol>
-        </section>
-
-        <section class="lp-section" aria-labelledby="why-title">
-          <h2 class="lp-h2" id="why-title">Why it feels different</h2>
-          <div class="lp-why">
-            <div class="lp-why-row">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-              <div><h3>Your answers stay private</h3><p>Scoring happens on our server. Visitors only learn whether they matched, never what you answered.</p></div>
-            </div>
-            <div class="lp-why-row">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>
-              <div><h3>Dealbreakers, not points</h3><p>Mark what truly matters and choose how close a match needs to be.</p></div>
-            </div>
-            <div class="lp-why-row">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-              <div><h3>Socials, not phone numbers</h3><p>Matches leave a handle (or WhatsApp or email, if you allow it). They agree before anything is shared.</p></div>
-            </div>
-          </div>
-        </section>
-
-        <section class="lp-band">
-          <h2>Ready to see who matches?</h2>
-          <a class="lp-btn lp-btn-cream" href="/login.html">Make your quiz</a>
-        </section>
-
-        <section class="lp-support" data-tip hidden aria-labelledby="support-title">
-          <div class="lp-support-head">
-            <span class="lp-support-avatar" aria-hidden="true">A</span>
-            <h2 id="support-title">Keep Compatible free</h2>
-          </div>
-          <p>Hi, I&rsquo;m Adejoke. I built Compatible on my own and it&rsquo;s free for everyone. Tips pay for the servers that keep it fast and let more people take quizzes each day.</p>
-          <div class="lp-support-btns">
-            <a class="lp-btn lp-btn-gold" data-tip-link><svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg><span data-tip-label>Tip</span></a>
-          </div>
-        </section>
-
-        <div class="sponsor-slot lp-sponsor" data-sponsor="home" hidden></div>
+    <section class="cg-tile cg-tile--pink cg-question" aria-labelledby="sample-q">
+      <p class="cg-label-s">Question 3 of 6</p>
+      <h2 class="cg-title-l" id="sample-q">Do you want children?</h2>
+      <div class="cg-chips" id="sample-chips" role="group" aria-labelledby="sample-q">
+        <button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>Yes</button>
+        <button type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>Maybe someday</button>
+        <button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>No</button>
       </div>
-    </main>
-
-    <footer class="footer">
-      <div class="wrap">
-        <p class="fine">&copy; <span id="year"></span> <span data-app-name>Compatible</span></p>
-        <p class="fine"><a class="link" href="/privacy.html">Privacy</a></p>
+    </section>
+    <section class="cg-tile cg-tile--cream cg-post" aria-labelledby="post-title">
+      <div>
+        <h2 class="cg-title-l" id="post-title">Post your score</h2>
+        <p>Every quiz ends with a picture made to share.</p>
       </div>
-    </footer>
-  </div>
+      <div class="cg-cards">
+        <svg class="cg-card cg-card--back" viewBox="0 0 390 520" style="background:#fdf0ac" role="img" aria-label="Sample score card: 61% compatible. “Just friends.” Sure you are."><svg x="117" y="34" width="156" height="34" viewBox="0 0 657 143" color="#472a0e"><use href="/img/logo.svg#logo"/></svg><circle cx="173.7" cy="231.5" r="128" fill="#f0cba2"/><circle cx="218.3" cy="231.5" r="128" fill="#e39b53"/><path d="M196 105.5A128 128 0 0 1 196 357.5A128 128 0 0 1 196 105.5Z" fill="#472a0e"/><text class="cg-card__score" x="193" y="255.6" font-size="88.8" fill="#fdf6d0">61%</text><text class="cg-card__word" x="197" y="277.6" fill="#fdf6d0">compatible</text><rect x="51.1" y="134.7" width="49" height="29" rx="14.5" fill="#fdf0ac"/><rect x="54.1" y="137.7" width="43" height="23" rx="11.5" fill="#f0cba2"/><text class="cg-card__pill" x="75.6" y="153.2" fill="#472a0e">You</text><rect x="289.9" y="299.3" width="53" height="29" rx="14.5" fill="#fdf0ac"/><rect x="292.9" y="302.3" width="47" height="23" rx="11.5" fill="#e39b53"/><text class="cg-card__pill" x="316.4" y="317.8" fill="#472a0e">Them</text><text class="cg-card__line" x="195" y="412" fill="#472a0e">“Just friends.”</text><text class="cg-card__line" x="195" y="447" fill="#472a0e">Sure you are.</text><text class="cg-card__url" x="195" y="491" fill="#472a0e">compatiblequiz.com</text></svg>
+        <svg class="cg-card cg-card--front" viewBox="0 0 390 520" style="background:#a0e2ab" role="img" aria-label="Sample score card: 95% compatible. Send us a wedding invite, okay?"><svg x="117" y="34" width="156" height="34" viewBox="0 0 657 143" color="#022b15"><use href="/img/logo.svg#logo"/></svg><circle cx="189.8" cy="231.5" r="128" fill="#e7feea"/><circle cx="202.2" cy="231.5" r="128" fill="#267f47"/><path d="M196 103.7A128 128 0 0 1 196 359.3A128 128 0 0 1 196 103.7Z" fill="#022b15"/><text class="cg-card__score" x="193" y="256.5" font-size="92" fill="#e7feea">95%</text><text class="cg-card__word" x="197" y="278.5" fill="#e7feea">compatible</text><rect x="67.2" y="134.7" width="49" height="29" rx="14.5" fill="#a0e2ab"/><rect x="70.2" y="137.7" width="43" height="23" rx="11.5" fill="#e7feea"/><text class="cg-card__pill" x="91.7" y="153.2" fill="#022b15">You</text><rect x="273.8" y="299.3" width="53" height="29" rx="14.5" fill="#a0e2ab"/><rect x="276.8" y="302.3" width="47" height="23" rx="11.5" fill="#267f47"/><text class="cg-card__pill" x="300.3" y="317.8" fill="#e7feea">Them</text><text class="cg-card__line" x="195" y="412" fill="#022b15">Send us a wedding</text><text class="cg-card__line" x="195" y="447" fill="#022b15">invite, okay?</text><text class="cg-card__url" x="195" y="491" fill="#022b15">compatiblequiz.com</text></svg>
+      </div>
+    </section>
+
+    <section class="cg-ground cg-how" id="how" aria-labelledby="how-title">
+      <h2 class="cg-title-l" id="how-title">How it works</h2>
+      <ol class="cg-three">
+        <li><h3 class="cg-title-m">1. Build your quiz</h3><p>Pick ready-made questions or write your own, and tick the answers you&rsquo;d accept.</p></li>
+        <li><h3 class="cg-title-m">2. Share one link</h3><p>Put it in your bio or WhatsApp status. Nobody sees your answers.</p></li>
+        <li><h3 class="cg-title-m">3. Only matches reach you</h3><p>They leave a handle. You decide whether to say hi.</p></li>
+      </ol>
+    </section>
+
+    <section class="cg-tile cg-tile--cream cg-why" aria-labelledby="why-title">
+      <h2 class="cg-title-l" id="why-title">Why it feels different</h2>
+      <ul class="cg-three">
+        <li><svg class="cg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><h3 class="cg-title-s">Your answers stay private</h3><p>Visitors only learn whether they matched, never what you answered.</p></li>
+        <li><svg class="cg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z"/></svg><h3 class="cg-title-s">Dealbreakers, not points</h3><p>Mark what truly matters and choose how close a match needs to be.</p></li>
+        <li><svg class="cg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg><h3 class="cg-title-s">Socials, not phone numbers</h3><p>Matches leave a handle, and agree before anything is shared.</p></li>
+      </ul>
+    </section>
+
+    <section class="cg-ground cg-close" aria-labelledby="close-title">
+      <svg class="cg-halves" viewBox="6 4 108 100" aria-hidden="true"><path fill="#e7625d" d="M59 103.3C37 88 6 66 6 36 6 18 20 4 37 4c10 0 17.5 4.5 22 12z"/><path fill="#f7ced1" d="M61 103.3C83 88 114 66 114 36 114 18 100 4 83 4 73 4 65.5 8.5 61 16z"/></svg>
+      <div>
+        <h2 class="cg-title-l" id="close-title">Ready to see who matches?</h2>
+        <p><span data-stat="matches-short">216k+</span> matches so far, across <span data-stat="countries">203</span> countries.</p>
+      </div>
+      <a class="cg-btn cg-btn--light" href="/login.html">Create your quiz<span class="cg-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+    </section>
+
+    <section class="cg-tile cg-tile--cream cg-tip" data-tip hidden aria-labelledby="support-title">
+      <h2 class="cg-title-m" id="support-title">Keep Compatible free</h2>
+      <p>Hi, I&rsquo;m Adejoke. I built Compatible on my own and it&rsquo;s free for everyone. Tips pay for the servers that keep it fast and let more people take quizzes each day.</p>
+      <div class="cg-tip__buttons">
+        <a class="cg-small-btn" data-tip-link hidden><svg class="cg-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z"/></svg><span data-tip-label>Tip</span></a>
+      </div>
+    </section>
+
+    <div class="cg-ground cg-sponsor" data-sponsor="home" hidden></div>
+  </main>
+
+  <footer class="cg-foot">
+    <p>&copy; <span id="year"></span> <span data-app-name>Compatible</span></p>
+    <nav aria-label="Footer"><a href="/">Home</a> <a href="/privacy.html">Privacy</a> <a href="/terms.html">Terms</a></nav>
+  </footer>
+
+  <script>
+    // Small movements. Each plays once.
+    {
+      const root = document.documentElement;
+      const calm = matchMedia('(prefers-reduced-motion: reduce)');
+      if (root.classList.contains('mv')) {
+        const seen = new IntersectionObserver((list) => list.forEach((e) => {
+          if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); }
+        }), { threshold: 0.6 });
+        document.querySelectorAll('.cg-halves, .cg-cards').forEach((el) => seen.observe(el));
+
+        if (!root.classList.contains('written')) {
+          // "actually", written with a pen. For each letter: its outline, from the font in the headline, then the pen strokes
+          // that fill it, each with its start and length in milliseconds.
+          const letters = [
+            ["M475 11Q446 11 428.5 -9.5Q411 -30 411 -62Q411 -113 418 -151Q425 -189 441 -230Q372 -117 299 -53.5Q226 10 136 10Q66 10 36.5 -31.5Q7 -73 7 -131Q7 -196 29.5 -264Q52 -332 92.5 -389.5Q133 -447 186 -482Q239 -517 300 -517Q353 -517 386.5 -495Q420 -473 420 -440Q420 -423 409.5 -413.5Q399 -404 383 -404Q367 -404 355.5 -408.5Q344 -413 331 -417Q318 -421 297 -421Q264 -421 231.5 -395.5Q199 -370 172.5 -329Q146 -288 130.5 -242.5Q115 -197 115 -156Q115 -97 158 -97Q175 -97 192.5 -105.5Q210 -114 234.5 -135.5Q259 -157 295 -196Q320 -223 352 -266Q384 -309 418 -359Q452 -409 482 -455Q506 -493 523.5 -505Q541 -517 560 -517Q583 -517 594 -504.5Q605 -492 605 -475Q605 -458 596 -424.5Q587 -391 573.5 -348.5Q560 -306 546 -262Q532 -218 523 -180Q514 -142 514 -117Q514 -107 518.5 -102Q523 -97 528 -97Q535 -97 544 -100Q553 -103 563 -103Q574 -103 585.5 -95Q597 -87 597 -67Q597 -40 578 -22.5Q559 -5 531 3Q503 11 475 11Z",[["M378 -443C365 -447 323 -464 300 -466C277 -468 262 -467 240 -458C218 -449 193 -436 170 -410C147 -384 118 -345 100 -300C82 -255 69 -175 65 -140C61 -105 69 -104 75 -90C81 -76 89 -62 100 -55C111 -48 123 -47 140 -47C157 -47 180 -50 200 -57C220 -64 238 -72 260 -90C282 -108 303 -132 330 -165C357 -198 392 -246 420 -285C448 -324 477 -370 500 -400C523 -430 548 -455 558 -466C550 -446 521 -389 508 -345C495 -301 485 -242 478 -200C471 -158 466 -113 465 -90C464 -67 470 -67 475 -60C480 -53 487 -50 495 -49C503 -48 514 -52 525 -55C536 -58 556 -63 562 -65",0,218]]],
+            ["M847 8Q785 8 745 -23Q705 -54 686 -104.5Q667 -155 667 -214Q667 -268 683 -322.5Q699 -377 729.5 -422.5Q760 -468 804 -496.5Q848 -525 904 -526Q944 -526 984.5 -516Q1025 -506 1052.5 -486.5Q1080 -467 1079 -440Q1079 -423 1067 -409.5Q1055 -396 1035 -396Q1022 -396 1007.5 -404Q993 -412 974.5 -420.5Q956 -429 929 -428Q875 -427 838.5 -396Q802 -365 784 -316.5Q766 -268 766 -215Q767 -188 772.5 -160Q778 -132 796 -113Q814 -94 850 -94Q885 -94 921 -115Q930 -119 944.5 -130.5Q959 -142 975.5 -152.5Q992 -163 1007 -163Q1029 -162 1037 -147.5Q1045 -133 1045 -122Q1045 -95 1026 -71.5Q1007 -48 976.5 -30Q946 -12 911.5 -2Q877 8 847 8Z",[["M1034 -441C1026 -445 1005 -460 984 -465C963 -470 932 -475 909 -474C886 -473 866 -472 844 -460C822 -448 793 -430 774 -405C755 -380 738 -342 729 -310C720 -278 718 -245 718 -215C718 -185 723 -152 729 -130C735 -108 743 -97 754 -85C765 -73 778 -64 794 -58C810 -52 829 -46 849 -46C869 -46 894 -51 914 -58C934 -65 954 -79 969 -90C984 -101 1001 -119 1007 -125",243,112]]],
+            ["M1284 12Q1240 10 1214.5 -9Q1189 -28 1178.5 -59.5Q1168 -91 1168 -129Q1168 -169 1179.5 -223Q1191 -277 1210 -336Q1200 -335 1191 -334.5Q1182 -334 1173 -334Q1084 -331 1088 -385Q1091 -411 1110 -422.5Q1129 -434 1154 -436Q1171 -438 1195 -439.5Q1219 -441 1247 -442Q1268 -499 1291 -550Q1314 -601 1333 -637Q1347 -664 1362 -675Q1377 -686 1400 -682Q1435 -677 1435 -637Q1435 -615 1425 -584Q1415 -553 1402 -521Q1395 -503 1387.5 -484.5Q1380 -466 1372 -448Q1406 -449 1436 -449.5Q1466 -450 1488 -450Q1514 -450 1536.5 -442Q1559 -434 1557 -405Q1556 -384 1537 -373Q1518 -362 1489 -358Q1454 -353 1413 -349.5Q1372 -346 1331 -343Q1308 -280 1292 -225.5Q1276 -171 1276 -136Q1276 -115 1285 -106.5Q1294 -98 1309 -98Q1341 -98 1375.5 -115Q1410 -132 1442.5 -155.5Q1475 -179 1499 -197Q1522 -214 1538 -217.5Q1554 -221 1568 -213Q1580 -206 1585.5 -194.5Q1591 -183 1591 -173Q1591 -152 1571.5 -127Q1552 -102 1519 -77Q1486 -52 1445.5 -31.5Q1405 -11 1363 1Q1321 13 1284 12Z",[["M1392 -640C1382 -617 1347 -543 1330 -500C1313 -457 1302 -415 1290 -380C1278 -345 1265 -322 1255 -290C1245 -258 1235 -218 1230 -190C1225 -162 1223 -140 1225 -120C1227 -100 1229 -82 1240 -70C1251 -58 1268 -49 1290 -47C1312 -45 1348 -51 1375 -60C1402 -69 1432 -86 1455 -100C1478 -114 1500 -132 1515 -145C1530 -158 1542 -172 1547 -177",380,117],["M1132 -382C1154 -383 1223 -386 1265 -389C1307 -392 1342 -396 1385 -399C1428 -402 1499 -407 1522 -409",522,48]]],
+            ["M2052 11Q2023 11 2005.5 -9.5Q1988 -30 1988 -62Q1988 -136 2013 -212Q1955 -107 1892.5 -48.5Q1830 10 1753 10Q1698 10 1667.5 -19Q1637 -48 1637 -107Q1637 -140 1646 -187.5Q1655 -235 1670 -287.5Q1685 -340 1702 -389Q1719 -438 1735 -474Q1751 -510 1783 -510Q1803 -510 1814.5 -497.5Q1826 -485 1826 -468Q1826 -459 1817 -430Q1808 -401 1795.5 -360.5Q1783 -320 1770 -278Q1757 -236 1748 -201Q1739 -166 1739 -147Q1739 -122 1749.5 -109.5Q1760 -97 1775 -97Q1789 -97 1805 -105.5Q1821 -114 1843 -138Q1865 -162 1897 -210L2059 -455Q2084 -493 2101 -505Q2118 -517 2137 -517Q2160 -517 2171 -504.5Q2182 -492 2182 -475Q2182 -456 2173 -422.5Q2164 -389 2150.5 -347.5Q2137 -306 2123 -263.5Q2109 -221 2100 -182.5Q2091 -144 2091 -117Q2091 -107 2095.5 -102Q2100 -97 2105 -97Q2112 -97 2121 -100Q2130 -103 2140 -103Q2151 -103 2162.5 -95Q2174 -87 2174 -67Q2174 -40 2155 -22.5Q2136 -5 2108 3Q2080 11 2052 11Z",[["M1783 -463C1775 -439 1747 -364 1733 -320C1719 -276 1705 -234 1698 -200C1691 -166 1689 -137 1691 -115C1693 -93 1698 -81 1708 -70C1718 -59 1732 -48 1753 -47C1774 -46 1808 -49 1833 -63C1858 -77 1878 -100 1903 -130C1928 -160 1956 -205 1983 -245C2010 -285 2038 -333 2063 -370C2088 -407 2124 -452 2136 -468C2126 -445 2092 -375 2078 -330C2064 -285 2057 -242 2051 -200C2045 -158 2041 -105 2043 -80C2045 -55 2055 -53 2065 -49C2075 -45 2091 -52 2103 -55C2115 -58 2130 -63 2136 -65",595,192]]],
+            ["M2696 11Q2667 11 2649.5 -9.5Q2632 -30 2632 -62Q2632 -113 2639 -151Q2646 -189 2662 -230Q2593 -117 2520 -53.5Q2447 10 2357 10Q2287 10 2257.5 -31.5Q2228 -73 2228 -131Q2228 -196 2250.5 -264Q2273 -332 2313.5 -389.5Q2354 -447 2407 -482Q2460 -517 2521 -517Q2574 -517 2607.5 -495Q2641 -473 2641 -440Q2641 -423 2630.5 -413.5Q2620 -404 2604 -404Q2588 -404 2576.5 -408.5Q2565 -413 2552 -417Q2539 -421 2518 -421Q2485 -421 2452.5 -395.5Q2420 -370 2393.5 -329Q2367 -288 2351.5 -242.5Q2336 -197 2336 -156Q2336 -97 2379 -97Q2396 -97 2413.5 -105.5Q2431 -114 2455.5 -135.5Q2480 -157 2516 -196Q2541 -223 2573 -266Q2605 -309 2639 -359Q2673 -409 2703 -455Q2727 -493 2744.5 -505Q2762 -517 2781 -517Q2804 -517 2815 -504.5Q2826 -492 2826 -475Q2826 -458 2817 -424.5Q2808 -391 2794.5 -348.5Q2781 -306 2767 -262Q2753 -218 2744 -180Q2735 -142 2735 -117Q2735 -107 2739.5 -102Q2744 -97 2749 -97Q2756 -97 2765 -100Q2774 -103 2784 -103Q2795 -103 2806.5 -95Q2818 -87 2818 -67Q2818 -40 2799 -22.5Q2780 -5 2752 3Q2724 11 2696 11Z",[["M2599 -443C2586 -447 2544 -464 2521 -466C2498 -468 2483 -467 2461 -458C2439 -449 2414 -436 2391 -410C2368 -384 2338 -345 2321 -300C2304 -255 2290 -175 2286 -140C2282 -105 2290 -104 2296 -90C2302 -76 2310 -62 2321 -55C2332 -48 2344 -47 2361 -47C2378 -47 2401 -50 2421 -57C2441 -64 2459 -72 2481 -90C2503 -108 2524 -132 2551 -165C2578 -198 2613 -246 2641 -285C2669 -324 2698 -370 2721 -400C2744 -430 2769 -455 2779 -466C2771 -446 2742 -389 2729 -345C2716 -301 2706 -242 2699 -200C2692 -158 2686 -113 2686 -90C2686 -67 2691 -67 2696 -60C2701 -53 2708 -50 2716 -49C2724 -48 2735 -52 2746 -55C2757 -58 2777 -63 2783 -65",812,218]]],
+            ["M2926 12Q2906 12 2889.5 -7Q2873 -26 2880 -71Q2898 -168 2921.5 -277.5Q2945 -387 2976 -501Q3003 -602 3022 -663.5Q3041 -725 3053 -751Q3062 -771 3075.5 -779.5Q3089 -788 3102 -788Q3128 -788 3139 -771.5Q3150 -755 3145 -733Q3111 -585 3075.5 -440Q3040 -295 3004 -140Q2993 -93 2985.5 -59Q2978 -25 2965.5 -7Q2953 11 2926 12Z",[["M3103 -740C3088 -685 3044 -527 3015 -410C2986 -293 2942 -99 2927 -37",1055,89]]],
+            ["M3178 12Q3158 12 3141.5 -7Q3125 -26 3132 -71Q3150 -168 3173.5 -277.5Q3197 -387 3228 -501Q3255 -602 3274 -663.5Q3293 -725 3305 -751Q3314 -771 3327.5 -779.5Q3341 -788 3354 -788Q3380 -788 3391 -771.5Q3402 -755 3397 -733Q3363 -585 3327.5 -440Q3292 -295 3256 -140Q3245 -93 3237.5 -59Q3230 -25 3217.5 -7Q3205 11 3178 12Z",[["M3355 -740C3340 -685 3296 -527 3267 -410C3238 -293 3194 -99 3179 -37",1169,89]]],
+            ["M3428 365Q3390 365 3357.5 340.5Q3325 316 3305.5 267Q3286 218 3286 145Q3286 114 3300 98.5Q3314 83 3333.5 81Q3353 79 3369 89Q3385 99 3389 119Q3401 183 3413.5 214.5Q3426 246 3456 246Q3486 246 3517 216.5Q3548 187 3578 135.5Q3608 84 3638.5 18.5Q3669 -47 3699 -119Q3654 -62 3607.5 -33Q3561 -4 3509 -4Q3442 -4 3411 -41Q3380 -78 3393 -154Q3422 -322 3487 -474Q3496 -494 3512.5 -503Q3529 -512 3547 -507Q3564 -503 3572.5 -488Q3581 -473 3576 -456Q3555 -385 3533 -316.5Q3511 -248 3495 -177Q3488 -143 3499 -126.5Q3510 -110 3529 -110Q3553 -110 3582.5 -132Q3612 -154 3651 -202Q3680 -239 3714.5 -297Q3749 -355 3789 -453Q3803 -487 3822 -511Q3841 -535 3865 -535Q3888 -535 3901 -518Q3914 -501 3909 -463Q3905 -432 3886.5 -369.5Q3868 -307 3827 -192Q3801 -120 3774 -42.5Q3747 35 3715 107.5Q3683 180 3642.5 238Q3602 296 3549.5 330.5Q3497 365 3428 365Z",[["M3536 -467C3526 -439 3488 -344 3474 -300C3460 -256 3454 -232 3449 -200C3444 -168 3442 -132 3445 -110C3448 -88 3458 -78 3469 -70C3480 -62 3496 -61 3514 -62C3532 -63 3558 -66 3579 -75C3600 -84 3616 -96 3639 -118C3662 -140 3692 -173 3719 -210C3746 -247 3775 -294 3799 -340C3823 -386 3853 -462 3864 -487C3853 -458 3817 -366 3799 -310C3781 -254 3768 -200 3754 -150C3740 -100 3728 -48 3714 -10C3700 28 3686 47 3669 80C3652 113 3632 158 3609 190C3586 222 3557 257 3529 275C3501 293 3462 298 3439 300C3416 302 3402 297 3389 285C3376 273 3367 255 3359 230C3351 205 3342 151 3339 135",1283,268]]]
+          ];
+          // Written once per visit; after that the word is simply there.
+          const word = document.querySelector('.cg h1 em');
+          word.insertAdjacentHTML('afterbegin', `<span class="cg-pen" aria-hidden="true"><svg viewBox="-100 -850 4100 1250">${letters.map(([shape, strokes], i) =>
+            `<clipPath id="pen-${i}"><path d="${shape}"/></clipPath><g clip-path="url(#pen-${i})">${strokes.map(([d, at, ms]) =>
+              `<path pathLength="1" d="${d}" style="animation-delay:${at}ms;animation-duration:${ms}ms"/>`).join('')}</g>`).join('')}</svg></span>`);
+          // When the last stroke lands, the real text takes over from the drawing.
+          word.querySelector('g:last-child path:last-child').addEventListener('animationend', () => {
+            root.classList.add('written');
+            try { sessionStorage.setItem('compatible-written', '1'); } catch { /* it just plays again next time */ }
+          });
+          const write = () => root.classList.add('write');
+          // Wait for the headline's fonts, but never longer than a second.
+          Promise.race([Promise.all([document.fonts.load('400 40px "Gveret Levin"'), document.fonts.load('500 40px "Montagu Slab"')]), new Promise((r) => setTimeout(r, 1000))]).then(() => setTimeout(write, 200));
+        }
+
+        document.querySelectorAll('.cg-chips button').forEach((chip) => chip.addEventListener('click', () => {
+          chip.classList.remove('pop'); void chip.offsetWidth; chip.classList.add('pop');
+        }));
+        calm.addEventListener('change', () => { if (calm.matches) root.classList.remove('mv'); });
+      }
+    }
+  </script>
 
   <script type="module">
     import { CONFIG, sb, setupBanner, storage } from '/js/lib.js';
     setupBanner();
+
+    // Small-screen menu.
+    const menuBtn = document.getElementById('menu-btn');
+    const menu = document.getElementById('menu');
+    const setMenu = (open) => { menuBtn.setAttribute('aria-expanded', String(open)); menu.hidden = !open; };
+    menuBtn.addEventListener('click', () => setMenu(menu.hidden));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); }
+    });
+
+    // The sample question: tap an answer to pick it (nothing is saved).
+    document.querySelectorAll('#sample-chips button').forEach((chip, _, all) => chip.addEventListener('click', () => {
+      all.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+    }));
+
+    // One tip button, as everywhere else: Bachs in Africa ("Tip in ₦" in Nigeria),
+    // Selar elsewhere ("Tip in $"). lib.js wireTipLinks() sets its link and label.
+
+    // The sponsor button has no arrow on this page.
+    const sponsorCta = document.querySelector('.sponsor-cta');
+    if (sponsorCta) sponsorCta.textContent = sponsorCta.textContent.replace(/\s*\u2192\s*$/, '');
 
     // Live totals. The database recounts every 15 minutes; this browser keeps
     // the last answer for 10 minutes so coming back doesn't ask again.
     const STATS_KEY = 'compatible-site-stats';
     const store = storage();
     const roundDown = (n, step) => Math.floor(n / step) * step;
-    const long = (n) => (n >= 1000 ? `${roundDown(n, 1000).toLocaleString('en-US')}+` : String(n));
     const short = (n) => (n >= 1e6 ? `${roundDown(n / 1e6, 0.1).toFixed(1).replace(/\.0$/, '')}M+`
       : n >= 1000 ? `${Math.floor(n / 1000)}k+` : String(n));
     function showStats(s) {
@@ -162,7 +216,6 @@
       const c = Number(s?.countries);
       if (!(q > 0) || !(c > 0)) return false;
       const set = (key, text) => document.querySelectorAll(`[data-stat="${key}"]`).forEach((el) => { el.textContent = text; });
-      set('quizzes-long', long(q));
       set('quizzes-short', short(q));
       if (m > 0) set('matches-short', short(m));
       set('countries', String(c));
@@ -181,9 +234,7 @@
     document.getElementById('year').textContent = new Date().getFullYear();
     const { data } = await sb.auth.getSession();
     if (data.session) {
-      const nav = document.getElementById('nav-signin');
-      nav.textContent = 'Dashboard';
-      nav.href = '/dashboard.html';
+      document.querySelectorAll('[data-nav-signin]').forEach((a) => { a.textContent = 'Dashboard'; });
       document.querySelectorAll('a[href="/login.html"]').forEach((a) => { a.href = '/dashboard.html'; });
     }
   </script>
