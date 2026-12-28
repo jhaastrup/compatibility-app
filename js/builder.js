@@ -1,10 +1,10 @@
 import {
-  sb, CONFIG, $, $$, escapeHtml, slugify, quizLink, toast, copyText, requireSession, setupBanner, IMPORTANCE, METHOD_ORDER,
+  sb, $, $$, escapeHtml, slugify, quizLink, toast, copyText, requireSession, setupBanner, IMPORTANCE, METHOD_ORDER, CONTACT_METHODS,
 } from './lib.js';
+import { bandFor, vennSvg } from './score-card.js';
 import { CATEGORIES, STARTER_PROMPTS, findBankQuestion } from './question-bank.js';
 
 setupBanner();
-$$('[data-app-name]').forEach((el) => { el.textContent = CONFIG.APP_NAME; });
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
 const MAX_QUESTIONS = 30;
@@ -36,8 +36,13 @@ let nudgedDraft = false;
 const STEPS = ['basics', 'who', 'questions', 'matches', 'publish'];
 let step = 0;
 let openQid = null;           // the question open for editing; the rest show as a list
+let bankOpen = false;         // smaller screens: the ideas show in place of the list
 const qErrors = new Map();    // question id -> what to fix, after a save attempt
 const CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+const ICON_GO = '<span class="tl-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
+// With room, the open question sits beside the list; otherwise it takes its place.
+const wide = window.matchMedia('(min-width: 1200px)');
 
 const uid = () => {
   if (window.crypto?.randomUUID) return crypto.randomUUID();
@@ -52,6 +57,9 @@ const linkPrefix = () => quizLink('').replace(/^https?:\/\//, '');
 const session = await requireSession();
 if (session) init();
 
+const problem = (title, text, action) =>
+  `<section class="tl-tile tl-tile--pink q-main"><div class="q-text"><h1>${title}</h1><p>${text}</p>${action}</div></section>`;
+
 // ---------------------------------------------------------------- load
 async function init() {
   $('#slug-prefix').textContent = linkPrefix();
@@ -62,11 +70,11 @@ async function init() {
       sb.from('questions').select('id, prompt, options, accepted, importance, position').eq('quiz_id', quizId).order('position'),
     ]);
     if (qRes.error || qsRes.error) {
-      $('#loading').innerHTML = `<div class="panel empty"><h2>Couldn’t load this quiz</h2><p>Check your connection and try again.</p><button class="btn btn-primary" onclick="location.reload()">Try again</button></div>`;
+      $('#loading').innerHTML = problem('Couldn’t load this quiz', 'Check your connection and try again.', '<button type="button" class="tl-btn" onclick="location.reload()">Try again</button>');
       return;
     }
     if (!qRes.data) {
-      $('#loading').innerHTML = `<div class="panel empty"><h2>Quiz not found</h2><p>It may have been deleted.</p><a class="btn btn-primary" href="/dashboard.html">Back to dashboard</a></div>`;
+      $('#loading').innerHTML = problem('Quiz not found', 'It may have been deleted.', '<a class="tl-btn" href="/dashboard.html">Back to dashboard</a>');
       return;
     }
     exploreInDb = 'in_explore' in qRes.data;
@@ -78,7 +86,6 @@ async function init() {
     questions = (qsRes.data || []).map((x) => ({
       id: x.id, prompt: x.prompt, options: [...x.options], accepted: [...x.accepted], importance: x.importance,
     }));
-    $('#page-title').textContent = 'Edit your quiz';
     $('#danger').hidden = false;
     document.title = `Edit: ${quiz.display_name}`;
   }
@@ -99,7 +106,6 @@ async function init() {
   updateSaveBar();
   const fromHash = STEPS.indexOf(location.hash.slice(1));
   goStep(fromHash >= 0 ? fromHash : (quizId ? STEPS.indexOf('questions') : 0), { scroll: false });
-  if (STEPS[step] === 'publish') $('#is_published').focus({ preventScroll: true });
 }
 
 // ---------------------------------------------------------------- steps
@@ -122,24 +128,87 @@ function updateSteps() {
     const on = k === step;
     const done = !on && stepDone(k);
     b.classList.toggle('is-on', on);
+    b.classList.toggle('is-past', k < step);
     b.classList.toggle('is-done', done);
     if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
     b.querySelector('.bd-dot').innerHTML = done ? CHECK_SVG : String(k + 1);
   });
-  $('#bd-count').textContent = `Step ${step + 1} of ${STEPS.length}`;
+  updateHead();
+}
+
+// The coloured tile: what this screen is, and where Back goes.
+function updateHead() {
+  const name = STEPS[step];
+  const i = name === 'questions' ? questions.findIndex((q) => q.id === openQid) : -1;
+  const inBank = name === 'questions' && bankOpen && i < 0;
+  const inside = !wide.matches && (i >= 0 || inBank); // a screen within the Questions step
+  const live = publishedInDb;
+  const n = questions.length;
+  const short = n < MIN_TO_PUBLISH;
+  const count = `${n} of ${MAX_QUESTIONS}`;
+  const [title, sub] = {
+    basics: ['The basics', 'What people see when they open your link.'],
+    who: ['Who are you looking for?', 'Anyone outside this won’t match. Everyone must be 18 or older.'],
+    questions: ['Your questions', `${count}. ${short ? `You need at least ${MIN_TO_PUBLISH} to go live. ` : ''}The answers you’d accept stay private.`],
+    matches: ['How can they reach you?', 'Only people who match are asked.'],
+    publish: live
+      ? ['Your quiz is live', dirty ? 'Anyone with your link can take it. Save to update what they see.'
+        : `Send it to someone. If you two line up, ${quiz.notify_by_email ? 'you’ll hear from us' : 'you’ll see it on your dashboard'}.`]
+      : short ? ['Almost there', `You need at least ${MIN_TO_PUBLISH} questions to go live. You have ${n}.`]
+        : ['Ready to go live?', 'Only you can see your quiz for now.'],
+  }[name];
+  $('#page-title').textContent = inside ? (inBank ? 'Need an idea?' : `Question ${i + 1}`) : title;
+  $('#page-sub').textContent = sub;
+  $('#page-sub').hidden = inside;
+  $('#back-label').textContent = inside ? (inBank || !bankOpen ? 'Your questions' : 'Ideas') : (step === 0 || (name === 'publish' && live) ? 'Dashboard' : 'Back');
+  $('#bd-count').textContent = inside ? '' : name === 'publish' && live ? 'Live' : `${STEPS[step][0].toUpperCase()}${STEPS[step].slice(1)}, ${step + 1} of ${STEPS.length}`;
+  const form = $('#builder');
+  form.classList.toggle('is-inside', inside);
+  form.classList.toggle('is-editing', i >= 0);
+  form.classList.toggle('is-bank', inBank);
+  form.classList.toggle('is-live', name === 'publish' && live);
+  const coral = inside || (name === 'publish' && live);
+  $('#head').classList.toggle('tl-tile--coral', coral);
+  $('#head').classList.toggle('tl-tile--pink', !coral);
+}
+
+function goBack() {
+  if ($('#builder').classList.contains('is-inside')) {
+    if (openQid && questions.some((q) => q.id === openQid)) closeQuestion();
+    else closeBank();
+  } else if (step === 0 || $('#builder').classList.contains('is-live')) location.href = '/dashboard.html';
+  else goStep(step - 1);
+}
+
+// A new screen starts at the top, with its title read out.
+function toTop() {
+  window.scrollTo({ top: 0 });
+  $('#page-title').focus({ preventScroll: true });
 }
 
 function goStep(k, { scroll = true } = {}) {
   if (!(k >= 0)) return;
   step = Math.min(STEPS.length - 1, k);
+  if (scroll) { openQid = null; bankOpen = false; renderQuestions(); }
+  askOffline(false);
   $$('.bd-pane').forEach((pane) => { pane.hidden = pane.dataset.step !== STEPS[step]; });
   updateSteps();
   if (STEPS[step] === 'questions') $$('.q-prompt, .q-opt-input').forEach(autosize); // measured once visible
   history.replaceState(null, '', `${location.pathname}${location.search}#${STEPS[step]}`);
-  if (scroll) $('#bd-steps').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if (scroll) toTop();
 }
 
 const stepOf = (el) => STEPS.indexOf(el?.closest('[data-step]')?.dataset.step);
+
+// The score circles move together as the slider goes up, in the colour people will see.
+function showThreshold() {
+  const v = quiz.threshold;
+  const band = bandFor(v);
+  $('#threshold-value').textContent = `${v}%`;
+  $('#threshold-venn').innerHTML = vennSvg(v);
+  $('#threshold-card').style.cssText = `background:${band.bg};color:${band.ink}`;
+  $('#threshold').style.setProperty('--at', `${((v - 40) / 60) * 100}%`);
+}
 
 function setSeeking(value) {
   quiz.seeking = value;
@@ -160,7 +229,7 @@ function fillForm() {
   $('#max_age').value = quiz.max_age;
   setSeeking(quiz.seeking || 'both');
   $('#threshold').value = quiz.threshold;
-  $('#threshold-value').textContent = `${quiz.threshold}%`;
+  showThreshold();
   METHOD_ORDER.forEach((m) => { $(`#m-${m}`).checked = quiz.contact_methods.includes(m); });
   $('#notify').checked = quiz.notify_by_email;
   $('#in_explore').checked = !!quiz.in_explore;
@@ -227,7 +296,7 @@ function wire() {
 
   $('#threshold').addEventListener('input', (e) => {
     quiz.threshold = Number(e.target.value);
-    $('#threshold-value').textContent = `${quiz.threshold}%`;
+    showThreshold();
     markDirty();
   });
 
@@ -239,15 +308,16 @@ function wire() {
 
   $('#notify').addEventListener('change', (e) => { quiz.notify_by_email = e.target.checked; markDirty(); });
   $('#in_explore').addEventListener('change', (e) => { quiz.in_explore = e.target.checked; markDirty(); });
-  $('#is_published').addEventListener('change', (e) => { quiz.is_published = e.target.checked; markDirty(); });
+  $('#publish').addEventListener('click', () => setLive(true));
+  $('#offline').addEventListener('click', () => { askOffline(true); $('#offline-no').focus(); });
+  $('#offline-no').addEventListener('click', () => { askOffline(false); $('#offline').focus(); });
+  $('#offline-yes').addEventListener('click', () => setLive(false));
+  $('#back').addEventListener('click', goBack);
+  wide.addEventListener('change', () => { updateHead(); $$('.q-prompt, .q-opt-input').forEach(autosize); });
   $('#pub-copy').addEventListener('click', async () => {
     toast((await copyText($('#pub-link-input').value)) ? 'Link copied' : 'Couldn’t copy. Select the link and copy it.');
   });
-  $('#bar-pill').addEventListener('click', () => {
-    goStep(STEPS.indexOf('publish'));
-    $('#is_published').focus({ preventScroll: true });
-  });
-  // Step bar and the Back / Next buttons.
+  // Steps, the Next buttons and the summary's rows.
   form.addEventListener('click', (e) => {
     const go = e.target.closest('[data-go]');
     if (!go) return;
@@ -265,18 +335,15 @@ function wire() {
     addQuestion({ prompt: '', options: ['Yes', 'No'] }, { focusPrompt: true });
   });
   $('#toggle-bank').addEventListener('click', () => {
-    const bank = $('#bank');
-    bank.hidden = !bank.hidden;
-    $('#toggle-bank').textContent = bank.hidden ? 'Browse question ideas' : 'Hide question ideas';
-    if (!bank.hidden) bank.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    openQid = null;
+    bankOpen = true;
+    renderQuestions();
+    if (wide.matches) $('#bank-cats button').focus(); else toTop();
   });
-  $('#close-bank').addEventListener('click', () => {
-    $('#bank').hidden = true;
-    $('#toggle-bank').textContent = 'Browse question ideas';
-  });
+  $('#close-bank').addEventListener('click', closeBank);
 
-  $('#q-list').addEventListener('input', onQuestionInput);
-  $('#q-list').addEventListener('click', onQuestionClick);
+  $('#q-edit').addEventListener('input', onQuestionInput);
+  $('#q-pane').addEventListener('click', onQuestionClick);
 
   $('#delete-quiz').addEventListener('click', confirmDelete);
 
@@ -291,11 +358,7 @@ function markDirty() {
 }
 
 function updateSaveBar() {
-  const live = $('#is_published').checked;
-  const status = $('#save-status');
-  status.classList.toggle('dirty', dirty);
-  status.textContent = saving ? 'Saving…' : dirty ? 'Unsaved changes' : quizId ? 'All changes saved' : 'Not saved yet';
-  $('#save').textContent = live && !publishedInDb ? 'Save & publish' : 'Save';
+  $('#save-status').textContent = saving ? 'Saving…' : !quizId ? 'Not saved yet' : `${publishedInDb ? 'Live' : 'Draft'}, ${dirty ? 'not saved' : 'all saved'}`;
   const preview = $('#preview');
   preview.hidden = !quizId || !originalSlug;
   if (!preview.hidden) preview.href = quizLink(originalSlug);
@@ -303,64 +366,49 @@ function updateSaveBar() {
   updateSteps();
 }
 
-function setPill(el, kind, text) {
-  el.className = el.className.replace(/\bpill-(live|draft|pending)\b/g, '').trim();
-  el.classList.add(`pill-${kind}`);
-  el.textContent = text;
+// The Publish step: a summary while it's a draft, the link once it's live.
+function updatePublishPanel() {
+  const short = questions.length < MIN_TO_PUBLISH;
+  $('#publish').hidden = short;
+  $('#publish').disabled = saving;
+  $('#need-questions').hidden = !short;
+  $('#offline-yes').disabled = saving;
+  if (publishedInDb && originalSlug) $('#pub-link-input').value = quizLink(originalSlug);
+
+  const breakers = questions.filter((q) => q.importance === 'dealbreaker').length;
+  const name = quiz.display_name.trim();
+  const who = { male: 'Men', female: 'Women', both: 'Everyone' }[quiz.seeking] || 'Everyone';
+  const rows = [
+    [0, name ? `${name}’s quiz` : 'No name yet', quiz.slug ? `${linkPrefix()}${quiz.slug}` : 'No link yet'],
+    [1, `${who}, ${quiz.min_age ?? '?'} to ${quiz.max_age ?? '?'}`, `${quiz.threshold}% or more`],
+    [2, `${questions.length} question${questions.length === 1 ? '' : 's'}`, `${breakers || 'No'} dealbreaker${breakers === 1 ? '' : 's'}`],
+    [3, 'Matches reach you on', quiz.contact_methods.map((m) => CONTACT_METHODS[m].label).join(', ') || 'Nothing picked'],
+  ];
+  $('#summary').innerHTML = rows.map(([k, a, b]) =>
+    `<button type="button" class="tl-row c-sum" data-go="${k}"><span>${escapeHtml(a)}</span><span>${escapeHtml(b)}</span></button>`).join('');
 }
 
-// The status card at the top: is the quiz live, and what's left to do.
-function updatePublishPanel() {
-  const want = $('#is_published').checked;
-  const short = Math.max(0, MIN_TO_PUBLISH - questions.length);
-  let state;
-  let title;
-  let sub;
-  let pill;
+function askOffline(on) {
+  $('#offline-ask').hidden = !on;
+  $('#live-actions').hidden = on;
+}
 
-  if (want && publishedInDb) {
-    state = 'live'; pill = ['live', '● Live']; title = 'Your quiz is live';
-    sub = dirty ? 'Anyone with your link can take it. Save to update what they see.' : 'Anyone with your link can take it.';
-  } else if (want) {
-    state = 'pending'; pill = ['pending', 'Not live yet']; title = 'Almost live';
-    sub = short ? 'Add a few more questions, then save to go live.' : 'Save to put your quiz live and get your link.';
-  } else if (publishedInDb) {
-    state = 'pending'; pill = ['live', '● Live']; title = 'Taking your quiz offline';
-    sub = 'Save to hide it. Your link will stop working until you switch it back on.';
-  } else {
-    state = 'draft'; pill = ['pending', 'Draft']; title = 'Your quiz is a draft';
-    sub = 'Only you can see it. Switch on “Make it live”, then save, to get a link you can share.';
+// Publish and Take offline save everything at once. If the save doesn't go
+// through, it goes back to how it was, so a later Save can't publish by surprise.
+async function setLive(want) {
+  if (saving) return;
+  $('#is_published').checked = want;
+  quiz.is_published = want;
+  await save();
+  if (publishedInDb !== want) {
+    $('#is_published').checked = publishedInDb;
+    quiz.is_published = publishedInDb;
+    updateSaveBar();
   }
-
-  const panel = $('#publish-panel');
-  panel.dataset.state = state;
-  setPill($('#pub-pill'), ...pill);
-  $('#pub-title').textContent = title;
-  $('#pub-sub').textContent = sub;
-
-  const check = $('#pub-check');
-  check.hidden = publishedInDb || !short;
-  check.textContent = `You need at least ${MIN_TO_PUBLISH} questions to go live. You have ${questions.length}.`;
-
-  const showLink = want && publishedInDb && !!originalSlug;
-  $('#pub-link').hidden = !showLink;
-  if (showLink) $('#pub-link-input').value = quizLink(originalSlug);
-
-  const pending = want !== publishedInDb && !(want && short);
-  $('#pub-actions').hidden = !pending;
-  $('#pub-save').textContent = want ? 'Save & publish' : 'Save & take offline';
-  $('#pub-save').disabled = saving;
-
-  setPill($('#bar-pill'), publishedInDb ? 'live' : 'pending', publishedInDb ? '● Live' : 'Draft');
 }
 
 function showPublishPanel() {
-  goStep(STEPS.indexOf('publish'), { scroll: false });
-  const panel = $('#publish-panel');
-  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  panel.classList.remove('pulse');
-  void panel.offsetWidth; // restart the animation
-  panel.classList.add('pulse');
+  goStep(STEPS.indexOf('publish'));
 }
 
 // ---------------------------------------------------------------- slug
@@ -390,79 +438,106 @@ function scheduleSlugCheck() {
     const { data, error } = await sb.rpc('slug_available', { p_slug: s });
     if (seq !== slugSeq) return;
     if (error) { setSlugStatus('idle', ''); return; }
-    if (data) setSlugStatus('ok', `${linkPrefix()}${s} is free ✓`);
+    if (data) setSlugStatus('ok', `${linkPrefix()}${s} is available`);
     else setSlugStatus('taken', 'That link is taken. Try another.');
   }, 350);
 }
 
 // ---------------------------------------------------------------- questions
-function renderQuestions() {
-  const host = $('#q-list');
-  $('#q-count').textContent = questions.length ? `(${questions.length}/${MAX_QUESTIONS})` : '';
-  $('#add-starter').hidden = questions.length > 0;
-  $('#add-custom').disabled = questions.length >= MAX_QUESTIONS;
-
-  if (questions.length === 0) {
-    host.innerHTML = '<p class="hint">No questions yet. Start with a ready-made set, browse ideas, or write your own.</p>';
-    renderBank();
-    return;
-  }
-
-  host.innerHTML = questions.map((q, i) => (q.id === openQid ? questionEditor(q, i) : questionRow(q, i))).join('');
-  $$('.q-prompt, .q-opt-input', host).forEach(autosize);
-  renderBank();
+function renderList() {
+  $('#q-list').innerHTML = questions.length ? questions.map(questionRow).join('')
+    : '<h3>No questions yet</h3><p class="tl-quiet">Start with a ready-made set, browse ideas, or write your own.</p>';
 }
 
-// A closed question: its number, text, answers and how much it matters. Tap to edit.
+function renderQuestions() {
+  $('#add-starter').hidden = questions.length > 0;
+  $('#add-custom').disabled = questions.length >= MAX_QUESTIONS;
+  renderList();
+  const i = questions.findIndex((q) => q.id === openQid);
+  if (i < 0) openQid = null;
+  $('#q-edit').innerHTML = i < 0 ? '' : questionEditor(questions[i], i);
+  renderBank();
+  updateHead();
+  $$('.q-prompt, .q-opt-input').forEach(autosize);
+}
+
+function openQuestion(id, { write = false } = {}) {
+  openQid = id;
+  renderQuestions();
+  if (!wide.matches) toTop();
+  // On a phone the keyboard only opens straight away for a question they're writing.
+  if (write || wide.matches) $('#q-edit [data-field="prompt"]').focus({ preventScroll: true });
+}
+
+function closeQuestion() {
+  const id = openQid;
+  openQid = null;
+  renderQuestions();
+  if (wide.matches || !bankOpen) showRow(id); else toTop();
+}
+
+function closeBank() {
+  bankOpen = false;
+  renderQuestions();
+  toTop();
+}
+
+// Back to the list where they left it.
+function showRow(id) {
+  const row = $(`#q-list [data-qid="${id}"]`);
+  row?.scrollIntoView({ block: wide.matches ? 'nearest' : 'center' });
+  row?.focus({ preventScroll: true });
+}
+
 function answersSummary(q) {
   const joined = q.options.map((o) => o.trim()).filter(Boolean).join(' · ');
   return joined && joined.length <= 34 ? joined : `${q.options.length} answers, ${q.accepted.length} you’d accept`;
 }
 function questionRow(q, i) {
   const err = qErrors.get(q.id);
+  const open = q.id === openQid;
   return `
-    <div class="bd-qrow${err ? ' has-error' : ''}" data-qid="${q.id}">
-      <button type="button" class="bd-qrow-btn" data-act="open" aria-expanded="false" aria-label="Edit question ${i + 1}${err ? `: ${escapeHtml(err)}` : ''}">
-        <span class="bd-qnum" aria-hidden="true">${i + 1}</span>
-        <span class="bd-qmain">
-          <span class="bd-qtext">${q.prompt.trim() ? escapeHtml(q.prompt) : '<em>Untitled question</em>'}</span>
-          <span class="bd-qmeta"><span class="bd-chip bd-chip-${q.importance}">${IMPORTANCE[q.importance].label}</span><span class="bd-qsub">${escapeHtml(err || answersSummary(q))}</span></span>
-        </span>
-        <svg class="bd-qgo" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-      </button>
-    </div>`;
+    <button type="button" class="tl-row c-q${open ? ' on' : ''}" data-qid="${q.id}" data-act="open"${open ? ' aria-current="true"' : ''}>
+      <span class="c-num" aria-hidden="true">${i + 1}</span>
+      <span class="c-qmain"><span class="mo-sr">Edit question ${i + 1}: </span>
+        <span class="c-qtext">${q.prompt.trim() ? escapeHtml(q.prompt) : 'Untitled question'}</span>
+        <span class="c-qmeta${err ? ' error-text' : ''}">${err ? escapeHtml(err) : `<span class="c-tag c-tag-${q.importance}">${IMPORTANCE[q.importance].label}</span>${escapeHtml(answersSummary(q))}`}</span>
+      </span>
+    </button>`;
 }
 
 // The open question: write it, its answers (they wrap), which you'd accept, and how much it matters.
 function questionEditor(q, i) {
+  const err = qErrors.get(q.id);
   return `
-    <div class="q-card bd-qedit" data-qid="${q.id}">
-      <div class="q-head">
-        <span class="q-num">Question ${i + 1}</span>
-        <div class="q-tools">
-          <button type="button" class="icon-btn" data-act="up" aria-label="Move question ${i + 1} up" ${i === 0 ? 'disabled' : ''}>↑</button>
-          <button type="button" class="icon-btn" data-act="down" aria-label="Move question ${i + 1} down" ${i === questions.length - 1 ? 'disabled' : ''}>↓</button>
-          <button type="button" class="icon-btn" data-act="remove" aria-label="Remove question ${i + 1}">✕</button>
-        </div>
+    <div class="c-edit" data-qid="${q.id}">
+      <div class="c-tools">
+        <h2 class="c-wide">Question ${i + 1}</h2>
+        <button type="button" data-act="up" aria-label="Move question ${i + 1} up" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button type="button" data-act="down" aria-label="Move question ${i + 1} down" ${i === questions.length - 1 ? 'disabled' : ''}>↓</button>
+        <button type="button" class="c-remove" data-act="remove">Remove</button>
       </div>
+      <p class="s-alert" data-err ${err ? '' : 'hidden'}>${escapeHtml(err || '')}</p>
       <textarea class="textarea q-prompt" data-field="prompt" rows="1" maxlength="200" placeholder="Ask something…" aria-label="Question ${i + 1}">${escapeHtml(q.prompt)}</textarea>
-      <p class="hint bd-ahint">For each answer, choose whether you’d accept it.</p>
-      ${q.options.map((o, j) => `
-        <div class="opt-row">
-          <textarea class="input q-opt-input" rows="1" data-field="option" data-j="${j}" maxlength="80" placeholder="Answer ${j + 1}" aria-label="Question ${i + 1}, answer ${j + 1}">${escapeHtml(o)}</textarea>
-          <button type="button" class="bd-accept" data-act="accept" data-j="${j}" aria-pressed="${q.accepted.includes(j)}"
+      <div>
+        <p class="label">Which answers would you accept?</p>
+        ${q.options.map((o, j) => `
+        <div class="c-ans">
+          <textarea class="q-opt-input" rows="1" data-field="option" data-j="${j}" maxlength="80" placeholder="Answer ${j + 1}" aria-label="Question ${i + 1}, answer ${j + 1}">${escapeHtml(o)}</textarea>
+          <button type="button" class="c-yes" data-act="accept" data-j="${j}" aria-pressed="${q.accepted.includes(j)}"
                   aria-label="Accept answer ${j + 1}">${q.accepted.includes(j) ? 'I’d accept' : 'Not for me'}</button>
-          <button type="button" class="icon-btn" data-act="remove-opt" data-j="${j}" aria-label="Remove answer ${j + 1}" ${q.options.length <= 2 ? 'disabled' : ''}>✕</button>
+          <button type="button" class="c-x" data-act="remove-opt" data-j="${j}" aria-label="Remove answer ${j + 1}" ${q.options.length <= 2 ? 'disabled' : ''}>✕</button>
         </div>`).join('')}
-      ${q.options.length < 6 ? '<button type="button" class="btn btn-ghost btn-sm" data-act="add-opt" style="margin-top:0.5rem">+ Add an answer</button>' : ''}
-      <div class="q-foot">
-        <div class="seg" role="group" aria-label="How much question ${i + 1} matters">
+        ${q.options.length < 6 ? '<button type="button" class="tl-text-btn c-add" data-act="add-opt">+ Add an answer</button>' : ''}
+      </div>
+      <div class="tl-field">
+        <p class="label">How much does it matter?</p>
+        <div class="tl-chips" role="group" aria-label="How much question ${i + 1} matters">
           ${Object.entries(IMPORTANCE).map(([k, v]) => `<button type="button" data-act="importance" data-k="${k}" aria-pressed="${q.importance === k}">${v.label}</button>`).join('')}
         </div>
-        <span class="hint">${IMPORTANCE[q.importance].hint}</span>
+        <p class="hint">${IMPORTANCE[q.importance].hint}</p>
       </div>
-      <p class="error-text" data-err ${qErrors.get(q.id) ? '' : 'hidden'} style="margin-top:0.6rem">${escapeHtml(qErrors.get(q.id) || '')}</p>
-      <div class="bd-qdone"><button type="button" class="btn btn-secondary btn-sm" data-act="close">Done</button></div>
+      <div class="c-next"><button type="button" class="tl-btn" data-act="close"><span>Done</span>${ICON_GO}</button></div>
     </div>`;
 }
 
@@ -493,7 +568,7 @@ function onQuestionInput(e) {
     autosize(e.target);
   }
   qErrors.delete(q.id);
-  card.classList.remove('has-error');
+  renderList();
   const err = card.querySelector('[data-err]');
   if (err) err.hidden = true;
   markDirty();
@@ -506,16 +581,8 @@ function onQuestionClick(e) {
   if (!q) return;
   const j = Number(btn.dataset.j);
 
-  if (btn.dataset.act === 'open' || btn.dataset.act === 'close') {
-    openQid = btn.dataset.act === 'open' ? q.id : null;
-    renderQuestions();
-    const card = $(`[data-qid="${q.id}"]`);
-    if (openQid) {
-      card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      card.querySelector('[data-field="prompt"]').focus({ preventScroll: true });
-    } else card.querySelector('[data-act="open"]')?.focus();
-    return;
-  }
+  if (btn.dataset.act === 'open') { openQuestion(q.id); return; }
+  if (btn.dataset.act === 'close') { closeQuestion(); return; }
   qErrors.delete(q.id);
 
   switch (btn.dataset.act) {
@@ -543,8 +610,11 @@ function onQuestionClick(e) {
     case 'remove':
       questions.splice(i, 1);
       if (openQid === q.id) openQid = null;
+      markDirty();
+      renderQuestions();
+      toTop();
       toast('Question removed');
-      break;
+      return;
     default:
       return;
   }
@@ -554,14 +624,14 @@ function onQuestionClick(e) {
   renderQuestions();
 
   // Put focus back somewhere sensible after re-rendering.
-  const card = $(`[data-qid="${keepId}"]`);
+  const card = $(`#q-edit [data-qid="${keepId}"]`);
   if (!card) return;
   if (act === 'add-opt') {
     const inputs = $$('[data-field="option"]', card);
     inputs[inputs.length - 1]?.focus();
   } else if (act === 'up' || act === 'down') {
     (card.querySelector(`[data-act="${act}"]:not([disabled])`) || card.querySelector('[data-act="remove"]')).focus();
-    card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (wide.matches) $(`#q-list [data-qid="${keepId}"]`)?.scrollIntoView({ block: 'nearest' });
   } else if (act === 'accept') {
     card.querySelector(`[data-act="accept"][data-j="${j}"]`)?.focus();
   } else if (act === 'importance') {
@@ -576,14 +646,8 @@ function addQuestion(base, { focusPrompt = false, quiet = false } = {}) {
   }
   const q = { id: uid(), prompt: base.prompt, options: [...base.options], accepted: [], importance: 'important' };
   questions.push(q);
-  if (!quiet || !openQid) openQid = q.id;
+  if (!quiet) openQuestion(q.id, { write: focusPrompt }); else renderQuestions();
   markDirty();
-  renderQuestions();
-  if (!quiet) {
-    const card = $(`[data-qid="${q.id}"]`);
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    if (focusPrompt) card.querySelector('[data-field="prompt"]').focus({ preventScroll: true });
-  }
   return q;
 }
 
@@ -595,10 +659,10 @@ function addStarterSet() {
     if (bank && addQuestion(bank, { quiet: true })) added += 1;
   });
   if (added) {
-    openQid = questions.find((q) => q.accepted.length === 0)?.id ?? openQid;
+    openQid = wide.matches ? questions.find((q) => q.accepted.length === 0)?.id ?? null : null;
     renderQuestions();
+    toTop();
     toast(`Added ${added} questions. Now choose the answers you’d accept.`);
-    $('#q-list').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
 
@@ -614,17 +678,16 @@ function renderBank() {
   $('#bank-items').innerHTML = cat.questions.map((q, k) => {
     const added = questions.some((x) => x.prompt.trim() === q.prompt);
     return `
-      <div class="bank-item">
-        <div><p>${escapeHtml(q.prompt)}</p><small>${q.options.map(escapeHtml).join(' · ')}</small></div>
-        <button type="button" class="btn ${added ? 'btn-ghost' : 'btn-secondary'} btn-sm" data-bank="${k}" ${added ? 'disabled' : ''}>${added ? 'Added ✓' : 'Add'}</button>
+      <div class="c-idea">
+        <div><p class="c-qtext">${escapeHtml(q.prompt)}</p><small>${q.options.map(escapeHtml).join(' · ')}</small></div>
+        <button type="button" class="tl-pill" data-bank="${k}" ${added ? 'disabled' : ''}>${added ? 'Added ✓' : 'Add'}</button>
       </div>`;
   }).join('');
   $$('[data-bank]').forEach((b) => b.addEventListener('click', () => {
     const q = cat.questions[Number(b.dataset.bank)];
     const added = addQuestion(q, { quiet: true });
     if (added) {
-      openQid = added.id;
-      renderQuestions();
+      openQuestion(added.id);
       toast('Added. Choose the answers you’d accept.');
     }
   }));
@@ -648,7 +711,7 @@ function questionError(q) {
   const opts = q.options.map((o) => o.trim());
   if (opts.some((o) => !o)) return 'Fill in every answer, or remove the empty one.';
   if (new Set(opts.map((o) => o.toLowerCase())).size !== opts.length) return 'Two answers are the same.';
-  if (q.accepted.length === 0) return 'Tick at least one answer you’d accept.';
+  if (q.accepted.length === 0) return 'Choose at least one answer you’d accept.';
   return null;
 }
 
@@ -685,9 +748,7 @@ function validateAll() {
     const badId = questions.find((q) => qErrors.has(q.id)).id;
     if (!firstBad) openQid = badId;
     renderQuestions();
-    const card = $(`[data-qid="${qErrors.has(openQid) ? openQid : badId}"]`);
-    card.classList.add('has-error');
-    flag(card.querySelector('[data-field="prompt"]') || card.querySelector('[data-act="open"]'));
+    flag($('#q-edit [data-field="prompt"]') || $(`#q-list [data-qid="${badId}"]`));
   } else {
     renderQuestions();
   }
@@ -750,7 +811,6 @@ async function save(e) {
       if (error) throw error;
       quizId = data.id;
       history.replaceState(null, '', `/builder.html?id=${quizId}#${STEPS[step]}`);
-      $('#page-title').textContent = 'Edit your quiz';
       $('#danger').hidden = false;
     } else {
       const { error } = await sb.from('quizzes').update(wantLive ? fields : { ...fields, is_published: false }).eq('id', quizId);
@@ -779,14 +839,15 @@ async function save(e) {
     setSlugStatus('ok', 'This is your current link.');
     dirty = false;
     if (justPublished) {
-      toast('Saved. Your quiz is live! Copy your link and share it.');
       showPublishPanel();
+      toast('Your quiz is live! Copy your link and share it.');
     } else if (justUnpublished) {
-      toast('Saved. Your quiz is offline now.');
+      askOffline(false);
+      toast('Your quiz is offline now.');
     } else if (wantLive) {
       toast('Saved');
     } else if (questions.length >= MIN_TO_PUBLISH) {
-      toast('Saved as a draft. Nobody can see it until you make it live.');
+      toast('Saved as a draft. Nobody can see it until you publish it.');
       if (!nudgedDraft) { nudgedDraft = true; showPublishPanel(); }
     } else {
       toast(`Saved as a draft. Add at least ${MIN_TO_PUBLISH} questions to go live.`);
@@ -827,11 +888,11 @@ function handleSaveError(err) {
 function confirmDelete() {
   const wrap = $('#delete-wrap');
   wrap.innerHTML = `
-    <span class="fine">Delete this quiz and all its matches?</span>
-    <button type="button" class="btn btn-danger btn-sm" id="del-yes">Yes, delete</button>
-    <button type="button" class="btn btn-ghost btn-sm" id="del-no">Keep it</button>`;
+    <p><b>Delete this quiz and all its matches?</b></p>
+    <button type="button" class="tl-pill tl-pill--solid" id="del-yes">Yes, delete</button>
+    <button type="button" class="tl-pill" id="del-no">Keep it</button>`;
   $('#del-no').onclick = () => {
-    wrap.innerHTML = '<button type="button" class="btn btn-danger btn-sm" id="delete-quiz">Delete quiz</button>';
+    wrap.innerHTML = '<button type="button" class="tl-pill" id="delete-quiz">Delete quiz</button>';
     $('#delete-quiz').onclick = confirmDelete;
   };
   $('#del-yes').onclick = async () => {
