@@ -211,3 +211,49 @@ body.mo-site.cg { background: var(--burgundy); color: var(--ink); font-size: var
   .cg-foot a { font-size: calc(var(--u) * 14); }
 }
 @media (prefers-reduced-motion: reduce) { .cg-btn, .cg-see { transition: none; } }
+
+/* ---------------------------------------------------------------- small movements
+   index.html adds .mv to the page only when the visitor hasn't asked for less motion. */
+
+/* 1. The two halves of the heart meet, then beat once. */
+.mv .cg-halves { overflow: visible; transform-origin: 50% 60%; }
+.mv .cg-halves path:first-child { transform: translateX(-13px); }
+.mv .cg-halves path:last-child { transform: translateX(13px); }
+.mv .cg-halves.in path { transform: none; transition: transform .5s cubic-bezier(.5, 0, .2, 1); }
+.mv .cg-halves.in { animation: cg-beat .42s .47s ease-in-out; }
+@keyframes cg-beat { 40% { transform: scale(1.08); } }
+
+/* 2. The score cards spread from a stack. */
+.mv .cg-cards:not(.in) .cg-card--back { transform: translateX(47%) rotate(-1deg); }
+.mv .cg-cards:not(.in) .cg-card--front { transform: translateX(-47%) rotate(1deg); }
+.mv .cg-cards.in .cg-card { transition: transform .65s cubic-bezier(.2, 1.2, .4, 1); }
+
+/* 3. The answers: a small bounce, and the tick draws itself. */
+.mv .cg-chips svg { display: block; width: 0; margin-right: -6px; stroke-dasharray: 20; stroke-dashoffset: 20; transition: width .2s ease, margin .2s ease; }
+.mv .cg-chips button { transition: background-color .2s ease, border-color .2s ease; }
+.mv .cg-chips button[aria-pressed="true"] svg { width: 18px; margin-right: 0; stroke-dashoffset: 0; }
+.mv .cg-chips button.pop { animation: cg-pop .32s ease-out; }
+.mv .cg-chips button.pop[aria-pressed="true"] svg { animation: cg-tick .3s .1s ease-out backwards; }
+@keyframes cg-pop { 30% { transform: scale(.94); } 70% { transform: scale(1.04); } }
+@keyframes cg-tick { from { stroke-dashoffset: 20; } }
+
+/* 4. The arrows nudge, and buttons press in. */
+.mv .cg-btn, .mv .cg-see { transition: filter .15s ease, transform .15s ease; }
+.mv .cg-arrow svg { transition: transform .22s cubic-bezier(.3, 1.4, .5, 1); }
+.mv .cg-btn:active { transform: scale(.97); }
+.mv .cg-see:active { transform: scale(.985); }
+@media (hover: hover) {
+  .mv .cg-btn:hover .cg-arrow svg, .mv .cg-see:hover .cg-arrow svg { transform: translateX(4px); }
+  .mv .cg-cards.in .cg-card:hover { z-index: 1; transform: translateY(-5px) scale(1.05); transition: transform .28s cubic-bezier(.3, 1.2, .5, 1); }
+}
+
+/* 5. "actually" is written by hand, stroke by stroke. The drawing sits exactly over the real word, which returns at the end. */
+.mv .cg h1 em { display: inline-block; }
+/* An empty box in the line of text, so the drawing shares the word's baseline. */
+.cg-pen { position: relative; display: inline-block; width: 0; height: 0; }
+.cg-pen svg { position: absolute; top: -.85em; left: -.1em; width: 4.1em; height: 1.25em; overflow: visible; pointer-events: none; }
+.cg-pen g path { visibility: hidden; fill: none; stroke: var(--coral); stroke-width: 122; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; stroke-dashoffset: 1; }
+.mv:not(.written) .cg h1 em { color: transparent; }
+.mv.write .cg-pen g path { animation: cg-write linear forwards; }
+@keyframes cg-write { from { visibility: visible; stroke-dashoffset: 1; } to { visibility: visible; stroke-dashoffset: 0; } }
+.mv.written .cg-pen, :root:not(.mv) .cg-pen { display: none; }
