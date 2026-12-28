@@ -577,6 +577,26 @@ export function createDemoClient() {
       return ok('ok'); // demo: nothing is stored
     },
 
+    // For a creator, about someone who matched with them.
+    report_match({ p_match, p_reason }, db, me) {
+      if (!['rude', 'money', 'fake', 'underage', 'other'].includes(p_reason)) return fail('invalid_reason', '22023');
+      const m = db.matches.find((x) => x.id === p_match);
+      if (!m || db.quizzes.find((q) => q.id === m.quiz_id)?.owner_id !== me) return fail('match_not_found', 'P0002');
+      return ok('ok'); // demo: nothing is stored
+    },
+
+    // The account and everything that belongs to it.
+    delete_account(_args, db, me) {
+      if (!me) return fail('permission denied', '42501');
+      const mine = new Set(db.quizzes.filter((q) => q.owner_id === me).map((q) => q.id));
+      ['questions', 'attempts', 'matches'].forEach((t) => { db[t] = db[t].filter((r) => !mine.has(r.quiz_id)); });
+      db.quizzes = db.quizzes.filter((q) => !mine.has(q.id));
+      db.users = db.users.filter((u) => u.id !== me);
+      db.session = null;
+      save(db);
+      return ok('ok');
+    },
+
     save_quota() {
       return ok({ used: 0, limit: null }); // no daily limits in demo mode
     },

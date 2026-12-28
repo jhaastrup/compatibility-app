@@ -1,7 +1,7 @@
 import {
   sb, CONFIG, escapeHtml, $, $$, storage, DIAL_CODES, guessDialCode, toE164, setupBanner, isDemo, tipChoice, sponsorCard,
   quizLink, toast, aboutFromUser, copyText,
-  CONTACT_METHODS, METHOD_ORDER, isHandleMethod, normalizeHandle, isValidHandle,
+  CONTACT_METHODS, METHOD_ORDER, isHandleMethod, normalizeHandle, isValidHandle, genderHtml,
 } from './lib.js';
 import { mountOffer, takeReturnCode, confirmReturn, waitingHtml, toppedUpToday } from './unlock.js';
 import { bandFor, drawScoreCard, vennSvg } from './score-card.js';
@@ -244,8 +244,16 @@ function wireTipAsk() {
   });
 }
 
-const madeWith = () =>
-  `<div><p>Made with ${escapeHtml(CONFIG.APP_NAME)}. <a class="link" href="/">Make your own</a></p>${tipLine()}</div>`;
+// Beside a quiz's welcome (under it on a phone): make one yourself.
+const ownQuiz = () => `<section class="tl-tile tl-tile--cream q-own">
+    ${LOGO}
+    <svg class="q-own-pair" viewBox="0 0 340 180" aria-hidden="true"><circle cx="86" cy="90" r="78" fill="#f7ced1"/><circle cx="254" cy="90" r="77" fill="none" stroke="#3f151a" stroke-width="2" stroke-dasharray="7 8"/><text x="86" y="99" font-size="28">You</text><text x="254" y="108" font-size="52">?</text></svg>
+    <div>
+      <h2>Create your own quiz</h2>
+      <p>Ask what matters to you. Only people who match can leave you a way to reach them.</p>
+      ${linkHtml('Create your quiz', '/', 'tl-btn--line')}
+    </div>
+  </section>`;
 
 // ---------------------------------------------------------------- take another quiz
 // End screens suggest up to 3 other live quizzes, people in the visitor's
@@ -254,7 +262,6 @@ const madeWith = () =>
 // Never in creator previews, and not once the visitor has used up today's quizzes.
 // from=explore: opened from an end-of-quiz suggestion; from=browse: from the Explore page.
 const fromParam = new URLSearchParams(location.search).get('from');
-const fromExplore = fromParam === 'explore' || fromParam === 'browse';
 // Daily totals of how often suggestions and Explore are used (supabase/browse.sql).
 const sourceKind = fromParam === 'browse' ? 'browse' : fromParam === 'explore' ? 'suggest' : null;
 const EXPLORE_URL = ['localhost', '127.0.0.1', ''].includes(location.hostname) ? '/explore.html' : '/explore';
@@ -347,14 +354,14 @@ function showSuggestions() {
       return `<a class="tl-row" href="${escapeHtml(exploreHref(q.slug))}">
         <span class="tl-avatar" aria-hidden="true">${initialOf(q.display_name)}</span>
         <span class="explore-text"><span class="explore-name">${escapeHtml(title)}</span>
-        <span class="explore-meta">${escapeHtml(q.display_name)}${from ? `, ${escapeHtml(from)}` : ''} &bull; ${n} question${n === 1 ? '' : 's'}</span></span>
+        <span class="explore-meta">${escapeHtml(q.display_name)}${from ? `, ${escapeHtml(from)}` : ''}${genderHtml(q.creator_gender)} &bull; ${n} question${n === 1 ? '' : 's'}</span></span>
       </a>`;
     }).join('')}</div>
     <a class="tl-pill" href="${EXPLORE_URL}">See more quizzes</a>`;
   box.hidden = false;
 }
 
-// "Report this quiz" for people who arrived from a suggestion. After 3 reports
+// "Report this quiz", on every quiz. After 3 reports
 // from different people a quiz stops being suggested (report_quiz).
 const REPORT_REASONS = [
   ['offensive', 'Hateful or offensive'],
@@ -364,7 +371,7 @@ const REPORT_REASONS = [
   ['other', 'Something else'],
 ];
 const reportBlock = () => {
-  if (!fromExplore || quiz?.preview) return '';
+  if (!quiz || quiz.preview) return '';
   if (store.get(`reported:${slug}`)) return '<p class="fine report-done">Thanks, you reported this quiz.</p>';
   return `<details class="report">
       <summary class="fine">Report this quiz</summary>
@@ -594,6 +601,15 @@ function showDailyLimit(kind) {
 }
 
 // ---------------------------------------------------------------- welcome + age
+// The ages this creator is looking for, in words. '' means everyone.
+function ageRange() {
+  const { min_age: lo, max_age: hi } = quiz;
+  if (!Number.isInteger(lo) || !Number.isInteger(hi) || (lo <= 18 && hi >= 99)) return '';
+  if (lo === hi) return `age ${lo}`;
+  return hi >= 99 ? `ages ${lo} and over` : `ages ${lo} to ${hi}`;
+}
+const outsideAges = (v) => v < quiz.min_age || v > quiz.max_age;
+
 function renderWelcome() {
   const headline = quiz.headline ? escapeHtml(quiz.headline) : `Are you a match for ${nameHtml()}?`;
   const intro = quiz.intro
@@ -601,6 +617,8 @@ function renderWelcome() {
     : 'A quick, thoughtful quiz to see if you two are compatible. Answer honestly. There are no wrong answers, only real ones.';
   const count = quiz.questions.length;
   const mins = Math.max(1, Math.round((count * 10) / 60));
+  // We already know their age and it doesn't fit: say so now, not after they start.
+  const wrongAge = !!known && !quiz.preview && outsideAges(known.age);
   render(`
     <div class="q-row">
       <section class="tl-tile tl-tile--pink q-main${headline.length > 48 ? ' q-long' : ''}">
@@ -609,20 +627,25 @@ function renderWelcome() {
         <div class="q-text">
           <h1>${headline}</h1>
           <p style="white-space:pre-line">${intro}</p>
+          ${wrongAge ? `<div class="q-ages">
+            <h2>${nameHtml()} is looking for ${ageRange()}</h2>
+            <p>You’re ${known.age}, so this quiz can’t match you. There are others that can.</p>
+            ${linkHtml('See other quizzes', EXPLORE_URL)}
+            <p>Not ${known.age}? <a class="link" href="#" id="change-about">Change your age</a></p>
+          </div>` : `<ul class="q-facts"><li>${ageRange() ? `For ${ageRange()}` : 'Any age, 18+'}</li><li>${count} question${count === 1 ? '' : 's'}</li><li>About ${mins} min</li></ul>
           ${btnHtml('Begin the quiz', { id: 'start' })}
           ${known ? `<p class="tl-small">Taking it as ${known.age}${quiz.ask_gender && known.gender ? `, ${known.gender === 'male' ? 'a man' : 'a woman'}` : ''} &middot; <a class="link" href="#" id="change-about">Change</a></p>` : ''}
-          <p class="tl-small">${count} questions, about ${mins} min. 18+ only.</p>
+          <p class="tl-small q-agree">By starting, you agree to our <a class="link" href="/terms.html" target="_blank" rel="noopener">terms</a> and that your answers are used to check if you and ${nameHtml()} match. Some questions may be personal. <a class="link" href="/privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>`}
         </div>
       </section>
-      <div class="tl-ground q-legal">
-        ${madeWith()}
-        <p>By starting, you agree that your answers are used to check if you and ${nameHtml()} match. Some questions may be personal. <a class="link" href="/privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
-        ${reportBlock()}
+      <div class="q-aside">
+        ${ownQuiz()}
+        <div class="tl-ground q-legal">${tipLine()}${reportBlock()}</div>
       </div>
     </div>`);
   // Age already given (Explore in this tab, or saved on the account): go
   // straight to the questions, unless this quiz needs a gender we don't have.
-  $('#start').onclick = () => {
+  if (!wrongAge) $('#start').onclick = () => {
     if (known && (!quiz.ask_gender || known.gender)) {
       if (quiz.ask_gender) gender = known.gender;
       useAge(known.age);
@@ -662,7 +685,7 @@ function useAge(v) {
   // Lets Explore show quizzes that fit them without asking again (this tab only).
   const tab = storage('session');
   tab.set('explore-me', { age: v, gender: gender || tab.get('explore-me')?.gender || null });
-  if (v < quiz.min_age || v > quiz.max_age) {
+  if (outsideAges(v)) {
     age = v; // only used to suggest quizzes they can take
     renderNoMatch('age');
     return;
@@ -690,10 +713,11 @@ function renderAge() {
           ${quiz.ask_gender ? `
           <div class="tl-field">
             <p class="label" id="gender-label">I’m a</p>
-            <div class="tl-chips" role="radiogroup" aria-labelledby="gender-label" aria-describedby="gender-err" id="gender">
+            <div class="tl-chips" role="radiogroup" aria-labelledby="gender-label" aria-describedby="gender-why gender-err" id="gender">
               <button type="button" role="radio" data-gender="male" aria-checked="${gender === 'male'}" aria-pressed="${gender === 'male'}">Man</button>
               <button type="button" role="radio" data-gender="female" aria-checked="${gender === 'female'}" aria-pressed="${gender === 'female'}">Woman</button>
             </div>
+            <p id="gender-why" class="hint">This quiz needs this to check if you could match.</p>
             <p id="gender-err" class="error-text" hidden></p>
           </div>` : ''}
           <div class="q-push">${btnHtml('Continue', { type: 'submit' })}</div>
@@ -870,14 +894,15 @@ const PREVIEW_REASONS = {
 
 function renderNoMatch(reason, previewReason) {
   const text = reason === 'age'
-    ? `${quiz.display_name} is looking for someone in a different age range this time. Wishing you the best on your search.`
+    ? 'It’s only about age, and says nothing else about you. There are other quizzes that can match you.'
     : 'Your answers didn’t line up closely enough this time. That says nothing bad about you, just that you two want different things.';
   endScreen(`
     <div class="q-top">${LOGO}</div>
     ${pairHtml(101)}
     <div class="q-text">
-      <h1>Not this time</h1>
+      <h1>${reason === 'age' && ageRange() ? `${nameHtml()} is looking for ${ageRange()}` : 'Not this time'}</h1>
       <p>${escapeHtml(text)}</p>
+      ${reason === 'age' && !quiz.preview ? `${linkHtml('See other quizzes', EXPLORE_URL)}<p class="tl-small">Not ${age}? <a class="link" href="#" id="fix-age">Change your age</a></p>` : ''}
       ${previewReason ? `<p class="tl-small">Preview only: no match because ${PREVIEW_REASONS[previewReason] || 'of the answers'}. Visitors don’t see this reason.</p>` : ''}
       ${quiz.preview ? btnHtml('Try again', { id: 'again' }) : ''}
       ${isDemo ? '<button type="button" class="tl-pill" id="demo-again" style="margin-top:16px">Demo: take it again</button>' : ''}
@@ -888,6 +913,7 @@ function renderNoMatch(reason, previewReason) {
   });
   wireTipAsk();
   afterRender();
+  $('#fix-age')?.addEventListener('click', (e) => { e.preventDefault(); known = null; renderAge(); });
   if (isDemo) {
     $('#demo-again').onclick = () => { Object.keys(answers).forEach((k) => delete answers[k]); renderWelcome(); };
   }
@@ -1161,6 +1187,7 @@ function finish(method) {
     <div class="q-text" style="padding-top:60px">
       <h1>Sent to ${nameHtml()}</h1>
       <p>${nameHtml()} has your details now. If it feels right, they’ll reach out on ${CONTACT_METHODS[method]?.via || 'the details you left'}.${method === 'snapchat' ? ' Keep an eye on your friend requests too.' : isHandleMethod(method) ? ' Keep an eye on your message requests too.' : ''} Good luck!</p>
+      <p><b>Want to know if ${nameHtml()} matches you too?</b> Make your own quiz, and send it back when they get in touch.</p>
       ${isDemo ? linkHtml('Demo: see this match', '/dashboard.html') : linkHtml('Make your own quiz', '/')}
     </div>`, {
     tone: 'coral',

@@ -1,7 +1,7 @@
 import {
   sb, $, $$, escapeHtml, quizLink, waChatLink, waShareLink, xShareLink, copyText, toast, timeAgo,
   requireSession, setupBanner, CONTACT_METHODS, isHandleMethod, profileLink, ADULT_KEY,
-  aboutFromUser, saveAboutToAccount, GENDER_LETTER, currentUser,
+  aboutFromUser, saveAboutToAccount, GENDER_LETTER, currentUser, SAFETY_READY,
 } from './lib.js';
 import { bandFor, vennSvg } from './score-card.js';
 
@@ -16,6 +16,7 @@ let quizFilter = 'all';
 let openId = null;      // the match being looked at
 let showAll = false;    // the list starts short, so their quizzes stay close
 let answersOpen = false;
+let reporting = null;   // the match being reported: { id, sent }
 const FIRST = 5;
 const ARROW = '<span class="tl-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
 // On a computer a match opens beside the list; on a phone it gets its own screen.
@@ -25,20 +26,22 @@ const session = await requireSession();
 if (session) start();
 
 // ---------------------------------------------------------------- screens
-// home, match (phones only) and about. The browser's Back button moves between them.
+// home, match (phones only), about, and leave (deleting the account). The browser's Back button moves between them.
 let homeScroll = 0;
+let gone = false;       // the account was just deleted
 function showView(view) {
   const app = $('#app');
   if (app.dataset.view === 'home') homeScroll = window.scrollY;
   app.dataset.view = view;
-  $('#home').hidden = view === 'about';
+  $('#home').hidden = view === 'about' || view === 'leave';
   $('#about').hidden = view !== 'about';
+  $('#leave').hidden = view !== 'leave';
   window.scrollTo({ top: view === 'home' ? homeScroll : 0 });
 }
 function openView(view) {
   history.pushState({ view }, '');
   showView(view);
-  $(view === 'about' ? '#about-title' : '#match-title')?.focus({ preventScroll: true });
+  $({ about: '#about-title', leave: '#leave-title' }[view] || '#match-title')?.focus({ preventScroll: true });
 }
 function goHome() {
   if (history.state?.view) history.back(); else showView('home');
@@ -68,9 +71,11 @@ function start() {
   $('#who').textContent = session.user.email || '';
   history.replaceState(null, '');
   window.addEventListener('popstate', (e) => {
+    if (gone) { location.replace('/'); return; }
     const from = $('#app').dataset.view;
     const view = e.state?.view === 'match' && !openId ? 'home' : e.state?.view || 'home';
     showView(view);
+    if (from === 'leave' && view === 'about') $('#open-leave').focus({ preventScroll: true });
     if (view !== 'home') return;
     const back = from === 'about' ? $('#open-about') : $(`#matches [data-open="${openId}"]`);
     back?.focus({ preventScroll: true });
@@ -83,10 +88,84 @@ function start() {
     await sb.auth.signOut();
     location.href = '/';
   });
+  $('#leave-row').hidden = !SAFETY_READY;
+  $('#open-leave').addEventListener('click', () => { renderLeave(); openView('leave'); });
   $('#quiz-filter').addEventListener('change', (e) => { quizFilter = e.target.value; freshList(); });
   loadAll();
   // Only the site owner sees the link to the owner dashboard.
   sb.rpc('is_admin').then(({ data }) => { if (data === true) $('#admin-link').hidden = false; });
+}
+
+// ---------------------------------------------------------------- delete my account
+function renderLeave() {
+  const n = matches.length;
+  const live = quizzes.some((q) => q.is_published);
+  const many = quizzes.length > 1;
+  const goes = [
+    many ? `Your ${quizzes.length} quizzes, and their links stop working` : quizzes.length ? 'Your quiz, and its link stops working' : '',
+    n ? `Your ${n === 1 ? 'match' : `${n} matches`} and how to reach ${n === 1 ? 'them' : 'them all'}` : '',
+    quizzes.length ? 'Every answer people gave you' : '',
+    'Your sign-in, and any extra quizzes you have left',
+  ].filter(Boolean);
+  $('#leave').innerHTML = `<div class="d-first">
+      <section class="tl-tile tl-tile--coral">
+        <div class="q-top"><button type="button" class="tl-disc" id="leave-back" aria-label="Back to About you"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button><span class="d-back">About you</span></div>
+        <div class="d-title"><h1 id="leave-title" tabindex="-1">Delete your account</h1><p>This is for good. We can’t bring anything back.</p></div>
+      </section>
+      <div class="d-side">
+        <section class="tl-tile tl-tile--cream">
+          <form class="tl-form" id="leave-form" novalidate>
+            <div class="d-goes"><h2>What will be deleted</h2><ul>${goes.map((g) => `<li>${g}</li>`).join('')}</ul></div>
+            <div class="tl-field">
+              <label for="leave-word">Type <b>delete</b> to confirm</label>
+              <input id="leave-word" class="input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="leave-err">
+              <p id="leave-err" class="error-text" role="alert" hidden></p>
+            </div>
+            <div>
+              <button type="submit" class="tl-btn"><span>Delete my account</span>${ARROW}</button>
+              <button type="button" class="tl-text-btn" id="leave-keep">Keep my account</button>
+            </div>
+          </form>
+        </section>
+        ${live ? `<section class="d-ground"><h3>Just need a break?</h3>
+          <p>You can switch your ${many ? 'quizzes' : 'quiz'} off instead. Your matches stay, and you can turn ${many ? 'them' : 'it'} back on later.</p>
+          <button type="button" class="tl-pill" id="leave-pause">Switch my ${many ? 'quizzes' : 'quiz'} off</button></section>` : ''}
+      </div>
+    </div>`;
+  const back = () => history.back();
+  $('#leave-back').onclick = back;
+  $('#leave-keep').onclick = back;
+  const err = $('#leave-err');
+  const say = (text) => { err.textContent = text; err.hidden = false; };
+  $('#leave-form').onsubmit = async (e) => {
+    e.preventDefault();
+    err.hidden = true;
+    if ($('#leave-word').value.trim().toLowerCase() !== 'delete') {
+      say('Type the word delete, then press the button again.');
+      $('#leave-word').focus();
+      return;
+    }
+    const btn = $('#leave-form [type="submit"]');
+    btn.disabled = true;
+    const { error } = await sb.rpc('delete_account').then((r) => r, () => ({ error: true }));
+    if (error) { btn.disabled = false; say('We couldn’t delete your account. Nothing has changed. Please try again.'); return; }
+    await sb.auth.signOut().catch(() => {});
+    gone = true;
+    quizzes = [];
+    matches = [];
+    $('#home').innerHTML = '';
+    $('#about').innerHTML = '';
+    $('#leave').innerHTML = `<section class="tl-tile tl-tile--coral d-bye"><div class="d-title"><h1 id="leave-title" tabindex="-1">Your account is deleted</h1>
+      <p>Thanks for trying Compatible. You’re welcome back any time.</p><a class="tl-btn" href="/"><span>Go to the home page</span>${ARROW}</a></div></section>`;
+    $('#leave-title').focus({ preventScroll: true });
+  };
+  if (live) $('#leave-pause').onclick = async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    const { error } = await sb.from('quizzes').update({ is_published: false }).in('id', quizzes.map((q) => q.id));
+    if (error) { btn.disabled = false; toast('Couldn’t switch it off. Try again.', 'error'); return; }
+    location.reload();
+  };
 }
 
 // A gift of extra quizzes today for signed-in people (supabase/christmas-gift.sql).
@@ -113,7 +192,7 @@ async function setupGift() {
 }
 
 // "About you": the age and gender Explore uses, saved on the account (lib.js).
-// The gender also lets people find their quiz by Men or Women in Explore, unless they untick it.
+// The gender also shows on their quiz in Explore as M or F, and lets people find it by Men or Women, unless they untick it.
 // People who saved a gender before it could be shown are asked once (about-ask).
 function setupAbout() {
   const card = $('#about-card');
@@ -123,6 +202,7 @@ function setupAbout() {
   const show = $('#about-show');
   let saved = aboutFromUser(session.user);
   let gender = null;
+  const letter = (g) => (GENDER_LETTER[g] || ['M'])[0];
   const group = (g) => (g === 'female' ? 'Women' : 'Men');
   const paint = () => {
     $$('#about-gender [data-gender]').forEach((b) => {
@@ -131,7 +211,8 @@ function setupAbout() {
       b.setAttribute('aria-checked', on);
     });
     $('#about-show-row').hidden = !gender;
-    $('#about-show-letter').textContent = group(gender);
+    $('#about-show-letter').textContent = letter(gender);
+    $('#about-show-group').textContent = group(gender);
   };
   const fill = (about) => {
     saved = about;
@@ -146,7 +227,7 @@ function setupAbout() {
       : 'Add your age once, and Explore won’t keep asking.';
     const ask = !!(about?.gender && about.shown === null);
     $('#about-ask').hidden = !ask;
-    if (ask) $('#about-ask-letter').textContent = group(about.gender);
+    if (ask) $('#about-ask-letter').textContent = letter(about.gender);
   };
   fill(saved);
   card.hidden = false;
@@ -184,11 +265,11 @@ function setupAbout() {
     const btn = $('#about-save');
     btn.disabled = true;
     await save({ age: v, gender, shown: show.checked },
-      gender && show.checked ? `Saved. Your quiz comes up under \u201c${group(gender)}\u201d in Explore within a few minutes.` : 'Saved. Explore will use this.');
+      gender && show.checked ? `Saved. \u201c${letter(gender)}\u201d shows on your quiz in Explore within a few minutes.` : 'Saved. Explore will use this.');
     btn.disabled = false;
   });
   $('#about-ask-yes').addEventListener('click', () => saved && save({ ...saved, shown: true },
-    `Done. Your quiz comes up under \u201c${group(saved.gender)}\u201d in Explore within a few minutes.`));
+    `Done. \u201c${letter(saved.gender)}\u201d shows on your quiz in Explore within a few minutes.`));
   $('#about-ask-no').addEventListener('click', () => saved && save({ ...saved, shown: false }, 'OK, your gender stays off your quiz.'));
   $('#about-clear').addEventListener('click', async () => {
     if (!(await saveAboutToAccount(null))) { toast('Couldn\u2019t do that. Try again.', 'error'); return; }
@@ -242,7 +323,7 @@ async function loadAll() {
   const name = quizzes[0]?.display_name || session.user.email || '?';
   $('#open-about').textContent = (Array.from(name.trim())[0] || '?').toUpperCase();
   $('#loading').hidden = true;
-  $('#home').hidden = $('#app').dataset.view === 'about';
+  $('#home').hidden = ['about', 'leave'].includes($('#app').dataset.view);
   renderQuizzes();
   renderMatches();
 }
@@ -254,7 +335,7 @@ function renderHead() {
   const [title, sub] = !quizzes.length ? ['Make your first quiz', 'Pick your questions, choose the answers you’d accept, and get a link to share. It takes about three minutes.']
     : fresh ? [`${fresh} new match${fresh === 1 ? '' : 'es'}`, 'They took your quiz and lined up with you.']
       : matches.length ? ['Your matches', 'You’re all caught up.']
-        : live ? ['No matches yet', 'Your quiz is live. It just needs people.']
+        : live ? ['No matches yet', quizzes.some(helpNote) ? 'People are taking your quiz. Here’s what could help.' : 'Your quiz is live. It just needs people.']
           : ['Almost there', 'Publish your quiz to get a link you can share.'];
   $('#title').textContent = title;
   $('#subtitle').textContent = sub;
@@ -283,6 +364,27 @@ function exploreNote(q) {
         <button type="button" class="tl-pill tl-pill--solid" data-explore-on="${q.id}">Show my quiz</button>
         <button type="button" class="tl-pill" data-explore-later="${q.id}">Not now</button>
       </div>
+    </section>`;
+}
+// People take the quiz but nobody matches: what in their own settings makes it hard.
+const HELP_AFTER = 5;
+function helpNote(q) {
+  const s = stats[q.id];
+  if (!q.is_published || !s || s.completions < HELP_AFTER || Number(s.matched) > 0) return '';
+  const qs = questionsByQuiz[q.id] || [];
+  const breakers = qs.filter((x) => x.importance === 'dealbreaker').length;
+  const strict = qs.filter((x) => (x.accepted || []).length === 1 && x.options.length > 2).length;
+  const tips = [
+    breakers && [`You have ${breakers} dealbreaker${breakers === 1 ? '' : 's'}`, 'Missing even one rules someone out, whatever their score.', 'questions'],
+    q.threshold >= 70 && [`People need ${q.threshold}% to match`, 'A lower number lets in people who agree with you on most things.', 'matches'],
+    strict > 1 && [`${strict} questions accept only one answer`, 'Tick any other answers you’d be happy with.', 'questions'],
+    q.max_age - q.min_age < 8 && [`You’re only open to ages ${q.min_age} to ${q.max_age}`, 'A wider range gives you more people.', 'who'],
+  ].filter(Boolean).slice(0, 3);
+  if (!tips.length) return '';
+  return `<section class="tl-tile tl-tile--cream d-help">
+      <h3>${s.completions} people took ${quizzes.length > 1 ? escapeHtml(quizTitle(q)) : 'your quiz'}, but nobody matched</h3>
+      <p class="tl-quiet">That’s fine if you’re being choosy. If you’d like more matches, you could change one of these.</p>
+      <ul>${tips.map(([what, why, step]) => `<li><div><b>${what}</b><small>${why}</small></div><a class="tl-pill" href="/builder.html?id=${q.id}#${step}" aria-label="Change: ${what}">Change</a></li>`).join('')}</ul>
     </section>`;
 }
 function wireExploreNotes(host) {
@@ -352,10 +454,10 @@ function renderQuizzes() {
   $('#new-quiz').hidden = quizzes.length === 0 || quizzes.length >= 5;
   // With no matches yet, the quiz to share (or publish) sits beside the heading.
   const lead = matches.length ? null : quizzes.find((q) => q.is_published) || quizzes[0] || null;
-  $('#lead').innerHTML = lead ? quizCard(lead, true) + exploreNote(lead) : '';
+  $('#lead').innerHTML = lead ? quizCard(lead, true) + helpNote(lead) + exploreNote(lead) : '';
   const rest = quizzes.filter((q) => q !== lead);
   const firstLive = rest.find((q) => q.is_published);
-  $('#quizzes').innerHTML = rest.map((q) => quizCard(q, false, q === firstLive ? 'pink' : 'cream') + exploreNote(q)).join('');
+  $('#quizzes').innerHTML = rest.map((q) => quizCard(q, false, q === firstLive ? 'pink' : 'cream') + helpNote(q) + exploreNote(q)).join('');
 
   $$('#home [data-copy]').forEach((b) => b.addEventListener('click', async () => {
     toast((await copyText(b.dataset.copy)) ? 'Link copied' : 'Couldn’t copy. Select the link and copy it.');
@@ -410,6 +512,7 @@ function renderMatches() {
     : `${shown.map(matchRow).join('')}${list.length > shown.length ? `<button type="button" class="tl-pill d-all" id="show-all">Show all ${list.length}</button>` : ''}`;
   $$('#matches [data-open]').forEach((b) => b.addEventListener('click', () => {
     openId = b.dataset.open;
+    reporting = null;
     answersOpen = false;
     renderMatches();
     if (wide.matches) $(`#matches [data-open="${openId}"]`)?.focus({ preventScroll: true });
@@ -485,17 +588,49 @@ function matchCard(m) {
         <p class="d-contact">${CONTACT_METHODS[method]?.label || 'Contact'}: <b>${escapeHtml(shownValue)}</b>${fromQuiz(m) ? `<br>From ${escapeHtml(fromQuiz(m))}` : ''}</p>
       </div>
       <div>
+        <p class="d-care">Take your time getting to know them. Meet somewhere public the first time, and never send money.</p>
         <a class="tl-btn" href="${escapeHtml(contactHref)}" target="_blank" rel="noopener"><span>${contactLabel}</span>${ARROW}</a>
-        <div class="d-pills">
+        ${reporting && reporting.id === m.id ? reportPanel(m) : `<div class="d-pills">
           <button type="button" class="tl-pill" data-act="copy" data-value="${escapeHtml(shownValue)}">${copyLabel}</button>
           ${m.status === 'new' ? '<button type="button" class="tl-pill" data-act="status" data-status="contacted">Mark contacted</button>' : ''}
           ${m.status !== 'archived' ? '<button type="button" class="tl-pill" data-act="status" data-status="archived">Archive</button>' : '<button type="button" class="tl-pill" data-act="status" data-status="new">Restore</button>'}
           <span class="d-del" data-del-wrap><button type="button" class="tl-pill" data-act="delete">Delete</button></span>
+          ${SAFETY_READY ? '<button type="button" class="tl-pill" data-act="report">Report</button>' : ''}
           ${(questionsByQuiz[m.quiz_id] || []).length ? `<button type="button" class="tl-pill d-answers-btn" data-act="answers" aria-expanded="${answersOpen}">${answersOpen ? 'Hide' : 'See'} their answers</button>` : ''}
-        </div>
+        </div>`}
       </div>
     </section>
     ${answersBlock(m)}`;
+}
+
+// Reporting someone who matched. It goes to the owner of Compatible, never to them.
+const MATCH_REASONS = [
+  ['rude', 'Rude or threatening'], ['money', 'Asked for money'], ['fake', 'Fake or wrong details'],
+  ['underage', 'Under 18'], ['other', 'Something else'],
+];
+function reportPanel(m) {
+  const name = escapeHtml(m.name);
+  if (reporting.sent) {
+    return `<div class="d-report"><h3 tabindex="-1">Thanks for telling us</h3><p>We’ll look into it. Do you want to delete ${name} from your matches?</p>
+      <div class="d-pills"><button type="button" class="tl-pill d-danger" data-act="report-delete">Yes, delete</button><button type="button" class="tl-pill" data-act="report-close">Keep</button></div></div>`;
+  }
+  return `<div class="d-report"><h3 tabindex="-1">What’s wrong?</h3><p>${name} won’t know you reported them.</p>
+    <div class="d-pills">${MATCH_REASONS.map(([k, label]) => `<button type="button" class="tl-pill" data-act="report-send" data-reason="${k}">${label}</button>`).join('')}
+      <button type="button" class="tl-pill" data-act="report-close">Cancel</button></div></div>`;
+}
+function setReporting(next) {
+  reporting = next;
+  renderMatches();
+  $(next ? '#match .d-report h3' : '#match [data-act="report"]')?.focus({ preventScroll: true });
+  if (next) $('#match .d-report').scrollIntoView({ block: 'nearest' });
+}
+async function deleteMatch(id) {
+  const { error } = await sb.from('matches').delete().eq('id', id);
+  if (error) { toast('Couldn’t delete. Try again.', 'error'); renderMatches(); return; }
+  matches = matches.filter((x) => x.id !== id);
+  toast('Deleted');
+  if (!matches.length) renderQuizzes();
+  leaveMatch();
 }
 
 function answersBlock(m) {
@@ -521,6 +656,17 @@ function wireMatchActions(host) {
     const act = btn.dataset.act;
 
     if (act === 'back') { goHome(); return; }
+
+    if (act === 'report') { setReporting({ id }); return; }
+    if (act === 'report-close') { setReporting(null); return; }
+    if (act === 'report-delete') { btn.disabled = true; await deleteMatch(id); return; }
+    if (act === 'report-send') {
+      $$('[data-act="report-send"]', host).forEach((b) => { b.disabled = true; });
+      const { error } = await sb.rpc('report_match', { p_match: id, p_reason: btn.dataset.reason }).then((r) => r, () => ({ error: true }));
+      if (error) { toast('Couldn’t send that. Try again.', 'error'); renderMatches(); return; }
+      setReporting({ id, sent: true });
+      return;
+    }
 
     if (act === 'answers') {
       answersOpen = !answersOpen;
@@ -556,12 +702,7 @@ function wireMatchActions(host) {
       wrap.querySelector('[data-confirm="no"]').onclick = () => renderMatches();
       wrap.querySelector('[data-confirm="yes"]').onclick = async (ev) => {
         ev.currentTarget.disabled = true;
-        const { error } = await sb.from('matches').delete().eq('id', id);
-        if (error) { toast('Couldn’t delete. Try again.', 'error'); renderMatches(); return; }
-        matches = matches.filter((x) => x.id !== id);
-        toast('Deleted');
-        if (!matches.length) renderQuizzes();
-        leaveMatch();
+        await deleteMatch(id);
       };
     }
   }));

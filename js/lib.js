@@ -8,6 +8,9 @@ export const isConfigured =
 // Until Supabase is set up, the app runs in demo mode: everything is stored
 // in this browser only, so it can be tried locally with no setup.
 export const isDemo = !isConfigured;
+// "Delete my account" and "Report" on a match need delete_account() and
+// report_match() in the database. Until they're live, only demo mode shows them.
+export const SAFETY_READY = isDemo;
 
 // "Support Compatible": one tip button. In Africa it opens Bachs (naira, or the
 // local currency Bachs offers); everywhere else Selar (dollars). Only plain https
@@ -299,6 +302,12 @@ export async function currentUser() {
 
 // The words for a saved gender (a letter, then the word).
 export const GENDER_LETTER = { male: ['M', 'Man'], female: ['F', 'Woman'] };
+// "• F" for the line under a quiz in a list, read out as "Woman". Nothing for
+// creators who don't show their gender.
+export function genderHtml(g) {
+  const [letter, word] = (Object.hasOwn(GENDER_LETTER, g) && GENDER_LETTER[g]) || [];
+  return letter ? ` <span>&bull; <span role="img" aria-label="${word}">${letter}</span></span>` : '';
+}
 
 // Common dialling codes. The first match for the visitor's time zone is preselected.
 export const DIAL_CODES = [

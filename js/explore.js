@@ -3,7 +3,7 @@
 // by country. Uses browse_quizzes() in supabase/browse.sql.
 import {
   sb, CONFIG, $, $$, escapeHtml, storage, quizLink, setupBanner, tipChoice, rememberCountry, wireTipLinks, toast,
-  aboutFromUser, saveAboutToAccount, currentUser,
+  aboutFromUser, saveAboutToAccount, currentUser, genderHtml,
 } from './lib.js';
 import { mountOffer, takeReturnCode, confirmReturn, waitingHtml, testerOffer, toppedUpToday } from './unlock.js';
 
@@ -265,7 +265,7 @@ function rowHtml(q) {
   // No age range: the list only holds quizzes that fit the visitor's age.
   return `<li><a class="tl-row" href="${escapeHtml(url.pathname + url.search)}">
       <span class="tl-avatar" aria-hidden="true">${escapeHtml(initial)}</span>
-      <span class="x-text"><b>${escapeHtml(q.headline || `Are you a match for ${name}?`)}</b><small>${escapeHtml(name)}${place} <span>&bull; ${n} question${n === 1 ? '' : 's'}</span></small></span>
+      <span class="x-text"><b>${escapeHtml(q.headline || `Are you a match for ${name}?`)}</b><small>${escapeHtml(name)}${place}${genderHtml(q.creator_gender)} <span>&bull; ${n} question${n === 1 ? '' : 's'}</span></small></span>
     </a></li>`;
 }
 
