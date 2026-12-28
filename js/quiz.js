@@ -1,9 +1,10 @@
 import {
   sb, CONFIG, escapeHtml, $, $$, storage, DIAL_CODES, guessDialCode, toE164, setupBanner, isDemo, tipChoice, sponsorCard,
-  quizLink, toast, aboutFromUser,
+  quizLink, toast, aboutFromUser, copyText,
   CONTACT_METHODS, METHOD_ORDER, isHandleMethod, normalizeHandle, isValidHandle,
 } from './lib.js';
 import { mountOffer, takeReturnCode, confirmReturn, waitingHtml, toppedUpToday } from './unlock.js';
+import { bandFor, drawScoreCard, vennSvg } from './score-card.js';
 
 const app = $('#app');
 const store = storage();
@@ -23,28 +24,52 @@ function readSlug() {
   return m ? decodeURIComponent(m[1]).trim().toLowerCase() : '';
 }
 
-function render(html) {
-  app.innerHTML = `<div class="screen-enter">${html}</div>`;
+function render(html, cls = '') {
+  app.innerHTML = `<div class="q-screen ${cls}">${html}</div>`;
   const focusEl = app.querySelector('[data-autofocus]');
   if (focusEl) focusEl.focus({ preventScroll: true });
   window.scrollTo({ top: 0 });
 }
 
-const progress = (fraction) =>
-  `<div class="qz-bar" aria-hidden="true"><span style="width:${Math.round(fraction * 100)}%"></span></div>`;
-
 const nameHtml = () => escapeHtml(quiz?.display_name || 'them');
 
-// The quiz owner's initial in a small circle, and "Tobi's quiz".
-const initialHtml = () => escapeHtml((Array.from(String(quiz?.display_name || '?').trim())[0] || '?').toUpperCase());
-const ownerChip = () =>
-  `<span class="qz-owner"><span class="qz-avatar" aria-hidden="true">${initialHtml()}</span><span class="qz-owner-name">${nameHtml()}’s quiz</span></span>`;
+const initialOf = (name) => escapeHtml((Array.from(String(name || '?').trim())[0] || '?').toUpperCase());
+const ownerName = () => `<span class="q-owner">${nameHtml()}’s quiz</span>`;
+// A name short enough to sit inside a circle or a small label; otherwise the initial.
+const shortName = () => {
+  const n = String(quiz?.display_name || '').trim();
+  return n && Array.from(n).length <= 9 ? escapeHtml(n) : initialOf(n);
+};
+
+// The two circles tell the story: apart at the start, meeting while the answers
+// are checked, further apart when it isn't a match. `far` is half their distance.
+function pairHtml(far, { checking = false } = {}) {
+  const them = quiz ? shortName() : '';
+  const c = 170;
+  const you = quiz ? 'You' : '';
+  if (checking) {
+    return `<div class="q-pair" aria-hidden="true"><svg viewBox="0 0 340 180"><defs><clipPath id="q-you"><circle cx="${c - far}" cy="90" r="80"/></clipPath></defs>
+      <circle cx="${c - far}" cy="90" r="80" fill="#f9f6f3"/><g class="q-move"><circle cx="${c + far}" cy="90" r="80" fill="#f7ced1"/></g>
+      <g clip-path="url(#q-you)"><g class="q-move"><circle cx="${c + far}" cy="90" r="80" fill="#3f151a"/></g></g>
+      <text x="${c - far - 30}" y="98" font-size="25">You</text><g class="q-move"><text x="${c + far + 30}" y="98" font-size="25">${them}</text></g></svg></div>`;
+  }
+  return `<div class="q-pair" aria-hidden="true"><svg viewBox="0 0 340 180"><circle cx="${c - far}" cy="90" r="80" fill="#f9f6f3"/><circle cx="${c + far}" cy="90" r="80" class="q-other" fill="#e7625d"/>
+    <text x="${c - far}" y="99" font-size="26">${you}</text><text x="${c + far}" y="99" font-size="26">${them}</text></svg></div>`;
+}
 
 // Who the tip card speaks for.
 const FOUNDER = 'Adejoke';
 
 const ICON_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const ICON_BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+const ICON_BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>';
+const ICON_GO = '<span class="tl-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
+const ICON_CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const LOGO = '<a class="q-logo" href="/" aria-label="Compatible, home"><svg viewBox="0 0 657 143" aria-hidden="true"><use href="/img/logo.svg#logo"/></svg></a>';
+const backBtn = (label = 'Back') => `<button type="button" class="tl-disc" id="back" aria-label="${label}">${ICON_BACK}</button>`;
+// Big buttons: `label` is HTML. cls: '', 'tl-btn--light' or 'tl-btn--line'.
+const btnHtml = (label, { id = '', cls = '', type = 'button', off = false } = {}) =>
+  `<button type="${type}" class="tl-btn ${cls}"${id ? ` id="${id}"` : ''}${off ? ' disabled' : ''}><span>${label}</span>${ICON_GO}</button>`;
+const linkHtml = (label, href, cls = '') => `<a class="tl-btn ${cls}" href="${href}"><span>${label}</span>${ICON_GO}</a>`;
 const ICON_SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>';
 const ICON_GIFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H8a2.5 2.5 0 1 1 0-5c2.8 0 4 5 4 5zM12 7h4a2.5 2.5 0 1 0 0-5c-2.8 0-4 5-4 5z"/></svg>';
 
@@ -66,8 +91,8 @@ const tipLine = () => (showTips()
 const TIP_HEART = '<svg class="tip-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.5-9.6-9.1A5.6 5.6 0 0 1 12 5.9a5.6 5.6 0 0 1 9.6 6c-2.4 4.6-9.6 9.1-9.6 9.1z" fill="currentColor"/></svg>';
 // The bigger version for end screens: one line on why, then the buttons.
 const tipBlock = (why = 'Compatible is free. Tips help us keep it running and raise the daily limits.') => (showTips()
-  ? `<p class="fine tip-why">${why}</p>
-    <div class="tip-pair">${tipLink('btn btn-tip', `${TIP_HEART}${escapeHtml(TIP.label)}`)}</div>`
+  ? `<section class="q-note"><h3>Enjoying ${escapeHtml(CONFIG.APP_NAME)}?</h3><p>${why}</p>
+    <div class="tip-pair">${tipLink('tl-pill', `${TIP_HEART}${escapeHtml(TIP.label)}`)}</div></section>`
   : '');
 
 // Tips are on trust: Bachs and Selar can't tell us who paid, so tapping a
@@ -81,7 +106,7 @@ function tippedRecently() {
 // Daily totals of tip taps, kept with the Explore totals (supabase/tip-counts.sql):
 // tip_ask_shown, tip_nomatch, tip_nothanks, tip_sent.
 const countTip = (kind) => countExplore(kind);
-const tipButtons = () => `<div class="tip-pair">${tipLink('btn btn-tip-strong', `${TIP_HEART}${escapeHtml(TIP.label)}`)}</div>`;
+const tipButtons = () => `<div class="tip-pair">${tipLink('tl-pill tl-pill--solid', `${TIP_HEART}${escapeHtml(TIP.label)}`)}</div>`;
 const tipThanks = () => `<p class="fine tip-thanks">${TIP_HEART}<span>Thanks for supporting Compatible.</span></p>`;
 
 // After a match is sent: a note from Adejoke with the tip buttons, every time
@@ -91,14 +116,12 @@ const tipThanks = () => `<p class="fine tip-thanks">${TIP_HEART}<span>Thanks for
 const tipCard = () => {
   if (!showTips()) return '';
   const offer = canExplore() && !tippedRecently();
-  return `<section class="qz-tipcard" id="tip-card" aria-labelledby="tip-card-title">
-      <div class="qz-tipcard-head">
-        <span class="qz-tipcard-avatar" aria-hidden="true">${escapeHtml(FOUNDER[0])}</span>
-        <div><p class="qz-tipcard-from">A note from ${escapeHtml(FOUNDER)}</p><h3 class="qz-tipcard-title" id="tip-card-title">Glad you found a match</h3></div>
-      </div>
-      <p class="qz-tipcard-text">I built ${escapeHtml(CONFIG.APP_NAME)} on my own and keep it free. If it helped you today, a tip pays for the servers so more people can find their match too.</p>
-      ${offer ? `<p class="qz-tipcard-reward" id="tip-reward" hidden>${ICON_GIFT}<span><b>A thank-you:</b> tip and we’ll show you 6 quizzes you’re likely to match, instead of 3.</span></p>` : ''}
-      <div class="qz-tipcard-btns">${tipLink('btn qz-tip-main', `${TIP_HEART}${escapeHtml(TIP.label)}`)}</div>
+  return `<section class="q-note" id="tip-card" aria-labelledby="tip-card-title">
+      <p class="tl-small">A note from ${escapeHtml(FOUNDER)}</p>
+      <h3 id="tip-card-title">Glad you found a match</h3>
+      <p>I built ${escapeHtml(CONFIG.APP_NAME)} on my own and keep it free. If it helped you today, a tip pays for the servers so more people can find their match too.</p>
+      ${offer ? `<p class="q-reward" id="tip-reward" hidden>${ICON_GIFT}<span><b>A thank-you:</b> tip and we’ll show you 6 quizzes you’re likely to match, instead of 3.</span></p>` : ''}
+      <div class="tip-pair">${tipLink('tl-pill', `${TIP_HEART}${escapeHtml(TIP.label)}`)}</div>
       <button type="button" class="tip-skip" id="tip-later">Maybe later</button>
     </section>`;
 };
@@ -111,7 +134,7 @@ function wireTipCard() {
     const unlocked = $('#tip-reward', card) && !$('#tip-reward', card).hidden;
     // After the browser has opened the tip page in a new tab.
     setTimeout(() => {
-      card.innerHTML = `<p class="qz-tipcard-thanks">${TIP_HEART}<span>Thank you for supporting ${escapeHtml(CONFIG.APP_NAME)}.${unlocked ? ' Here are more quizzes you’re likely to match.' : ''}</span></p>`;
+      card.innerHTML = `<p class="tip-thanks">${TIP_HEART}<span>Thank you for supporting ${escapeHtml(CONFIG.APP_NAME)}.${unlocked ? ' Here are more quizzes you’re likely to match.' : ''}</span></p>`;
       showSuggestions();
     }, 0);
   }));
@@ -153,16 +176,17 @@ function renderTipBreak() {
   const next = last ? `Your last ${nextBatch} for today are next.` : `${nextBatch} more are next.`;
   countTip('tip_abroad_shown');
   render(`
-    <section class="qz-tipcard qz-tipbreak" id="tip-break" aria-labelledby="tip-break-title">
-      <div class="qz-tipcard-head">
-        <span class="qz-tipcard-avatar" aria-hidden="true">${escapeHtml(FOUNDER[0])}</span>
-        <div><p class="qz-tipcard-from">A note from ${escapeHtml(FOUNDER)}</p><h1 class="qz-tipcard-title" id="tip-break-title">${title}</h1></div>
+    <div class="q-row"><section class="tl-tile tl-tile--pink q-main" id="tip-break" aria-labelledby="tip-break-title">
+      <div class="q-top">${LOGO}</div>
+      <div class="q-text">
+        <p class="tl-small">A note from ${escapeHtml(FOUNDER)}</p>
+        <h1 id="tip-break-title">${title}</h1>
+        <p>I built ${escapeHtml(CONFIG.APP_NAME)} on my own and keep it free for everyone. If you’re enjoying it, a small tip pays for the servers that keep it running. ${next}</p>
+        <div class="tip-pair">${tipLink('tl-pill tl-pill--solid', `${TIP_HEART}${escapeHtml(TIP.label)}`)}</div>
+        <button type="button" class="tip-skip" id="tip-later">Maybe later</button>
+        <p class="tl-small tl-quiet">${Number.isFinite(limit) ? `Up to ${limit} quizzes a day, in batches of ${batch}.` : ''}</p>
       </div>
-      <p class="qz-tipcard-text">I built ${escapeHtml(CONFIG.APP_NAME)} on my own and keep it free for everyone. If you’re enjoying it, a small tip pays for the servers that keep it running. ${next}</p>
-      <div class="qz-tipcard-btns">${tipLink('btn qz-tip-main', `${TIP_HEART}${escapeHtml(TIP.label)}`)}</div>
-      <button type="button" class="tip-skip" id="tip-later">Maybe later</button>
-      <p class="fine qz-tipbreak-left">${Number.isFinite(limit) ? `Up to ${limit} quizzes a day, in batches of ${batch}.` : ''}</p>
-    </section>`);
+    </section></div>`);
   const card = $('#tip-break', app);
   $$('a[data-tip-place]', card).forEach((a) => a.addEventListener('click', () => {
     store.set(TIPPED_KEY, Date.now());
@@ -170,8 +194,8 @@ function renderTipBreak() {
     countTip('tip_abroad_sent');
     // After the browser has opened the tip page in a new tab.
     setTimeout(() => {
-      card.innerHTML = `<p class="qz-tipcard-thanks">${TIP_HEART}<span>Thank you for supporting ${escapeHtml(CONFIG.APP_NAME)}. Enjoy your next ${nextBatch}.</span></p>
-        <button type="button" class="btn btn-primary btn-full" id="tip-go" style="margin-top:1rem">Carry on to ${nameHtml()}’s quiz</button>`;
+      card.innerHTML = `<div class="q-text"><h1>Thank you</h1><p>Thank you for supporting ${escapeHtml(CONFIG.APP_NAME)}. Enjoy your next ${nextBatch}.</p>
+        ${btnHtml(`Carry on to ${nameHtml()}’s quiz`, { id: 'tip-go' })}</div>`;
       $('#tip-go', card).addEventListener('click', carryOn);
     }, 0);
   }));
@@ -192,9 +216,9 @@ function tipAskHtml() {
   if (!canExplore()) return tipBlock();
   if (tippedRecently()) return tipThanks();
   tipAskState = 'asking';
-  return `<section class="tip-ask" id="tip-ask" aria-labelledby="tip-ask-title">
-      <p class="tip-ask-title" id="tip-ask-title">Find someone you match with</p>
-      <p class="tip-ask-text">Tip Compatible and we’ll show you more quizzes from people you’re likely to match with.</p>
+  return `<section class="tl-tile tl-tile--cream" id="tip-ask" aria-labelledby="tip-ask-title">
+      <h3 id="tip-ask-title">Find someone you match with</h3>
+      <p class="tl-quiet" style="margin-top:10px">Tip Compatible and we’ll show you more quizzes from people you’re likely to match with.</p>
       ${tipButtons()}
       <button type="button" class="tip-skip" id="tip-skip">No thank you</button>
     </section>`;
@@ -221,7 +245,7 @@ function wireTipAsk() {
 }
 
 const madeWith = () =>
-  `<p class="fine made-with">Made with ${escapeHtml(CONFIG.APP_NAME)} &middot; <a class="link" href="/">Make your own</a></p>${tipLine()}`;
+  `<div><p>Made with ${escapeHtml(CONFIG.APP_NAME)}. <a class="link" href="/">Make your own</a></p>${tipLine()}</div>`;
 
 // ---------------------------------------------------------------- take another quiz
 // End screens suggest up to 3 other live quizzes, people in the visitor's
@@ -251,7 +275,7 @@ function takenSlugs() {
 const canExplore = () => !!quiz && !quiz.preview
   && !(quiz.visitor_limit != null && takenToday() >= quiz.visitor_limit);
 const exploreSlot = ({ more = false } = {}) => (canExplore()
-  ? `<section class="explore" id="explore" aria-labelledby="explore-title"${more ? ' data-more="1"' : ''} hidden></section>` : '');
+  ? `<section class="explore tl-tile tl-tile--cream" id="explore" aria-labelledby="explore-title"${more ? ' data-more="1"' : ''} hidden></section>` : '');
 
 function exploreHref(s) {
   const url = new URL(quizLink(s));
@@ -318,14 +342,15 @@ function showSuggestions() {
     <p class="explore-sub">${escapeHtml(sub)}</p>
     <div class="explore-list">${list.map((q) => {
       const n = Math.max(1, Number(q.questions) || 1);
-      const mins = Math.max(1, Math.round((n * 10) / 60));
+      const from = regionName(q.country || (q.local && data.country) || null);
       const title = q.headline || `Are you a match for ${q.display_name}?`;
-      return `<a class="explore-card" href="${escapeHtml(exploreHref(q.slug))}">
-        <span class="explore-name">${escapeHtml(title)}</span>
-        <span class="explore-meta">${escapeHtml(q.display_name)} &middot; ${n} questions &middot; about ${mins} min${mixed && q.local ? ' &middot; <span class="explore-near">Near you</span>' : ''}</span>
+      return `<a class="tl-row" href="${escapeHtml(exploreHref(q.slug))}">
+        <span class="tl-avatar" aria-hidden="true">${initialOf(q.display_name)}</span>
+        <span class="explore-text"><span class="explore-name">${escapeHtml(title)}</span>
+        <span class="explore-meta">${escapeHtml(q.display_name)}${from ? `, ${escapeHtml(from)}` : ''} &bull; ${n} question${n === 1 ? '' : 's'}</span></span>
       </a>`;
     }).join('')}</div>
-    <p class="explore-all"><a class="link" href="${EXPLORE_URL}">See more quizzes</a></p>`;
+    <a class="tl-pill" href="${EXPLORE_URL}">See more quizzes</a>`;
   box.hidden = false;
 }
 
@@ -345,7 +370,7 @@ const reportBlock = () => {
       <summary class="fine">Report this quiz</summary>
       <p class="fine">What&rsquo;s wrong with it?</p>
       <div class="report-reasons">${REPORT_REASONS.map(([k, label]) =>
-        `<button type="button" class="btn btn-ghost btn-sm" data-report="${k}">${label}</button>`).join('')}</div>
+        `<button type="button" class="tl-pill" data-report="${k}">${label}</button>`).join('')}</div>
     </details>`;
 };
 function wireReport() {
@@ -371,15 +396,28 @@ function afterRender() {
   wireReport();
 }
 
-function renderMessage(icon, title, text, { retry, cta, extra = '' } = {}) {
+// Every end screen has the same shape: a message in a big tile, then tiles beside
+// it (`side`), then notes straight on the background (`below`).
+function endScreen(main, { side = '', below = '', tone = 'pink', cls = '' } = {}) {
   render(`
-    <div class="not-match-icon" aria-hidden="true">${icon}</div>
-    <h2 class="result-title">${escapeHtml(title)}</h2>
-    <p class="subtitle">${escapeHtml(text)}</p>
-    ${retry ? '<button class="btn btn-primary btn-full" id="retry">Try again</button>' : ''}
-    ${cta ? '<a class="btn btn-primary btn-full" href="/">Make your own quiz</a>' : ''}
-    ${extra}
-  `);
+    <div class="q-row">
+      <section class="tl-tile tl-tile--${tone} q-main">${main}</section>
+      <div class="q-side">${side}</div>
+    </div>
+    <div class="q-grounds">${below}</div>`, cls);
+}
+
+function renderMessage(title, text, { retry, cta, explore = false, side = '', below = '', tone = 'pink' } = {}) {
+  endScreen(`
+    <div class="q-top">${LOGO}</div>
+    ${pairHtml(101)}
+    <div class="q-text">
+      <h1>${escapeHtml(title)}</h1>
+      <p id="message">${escapeHtml(text)}</p>
+      ${retry ? btnHtml('Try again', { id: 'retry' }) : ''}
+      ${explore ? linkHtml('See other quizzes', EXPLORE_URL) : ''}
+      ${cta ? linkHtml('Make your own quiz', '/', explore ? 'tl-btn--line' : '') : ''}
+    </div>`, { side, below, tone });
   if (retry) $('#retry').onclick = retry;
   afterRender();
 }
@@ -424,7 +462,7 @@ function markUsedUp() {
 async function load() {
   setupBanner();
   if (!slug) {
-    renderMessage('\u{1F50D}', 'Quiz not found', 'This link looks incomplete. Check it and try again.', { cta: true });
+    renderMessage('Quiz not found', 'This link looks incomplete. Check it and try again.', { cta: true, explore: true });
     return;
   }
   // Back from paying for 5 more today (js/unlock.js): wait for the payment to be confirmed.
@@ -432,11 +470,11 @@ async function load() {
   if (code) await confirmReturn(code, () => render(waitingHtml));
   const { data, error, cached } = await fetchQuiz();
   if (error) {
-    renderMessage('⚠️', 'Something went wrong', 'We couldn’t load this quiz. Please try again in a moment.', { retry: load });
+    renderMessage('Something went wrong', 'We couldn’t load this quiz. Please try again in a moment.', { retry: load });
     return;
   }
   if (!data || !Array.isArray(data.questions) || data.questions.length === 0) {
-    renderMessage('\u{1F50D}', 'Quiz not found', 'This quiz doesn’t exist or isn’t live yet.', { cta: true });
+    renderMessage('Quiz not found', 'This quiz doesn’t exist or isn’t live yet.', { cta: true, explore: true });
     return;
   }
   quiz = data;
@@ -462,11 +500,11 @@ async function load() {
 
   const taken = isDemo ? null : store.get(`taken:${slug}`);
   if (taken === 'sent' || taken === 'match') {
-    renderMessage('\u{1F48C}', 'You’ve already matched', `You matched with ${quiz.display_name} and shared your details. Fingers crossed!`, { cta: true, extra: exploreSlot() });
+    renderMessage('You’ve already matched', `You matched with ${quiz.display_name} and shared your details. Fingers crossed!`, { cta: true, side: exploreSlot() });
     return;
   }
   if (taken === 'nomatch') {
-    renderMessage('\u{1F319}', 'You’ve taken this one', `You’ve already taken ${quiz.display_name}’s quiz. Why not make your own and see who matches with you?`, { cta: true, extra: exploreSlot() });
+    renderMessage('You’ve taken this one', `You’ve already taken ${quiz.display_name}’s quiz. Why not make your own and see who matches with you?`, { cta: true, side: exploreSlot() });
     return;
   }
   if (quiz.closed_today) {
@@ -505,13 +543,16 @@ function resumeAnswers() {
     return false;
   }
   render(`
-    <span class="qz-avatar qz-avatar-lg" aria-hidden="true">${initialHtml()}</span>
-    <p class="qz-welcome-owner">${nameHtml()}’s quiz</p>
-    <h1>Your answers are still here</h1>
-    <p class="subtitle">You finished ${nameHtml()}’s quiz before you topped up. See if you two match.</p>
-    <button class="btn btn-primary btn-full" id="resume">See if we match</button>
-    <button class="btn btn-ghost btn-full" id="restart" style="margin-top:0.6rem">Start again</button>
-  `);
+    <div class="q-row"><section class="tl-tile tl-tile--pink q-main">
+      <div class="q-top">${ownerName()}</div>
+      ${pairHtml(88)}
+      <div class="q-text">
+        <h1>Your answers are still here</h1>
+        <p>You finished ${nameHtml()}’s quiz before you topped up. See if you two match.</p>
+        ${btnHtml('See if we match', { id: 'resume' })}
+        ${btnHtml('Start again', { id: 'restart', cls: 'tl-btn--line' })}
+      </div>
+    </section></div>`);
   $('#resume').onclick = () => {
     store.remove(`resume:${slug}`);
     age = r.age;
@@ -531,7 +572,7 @@ function showDailyLimit(kind) {
   const tip = tipBlock('Compatible is free, so we cap how many quizzes can be answered each day to keep it running. Tips help us raise the limit.')
     + sponsor(kind === 'quiz' ? 'quiz-full' : 'quiz-visitor-limit');
   if (kind === 'quiz') {
-    renderMessage('⏳', 'Full for today', `${quiz?.display_name || 'This'}’s quiz has had all the answers it can take today. Come back tomorrow and try again.`, { cta: true, extra: exploreSlot() + tip + reportBlock() });
+    renderMessage('Full for today', `${quiz?.display_name || 'This'}’s quiz has had all the answers it can take today. Come back tomorrow and try again.`, { cta: true, tone: 'coral', side: exploreSlot(), below: tip + reportBlock() });
   } else {
     markUsedUp();
     // Topped up today: another top-up can be bought (up to 3 a day), with no tip ask.
@@ -539,14 +580,15 @@ function showDailyLimit(kind) {
     const usedExtra = 'You’ve used today’s quizzes, including the extra ones.';
     const usedAll = `${usedExtra} Come back tomorrow to take more.`;
     const paid = toppedUpToday();
-    renderMessage('⏳', 'That’s it for today', paid ? usedExtra : 'You’ve taken as many quizzes as you can today. Come back tomorrow to take more.', {
-      cta: true, extra: `<div class="unlock" id="unlock" hidden></div><div id="limit-tip"${paid ? ' hidden' : ''}>${tip}</div>`,
+    renderMessage('That’s it for today', paid ? usedExtra : 'You’ve taken as many quizzes as you can today. Come back tomorrow to take more.', {
+      cta: true, tone: 'coral', side: '<div class="unlock tl-tile tl-tile--cream" id="unlock" hidden></div>',
+      below: `<div class="q-limit-tip" id="limit-tip"${paid ? ' hidden' : ''}>${tip}</div>`,
     });
     // "Want to take more today?" (js/unlock.js), in place of the tip while it's offered.
     mountOffer($('#unlock'), {
       tip: $('#limit-tip'), slug, from: fromParam, beforeLeave: keepAnswers,
       onUnlocked: () => { if (!resumeAnswers()) renderWelcome(); },
-      onToppedUp: () => { $('#app .subtitle').textContent = usedAll; $('#limit-tip').hidden = true; },
+      onToppedUp: () => { $('#message').textContent = usedAll; $('#limit-tip').hidden = true; },
     });
   }
 }
@@ -556,21 +598,28 @@ function renderWelcome() {
   const headline = quiz.headline ? escapeHtml(quiz.headline) : `Are you a match for ${nameHtml()}?`;
   const intro = quiz.intro
     ? escapeHtml(quiz.intro)
-    : 'A quick, thoughtful quiz to see if you two are compatible. Answer honestly — there are no wrong answers, only real ones.';
+    : 'A quick, thoughtful quiz to see if you two are compatible. Answer honestly. There are no wrong answers, only real ones.';
   const count = quiz.questions.length;
   const mins = Math.max(1, Math.round((count * 10) / 60));
   render(`
-    <span class="qz-avatar qz-avatar-lg" aria-hidden="true">${initialHtml()}</span>
-    <p class="qz-welcome-owner">${nameHtml()}’s quiz</p>
-    <h1>${headline}</h1>
-    <p class="subtitle" style="white-space:pre-line">${intro}</p>
-    <button class="btn btn-primary btn-full" id="start">Begin the quiz</button>
-    ${known ? `<p class="fine qz-known" style="margin-top:1rem">Taking it as ${known.age}${quiz.ask_gender && known.gender ? `, ${known.gender === 'male' ? 'a man' : 'a woman'}` : ''} &middot; <a class="link" href="#" id="change-about">Change</a></p>` : ''}
-    <p class="fine" style="margin-top:${known ? '0.5rem' : '1rem'}">${count} questions &middot; about ${mins} min &middot; 18+ only</p>
-    <p class="fine" style="margin-top:0.5rem">By starting, you agree that your answers are used to check if you and ${nameHtml()} match. Some questions may be personal. <a class="link" href="/privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
-    ${madeWith()}
-    ${reportBlock()}
-  `);
+    <div class="q-row">
+      <section class="tl-tile tl-tile--pink q-main${headline.length > 48 ? ' q-long' : ''}">
+        <div class="q-top">${ownerName()}</div>
+        ${pairHtml(88)}
+        <div class="q-text">
+          <h1>${headline}</h1>
+          <p style="white-space:pre-line">${intro}</p>
+          ${btnHtml('Begin the quiz', { id: 'start' })}
+          ${known ? `<p class="tl-small">Taking it as ${known.age}${quiz.ask_gender && known.gender ? `, ${known.gender === 'male' ? 'a man' : 'a woman'}` : ''} &middot; <a class="link" href="#" id="change-about">Change</a></p>` : ''}
+          <p class="tl-small">${count} questions, about ${mins} min. 18+ only.</p>
+        </div>
+      </section>
+      <div class="tl-ground q-legal">
+        ${madeWith()}
+        <p>By starting, you agree that your answers are used to check if you and ${nameHtml()} match. Some questions may be personal. <a class="link" href="/privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
+        ${reportBlock()}
+      </div>
+    </div>`);
   // Age already given (Explore in this tab, or saved on the account): go
   // straight to the questions, unless this quiz needs a gender we don't have.
   $('#start').onclick = () => {
@@ -607,7 +656,7 @@ async function findKnown() {
 // The age checks, whether typed here or already known.
 function useAge(v) {
   if (v < 18) {
-    renderMessage('\u{1F319}', 'This quiz is for adults', 'You need to be 18 or older to take it.');
+    renderMessage('This quiz is for adults', 'You need to be 18 or older to take it.');
     return;
   }
   // Lets Explore show quizzes that fit them without asking again (this tab only).
@@ -625,24 +674,33 @@ function useAge(v) {
 
 function renderAge() {
   render(`
-    ${progress(0)}
-    <p class="question-counter">First, a quick check</p>
-    <h2 class="question-text">${quiz.ask_gender ? 'A bit about you' : 'How old are you?'}</h2>
-    <form id="age-form" class="form-stack" novalidate>
-      ${quiz.ask_gender ? '<label for="age" class="field-label">How old are you?</label>' : ''}
-      <input id="age" class="input pill age-input" type="number" inputmode="numeric" min="1" max="120"
-             placeholder="Age" aria-label="Your age" aria-describedby="age-err" value="${age ?? ''}" data-autofocus>
-      <p id="age-err" class="error-text" hidden></p>
-      ${quiz.ask_gender ? `
-        <p class="field-label" id="gender-label">I&rsquo;m a</p>
-        <div class="seg full" role="radiogroup" aria-labelledby="gender-label" aria-describedby="gender-err" id="gender">
-          <button type="button" role="radio" data-gender="male" aria-checked="${gender === 'male'}" aria-pressed="${gender === 'male'}">Man</button>
-          <button type="button" role="radio" data-gender="female" aria-checked="${gender === 'female'}" aria-pressed="${gender === 'female'}">Woman</button>
-        </div>
-        <p id="gender-err" class="error-text" hidden></p>` : ''}
-      <button class="btn btn-primary btn-full" type="submit">Continue</button>
-    </form>
-  `);
+    <div class="q-row">
+      <section class="tl-tile tl-tile--coral q-ask">
+        <div class="q-top">${backBtn()}${ownerName()}</div>
+        <div class="q-text"><p>First, a quick check</p><h1>${quiz.ask_gender ? 'A bit about you' : 'How old are you?'}</h1></div>
+      </section>
+      <section class="tl-tile tl-tile--cream" style="flex-grow:1">
+        <form id="age-form" class="tl-form" style="flex:1" novalidate>
+          <div class="tl-field">
+            <label for="age">${quiz.ask_gender ? 'How old are you?' : 'Your age'}</label>
+            <input id="age" class="input" type="number" inputmode="numeric" min="1" max="120"
+                   placeholder="Age" aria-describedby="age-err" value="${age ?? ''}" data-autofocus>
+            <p id="age-err" class="error-text" hidden></p>
+          </div>
+          ${quiz.ask_gender ? `
+          <div class="tl-field">
+            <p class="label" id="gender-label">I’m a</p>
+            <div class="tl-chips" role="radiogroup" aria-labelledby="gender-label" aria-describedby="gender-err" id="gender">
+              <button type="button" role="radio" data-gender="male" aria-checked="${gender === 'male'}" aria-pressed="${gender === 'male'}">Man</button>
+              <button type="button" role="radio" data-gender="female" aria-checked="${gender === 'female'}" aria-pressed="${gender === 'female'}">Woman</button>
+            </div>
+            <p id="gender-err" class="error-text" hidden></p>
+          </div>` : ''}
+          <div class="q-push">${btnHtml('Continue', { type: 'submit' })}</div>
+        </form>
+      </section>
+    </div>`);
+  $('#back').onclick = renderWelcome;
   const input = $('#age');
   const err = $('#age-err');
   input.addEventListener('input', () => { err.hidden = true; input.classList.remove('invalid'); });
@@ -681,29 +739,27 @@ function renderQuestion() {
   const q = quiz.questions[index];
   const total = quiz.questions.length;
   const chosen = answers[q.id];
-  const compact = q.options.length === 2 && q.options.every((o) => o.length <= 14);
-
   const isLast = index === total - 1;
 
   // Tap an answer and the next question follows on its own. The last one waits
   // for "See if we match", because answers can only be sent once. All answers
   // look the same until one is picked, so the layout never nudges anyone.
   render(`
-    <div class="qz-top">
-      <button type="button" class="qz-back" id="back" aria-label="${index === 0 ? 'Back' : 'Previous question'}">${ICON_BACK}</button>
-      ${ownerChip()}
-      <span class="qz-count" aria-hidden="true">${index + 1} / ${total}</span>
-    </div>
-    ${progress(index / total)}
-    <div class="qz-q">
-      <p class="qz-tag">Question ${index + 1} of ${total}</p>
-      <h2 class="qz-prompt" id="q-text">${escapeHtml(q.prompt)}</h2>
-      <div class="qz-options${compact ? ' two' : ''}" role="group" aria-labelledby="q-text">${q.options.map((o, i) =>
-        `<button type="button" class="qz-opt${chosen === i ? ' selected' : ''}" data-i="${i}" aria-pressed="${chosen === i}"><span>${escapeHtml(o)}</span>${ICON_CHECK.replace('<svg ', '<svg class="qz-opt-check" ')}</button>`).join('')}</div>
-      ${isLast ? `<button type="button" class="btn btn-primary btn-full qz-next" id="next" ${chosen === undefined ? 'disabled' : ''}>See if we match</button>` : ''}
-      <p class="qz-hint">${isLast ? 'Pick your answer, then see if you match.' : 'Tap an answer to move on.'}</p>
-    </div>
-  `);
+    <div class="q-row q-question">
+      <section class="tl-tile tl-tile--coral q-ask${isLast ? ' has-next' : ''}${q.prompt.length > 60 ? ' q-long' : ''}">
+        <div class="q-top">${backBtn(index === 0 ? 'Back' : 'Previous question')}${ownerName()}<span class="q-count">${index + 1} of ${total}</span></div>
+        <h1 id="q-text"><span class="mo-sr">Question ${index + 1} of ${total}. </span>${escapeHtml(q.prompt)}</h1>
+        <div class="q-bars" aria-hidden="true">${quiz.questions.map((_, i) => `<i${i <= index ? ' class="on"' : ''}></i>`).join('')}</div>
+      </section>
+      <div class="tl-tile tl-tile--cream q-reply${q.options.length > 6 ? ' q-many' : ''}">
+        <div class="q-opts" role="group" aria-labelledby="q-text">${q.options.map((o, i) =>
+          `<button type="button" class="q-opt${chosen === i ? ' selected' : ''}" data-i="${i}" aria-pressed="${chosen === i}"><span>${escapeHtml(o)}</span><span class="q-dot">${ICON_CHECK}</span></button>`).join('')}</div>
+        <div class="q-foot">
+          ${isLast ? btnHtml('See if we match', { id: 'next', off: chosen === undefined }) : ''}
+          <p class="q-hint">${isLast ? 'Pick your answer, then see if you match.' : 'Tap an answer to move on.'}</p>
+        </div>
+      </div>
+    </div>`);
 
   let moving = false;
   $$('[data-i]', app).forEach((btn) => {
@@ -741,16 +797,16 @@ function renderQuestion() {
 // ---------------------------------------------------------------- scoring
 async function submitAnswers() {
   render(`
-    <div class="qz-checking" role="status">
-      <svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="32" fill="none" stroke="rgba(253,246,240,0.15)" stroke-width="4"/><path class="qz-spin" d="M36 4a32 32 0 0 1 32 32" fill="none" stroke="#f0848d" stroke-width="4" stroke-linecap="round"/><path d="M36 46s-10-6.2-10-12.8a5.4 5.4 0 0 1 10-3 5.4 5.4 0 0 1 10 3C46 39.8 36 46 36 46z" fill="#fdf6f0"/></svg>
-      <h2>Checking if you match…</h2>
-    </div>`);
+    <div class="q-row"><section class="tl-tile tl-tile--coral q-main q-checking" role="status">
+      ${pairHtml(50, { checking: true })}
+      <h1>Checking if you match</h1>
+    </section></div>`);
 
   const args = { p_slug: slug, p_age: age, p_answers: answers };
   if (gender) args.p_gender = gender;
   const { data, error } = await sb.rpc('submit_attempt', args);
   if (error || !data) {
-    renderMessage('⚠️', 'Something went wrong', 'We couldn’t check your answers. Your answers are still here, so try again.', { retry: submitAnswers });
+    renderMessage('Something went wrong', 'We couldn’t check your answers. Your answers are still here, so try again.', { retry: submitAnswers });
     return;
   }
   if (!data.ok) {
@@ -759,17 +815,17 @@ async function submitAnswers() {
     } else if (data.error === 'visitor_daily_limit') {
       showDailyLimit('visitor');
     } else if (data.error === 'rate_limited') {
-      renderMessage('⏳', 'Take a breather', 'This quiz has been taken a few times from your network today. Try again tomorrow.');
+      renderMessage('Take a breather', 'This quiz has been taken a few times from your network today. Try again tomorrow.');
     } else if (data.error === 'gender_required') {
       // The creator changed their settings while this person was taking it.
       quiz.ask_gender = true;
       renderAge();
     } else if (data.error === 'adults_only') {
-      renderMessage('\u{1F319}', 'This quiz is for adults', 'You need to be 18 or older to take it.');
+      renderMessage('This quiz is for adults', 'You need to be 18 or older to take it.');
     } else if (data.error === 'not_found') {
-      renderMessage('\u{1F50D}', 'Quiz not found', 'This quiz has been taken down or changed. Sorry about that.', { cta: true });
+      renderMessage('Quiz not found', 'This quiz has been taken down or changed. Sorry about that.', { cta: true });
     } else {
-      renderMessage('⚠️', 'Something went wrong', 'We couldn’t check your answers. Please try again.', { retry: submitAnswers });
+      renderMessage('Something went wrong', 'We couldn’t check your answers. Please try again.', { retry: submitAnswers });
     }
     return;
   }
@@ -815,82 +871,100 @@ const PREVIEW_REASONS = {
 function renderNoMatch(reason, previewReason) {
   const text = reason === 'age'
     ? `${quiz.display_name} is looking for someone in a different age range this time. Wishing you the best on your search.`
-    : 'Your answers didn’t line up closely enough this time. That says nothing bad about you — just that you two want different things.';
-  render(`
-    ${progress(1)}
-    <div class="not-match-icon" aria-hidden="true">\u{1F319}</div>
-    <h2 class="result-title">Not this time</h2>
-    <p class="subtitle">${escapeHtml(text)}</p>
-    ${previewReason ? `<p class="hint" style="margin:-1rem 0 1.5rem">Preview only: no match because ${PREVIEW_REASONS[previewReason] || 'of the answers'}. Visitors don\u2019t see this reason.</p>` : ''}
-    ${quiz.preview
-      ? '<button class="btn btn-primary btn-full" id="again">Try again</button>'
-      : `${tipAskHtml()}
-    ${exploreSlot({ more: true })}
-    <a class="btn btn-secondary btn-full nomatch-make" href="/">Make your own quiz</a>
-    <p class="fine" style="margin-top:1rem">Build yours in a couple of minutes and see who matches with you.</p>
-    ${sponsor('quiz-no-match')}
-    ${reportBlock()}`}
-  `);
+    : 'Your answers didn’t line up closely enough this time. That says nothing bad about you, just that you two want different things.';
+  endScreen(`
+    <div class="q-top">${LOGO}</div>
+    ${pairHtml(101)}
+    <div class="q-text">
+      <h1>Not this time</h1>
+      <p>${escapeHtml(text)}</p>
+      ${previewReason ? `<p class="tl-small">Preview only: no match because ${PREVIEW_REASONS[previewReason] || 'of the answers'}. Visitors don’t see this reason.</p>` : ''}
+      ${quiz.preview ? btnHtml('Try again', { id: 'again' }) : ''}
+      ${isDemo ? '<button type="button" class="tl-pill" id="demo-again" style="margin-top:16px">Demo: take it again</button>' : ''}
+    </div>`, quiz.preview ? {} : {
+    side: tipAskHtml() + exploreSlot({ more: true }),
+    below: `<section class="q-note"><h3>Make your own quiz</h3><p>Build yours in a couple of minutes and see who matches with you.</p>${linkHtml('Create your quiz', '/', 'tl-btn--light')}</section>
+      ${sponsor('quiz-no-match')}${reportBlock()}`,
+  });
   wireTipAsk();
   afterRender();
   if (isDemo) {
-    app.querySelector('.screen-enter').insertAdjacentHTML('beforeend',
-      '<button class="btn btn-ghost btn-sm" id="demo-again" style="margin-top:1rem">Demo: take it again</button>');
     $('#demo-again').onclick = () => { Object.keys(answers).forEach((k) => delete answers[k]); renderWelcome(); };
   }
   if (quiz.preview) $('#again').onclick = () => { Object.keys(answers).forEach((k) => delete answers[k]); renderWelcome(); };
 }
 
 // ---------------------------------------------------------------- match + contact
-function renderMatch(pending, { resumed = false } = {}) {
-  const offered = pending.methods && pending.methods.length ? pending.methods : quiz.contact_methods;
-  const methods = METHOD_ORDER.filter((m) => offered.includes(m));
-  let method = methods[0];
-  const n = nameHtml();
-  const score = Math.max(0, Math.min(100, Math.round(Number(pending.score) || 0)));
-  const ringLen = 2 * Math.PI * 78;
-  const arc = ((score / 100) * ringLen).toFixed(1);
+const scoreOf = (pending) => Math.max(0, Math.min(100, Math.round(Number(pending.score) || 0)));
 
+// The score first, then one next step: leave your details, or share the score.
+function renderMatch(pending, { resumed = false } = {}) {
+  const n = nameHtml();
+  const score = scoreOf(pending);
+  const band = bandFor(score);
   render(`
-    <section class="qz-match-top">
-      <div class="qz-ring">
-        <svg viewBox="0 0 178 178" aria-hidden="true">
-          <defs><linearGradient id="qz-ring-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6c9a0"/><stop offset="1" stop-color="#f0848d"/></linearGradient></defs>
-          <circle cx="89" cy="89" r="78" fill="none" stroke="rgba(253,246,240,0.12)" stroke-width="12"/>
-          <circle class="qz-ring-arc" cx="89" cy="89" r="78" fill="none" stroke="url(#qz-ring-g)" stroke-width="12" stroke-linecap="round"
-                  stroke-dasharray="${arc} ${ringLen.toFixed(1)}" style="--qz-ring-len:${arc}" transform="rotate(-90 89 89)"/>
-        </svg>
-        <div class="qz-ring-in"><span class="qz-ring-num">${score}%</span><span class="qz-ring-label">Compatible</span></div>
-      </div>
-      <h2 class="result-title">It’s a match</h2>
-      <p class="subtitle">You and ${n} line up on what matters most.</p>
-      ${pending.preview ? '' : `<button type="button" class="qz-share" id="share">${ICON_SHARE}Share my score</button>`}
-    </section>
-    ${pending.common.length ? `
-      <section class="qz-lineup" aria-labelledby="lineup-title">
-        <p class="qz-lineup-title" id="lineup-title">Where you line up</p>
+    <div class="q-row">
+      <section class="tl-tile q-main q-score" style="background:${band.bg};color:${band.ink}">
+        <div class="q-top">${LOGO}<span class="q-who">Your score with ${n}</span></div>
+        ${vennSvg(score, shortName())}
+      </section>
+      <section class="tl-tile tl-tile--cream"><div class="q-text q-push">
+        <h1>It’s a match</h1>
+        <p class="tl-quiet">You and ${n} line up on what matters most. Only ${n} sees your details, and if it feels right, they’ll reach out.</p>
+        ${btnHtml('Leave your details', { id: 'details' })}
+      </div></section>
+    </div>
+    ${pending.common.length || !pending.preview ? `<div class="q-row q-lower">
+      ${pending.common.length ? `<section class="tl-ground q-lineup" aria-labelledby="lineup-title">
+        <h3 id="lineup-title">Where you line up</h3>
         <ul>${pending.common.map((c) => `<li>${ICON_CHECK}<span>${escapeHtml(c)}</span></li>`).join('')}</ul>
       </section>` : ''}
+      ${pending.preview ? '' : `<button type="button" class="tl-tile tl-tile--pink q-mini" id="share"><span>Share my score<span class="tl-disc" aria-hidden="true">${ICON_SHARE}</span></span><img id="share-mini" alt=""></button>`}
+    </div>` : ''}`, `q-match${resumed ? '' : ' q-fresh'}`);
+  app.firstElementChild.style.cssText = `--band:${band.bg};--tick:${band.min ? band.bg : band.you};--tick-ink:${band.deep}`;
+  if (!resumed) celebrate();
+  $('#details').onclick = () => renderDetails(pending);
+  const shareBtn = $('#share');
+  if (shareBtn) {
+    prepareShareImage(score).then((pic) => { const img = $('#share-mini'); if (pic && img) img.src = pic.url; });
+    shareBtn.onclick = () => openShare(score);
+  }
+}
 
-    <section class="qz-form-card" aria-labelledby="form-title">
-    <h2 id="form-title">Leave your details for ${n}</h2>
-    <p>Only ${n} sees them. If it feels right, they’ll reach out.</p>
-    <form id="contact" class="form-stack" novalidate>
-      <div class="field">
+// What they typed, kept if they go back to look at the score.
+let draft = {};
+function renderDetails(pending) {
+  const offered = pending.methods && pending.methods.length ? pending.methods : quiz.contact_methods;
+  const methods = METHOD_ORDER.filter((m) => offered.includes(m));
+  let method = methods.includes(draft.method) ? draft.method : methods[0];
+  const n = nameHtml();
+
+  render(`
+    <div class="q-row">
+    <section class="tl-tile tl-tile--pink">
+      <div class="q-top">${backBtn('Back to your score')}<span>Your score</span></div>
+      <div class="q-text">
+        <h1 id="form-title" tabindex="-1">Leave your details for ${n}</h1>
+        <p>Only ${n} sees them. If it feels right, they’ll reach out.</p>
+      </div>
+    </section>
+    <section class="tl-tile tl-tile--cream" aria-labelledby="form-title">
+    <form id="contact" class="tl-form" novalidate>
+      <div class="tl-field">
         <label for="c-name">Your first name</label>
         <input id="c-name" class="input" maxlength="60" autocomplete="given-name" aria-describedby="e-name">
         <p id="e-name" class="error-text" hidden></p>
       </div>
 
       ${methods.length > 1 ? `
-      <div class="field">
+      <div class="tl-field">
         <span class="label" id="m-label">How should ${n} reach you?</span>
-        <div class="seg full${methods.length > 2 ? ' grid2' : ''}" role="group" aria-labelledby="m-label">
+        <div class="tl-chips" role="group" aria-labelledby="m-label">
           ${methods.map((m) => `<button type="button" data-m="${m}" aria-pressed="${m === method}">${CONTACT_METHODS[m].label}</button>`).join('')}
         </div>
       </div>` : ''}
 
-      <div class="field" id="f-handle" ${!isHandleMethod(method) ? 'hidden' : ''}>
+      <div class="tl-field" id="f-handle" ${!isHandleMethod(method) ? 'hidden' : ''}>
         <label for="c-handle" id="c-handle-label">${isHandleMethod(method) ? CONTACT_METHODS[method].field : 'Handle'}</label>
         <div class="handle-input" id="c-handle-wrap">
           <span aria-hidden="true">@</span>
@@ -901,7 +975,7 @@ function renderMatch(pending, { resumed = false } = {}) {
         <p id="e-handle" class="error-text" hidden></p>
       </div>
 
-      <div class="field" id="f-wa" ${method !== 'whatsapp' ? 'hidden' : ''}>
+      <div class="tl-field" id="f-wa" ${method !== 'whatsapp' ? 'hidden' : ''}>
         <label for="c-phone">WhatsApp number</label>
         <div class="row">
           <select id="c-dial" class="select dial" aria-label="Country code">
@@ -912,26 +986,26 @@ function renderMatch(pending, { resumed = false } = {}) {
         <p id="e-phone" class="error-text" hidden></p>
       </div>
 
-      <div class="field" id="f-em" ${method !== 'email' ? 'hidden' : ''}>
+      <div class="tl-field" id="f-em" ${method !== 'email' ? 'hidden' : ''}>
         <label for="c-email">Email</label>
         <input id="c-email" class="input" type="email" autocomplete="email" placeholder="you@example.com" aria-describedby="e-email">
         <p id="e-email" class="error-text" hidden></p>
       </div>
 
-      <div class="field">
+      <div class="tl-field">
         <label for="c-note">A note for ${n} <span class="hint">(optional)</span></label>
         <textarea id="c-note" class="textarea" maxlength="500" placeholder="Say hi, or share something about you…"></textarea>
       </div>
 
-      <div class="qz-safety" role="note" aria-labelledby="safety-title">
+      <div class="q-safety" role="note" aria-labelledby="safety-title">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.4-3 8.3-7 9.5C8 19.3 5 15.4 5 11V6z"/><path d="M12 8v4.5M12 15.8v.2"/></svg>
         <div>
-          <p class="qz-safety-title" id="safety-title">Before you share</p>
+          <b id="safety-title">Before you share</b>
           <p>${escapeHtml(CONFIG.APP_NAME)} only helps you and ${n} find each other. Anything that happens after this, like chats, calls or meeting up, happens outside ${escapeHtml(CONFIG.APP_NAME)}, and ${escapeHtml(CONFIG.APP_NAME)} isn’t responsible for it. Only share your details if you’re sure, and take care when getting to know someone new.</p>
         </div>
       </div>
 
-      <div class="field">
+      <div class="tl-field">
         <label class="check"><input type="checkbox" id="c-consent" aria-describedby="e-consent">
           <span>I agree to share my name, contact details and quiz answers with ${n} so they can reach me, and I understand that what happens after that is between us, not ${escapeHtml(CONFIG.APP_NAME)}.
           <a class="link" href="/privacy.html" target="_blank" rel="noopener">Privacy notice</a></span></label>
@@ -939,18 +1013,20 @@ function renderMatch(pending, { resumed = false } = {}) {
       </div>
 
       <p id="e-form" class="error-text" role="alert" hidden></p>
-      <button class="btn btn-primary btn-full" type="submit" id="c-submit">Send to ${n}</button>
+      ${btnHtml(`Send to ${n}`, { id: 'c-submit', type: 'submit' })}
     </form>
     </section>
-  `);
+    </div>`, 'q-details');
 
   $('#c-dial').value = guessDialCode();
-  if (!resumed) celebrate();
-  const shareBtn = $('#share');
-  if (shareBtn) {
-    prepareShareImage(score);
-    shareBtn.onclick = () => shareScore(score, shareBtn);
-  }
+  const KEPT = ['c-name', 'c-handle', 'c-dial', 'c-phone', 'c-email', 'c-note'];
+  KEPT.forEach((id) => { if (draft[id]) $(`#${id}`).value = draft[id]; });
+  $('#back').onclick = () => {
+    draft = { method };
+    KEPT.forEach((id) => { draft[id] = $(`#${id}`).value; });
+    renderMatch(pending, { resumed: true });
+  };
+  $('#form-title').focus({ preventScroll: true });
 
   const showErr = (id, msg, inputId) => {
     const el = $(`#${id}`);
@@ -1040,14 +1116,15 @@ function renderMatch(pending, { resumed = false } = {}) {
 
     const btn = $('#c-submit');
     btn.disabled = true;
-    btn.textContent = 'Sending…';
+    const btnText = $('span', btn);
+    btnText.textContent = 'Sending…';
 
     const { data, error } = await sb.rpc('submit_contact', {
       p_token: pending.token, p_name: name, p_method: method, p_value: value, p_note: note || null, p_consent: true,
     });
 
     btn.disabled = false;
-    btn.textContent = `Send to ${quiz.display_name}`;
+    btnText.textContent = `Send to ${quiz.display_name}`;
 
     if (error || !data) { showErr('e-form', 'Couldn’t send just now. Check your connection and try again.'); return; }
     if (data.ok || data.error === 'already_submitted') { finish(method); return; }
@@ -1067,7 +1144,7 @@ function renderMatch(pending, { resumed = false } = {}) {
       case 'expired':
       case 'invalid_token':
         store.remove(`pending:${slug}`);
-        renderMessage('⏳', 'This match timed out', 'For safety, matches have to be claimed within two hours. Please take the quiz again.', {
+        renderMessage('This match timed out', 'For safety, matches have to be claimed within two hours. Please take the quiz again.', {
           retry: () => { Object.keys(answers).forEach((k) => delete answers[k]); renderWelcome(); },
         });
         break;
@@ -1079,197 +1156,96 @@ function renderMatch(pending, { resumed = false } = {}) {
 function finish(method) {
   store.remove(`pending:${slug}`);
   store.set(`taken:${slug}`, 'sent');
-  render(`
-    <div class="qz-sent-icon" aria-hidden="true">${ICON_CHECK}</div>
-    <h2 class="result-title">Sent to ${nameHtml()}</h2>
-    <p class="subtitle">${nameHtml()} has your details now. If it feels right, they’ll reach out on ${CONTACT_METHODS[method]?.via || 'the details you left'}.${method === 'snapchat' ? ' Keep an eye on your friend requests too.' : isHandleMethod(method) ? ' Keep an eye on your message requests too.' : ''} Good luck!</p>
-    ${tipCard()}
-    ${exploreSlot({ more: true })}
-    ${isDemo
-      ? '<a class="btn btn-primary btn-full" href="/dashboard.html" style="margin-top:1.5rem">Demo: see this match in the dashboard</a>'
-      : '<a class="btn btn-secondary btn-full" href="/" style="margin-top:1.5rem">Make your own quiz</a>'}
-    ${sponsor('quiz-sent')}
-    ${reportBlock()}
-  `);
+  endScreen(`
+    <span class="q-tick" aria-hidden="true">${ICON_CHECK}</span>
+    <div class="q-text" style="padding-top:60px">
+      <h1>Sent to ${nameHtml()}</h1>
+      <p>${nameHtml()} has your details now. If it feels right, they’ll reach out on ${CONTACT_METHODS[method]?.via || 'the details you left'}.${method === 'snapchat' ? ' Keep an eye on your friend requests too.' : isHandleMethod(method) ? ' Keep an eye on your message requests too.' : ''} Good luck!</p>
+      ${isDemo ? linkHtml('Demo: see this match', '/dashboard.html') : linkHtml('Make your own quiz', '/')}
+    </div>`, {
+    tone: 'coral',
+    side: exploreSlot({ more: true }),
+    below: tipCard() + sponsor('quiz-sent') + reportBlock(),
+  });
   wireTipCard();
   afterRender();
 }
 
 // ---------------------------------------------------------------- share card
-// "Share my score" makes a story-sized picture (1080 x 1920) and opens the
-// phone's share sheet, or saves the picture where sharing files isn't possible.
-// It never names the quiz owner. Everything sits between y 250 and 1670, clear of
-// the story bars Instagram and WhatsApp draw on top. The picture is drawn as soon as the match
-// shows, because some phones only allow sharing straight after the tap.
-let sharePic = null; // { score, promise }
+// "Share my score" opens the picture (js/score-card.js, 1080 x 1440) with ways to
+// share or save it. It never names the quiz owner. The picture is drawn as soon as the
+// match shows, because some phones only allow sharing straight after the tap.
+let sharePic = null; // { score, promise of { blob, url } }
 
 function prepareShareImage(score) {
   if (sharePic?.score === score) return sharePic.promise;
-  const promise = drawShareImage(score).catch(() => null);
+  const promise = drawScoreCard(score)
+    .then((blob) => ({ blob, url: URL.createObjectURL(blob) }))
+    .catch(() => null);
   sharePic = { score, promise };
   return promise;
 }
 
-function wrapLines(ctx, text, maxWidth) {
-  const words = text.split(' ');
-  const lines = [];
-  let line = '';
-  words.forEach((w) => {
-    const test = line ? `${line} ${w}` : w;
-    if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w; } else line = test;
-  });
-  if (line) lines.push(line);
-  return lines;
-}
-
-async function drawShareImage(score) {
-  const W = 1080;
-  const H = 1920;
-  const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
-  const x = c.getContext('2d');
-  try {
-    await Promise.race([
-      Promise.all([
-        document.fonts.load('700 200px "Playfair Display"'),
-        document.fonts.load('600 44px Inter'),
-        document.fonts.load('700 64px Inter'),
-      ]),
-      new Promise((r) => { setTimeout(r, 2500); }),
-    ]);
-  } catch { /* draw with fallback fonts */ }
-  const serif = '"Playfair Display", Georgia, serif';
-  const sans = 'Inter, system-ui, sans-serif';
-
-  // Background and two soft glows
-  const bg = x.createLinearGradient(0, 0, W * 0.4, H);
-  bg.addColorStop(0, '#5c1f2a');
-  bg.addColorStop(0.55, '#2a0f16');
-  bg.addColorStop(1, '#1a0a0e');
-  x.fillStyle = bg;
-  x.fillRect(0, 0, W, H);
-  const glow = (cx, cy, r, rgb, a) => {
-    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-    g.addColorStop(0, `rgba(${rgb},${a})`);
-    g.addColorStop(1, `rgba(${rgb},0)`);
-    x.fillStyle = g;
-    x.fillRect(0, 0, W, H);
+function openShare(score) {
+  const band = bandFor(score);
+  const box = document.createElement('dialog');
+  box.className = 'q-share';
+  box.style.setProperty('--band', band.bg);
+  box.setAttribute('aria-labelledby', 'share-title');
+  box.innerHTML = `
+    <div class="q-share-head"><h2 id="share-title">Share your score</h2><button type="button" class="tl-disc" data-close aria-label="Close">${ICON_CLOSE}</button></div>
+    <div class="q-share-pic"><img alt="${score}% compatible. ${escapeHtml(band.lines.join(' '))}"></div>
+    <div class="tl-tile tl-tile--cream q-share-do">
+      <p class="tl-quiet">Your picture never names ${nameHtml()}.</p>
+      ${btnHtml('Share the picture', { id: 'share-go' })}
+      <div class="q-share-more"><button type="button" class="tl-text-btn" id="share-save">Save picture</button><button type="button" class="tl-text-btn" id="share-copy">Copy link</button></div>
+    </div>`;
+  document.body.appendChild(box);
+  const gone = () => { box.remove(); $('#share')?.focus(); };
+  if (box.showModal) box.showModal(); else box.setAttribute('open', ''); // older phones have no dialog window
+  box.addEventListener('close', gone);
+  $('[data-close]', box).onclick = () => (box.close ? box.close() : gone());
+  const show = () => prepareShareImage(score).then((pic) => { if (pic) $('img', box).src = pic.url; });
+  show();
+  const say = (m, kind) => { toast(m, kind); box.appendChild($('#toast-host')); }; // above the open window
+  const withPic = async (use) => {
+    const pic = await prepareShareImage(score);
+    if (!pic) { say('Couldn’t make the picture. Try again.', 'error'); sharePic = null; show(); return; }
+    await use(pic);
   };
-  glow(W - 60, 120, 620, '240,132,141', 0.38);
-  glow(80, H - 160, 560, '212,165,116', 0.3);
-
-  x.textAlign = 'center';
-  x.textBaseline = 'alphabetic';
-
-  // Logo: ring with a heart, and the name
-  const name = CONFIG.APP_NAME;
-  x.font = `700 58px ${serif}`;
-  const nameW = x.measureText(name).width;
-  const lx = W / 2 - (nameW + 84) / 2 + 30;
-  const ly = 290;
-  x.lineWidth = 6;
-  x.strokeStyle = '#e8929a';
-  x.beginPath(); x.arc(lx, ly, 30, 0, Math.PI * 2); x.stroke();
-  x.fillStyle = '#fdf6f0';
-  x.beginPath();
-  x.moveTo(lx, ly + 15);
-  x.bezierCurveTo(lx - 22, ly + 2, lx - 20, ly - 18, lx - 8, ly - 17);
-  x.bezierCurveTo(lx - 3, ly - 16, lx, ly - 11, lx, ly - 8);
-  x.bezierCurveTo(lx, ly - 11, lx + 3, ly - 16, lx + 8, ly - 17);
-  x.bezierCurveTo(lx + 20, ly - 18, lx + 22, ly + 2, lx, ly + 15);
-  x.fill();
-  x.textAlign = 'left';
-  x.fillText(name, lx + 54, ly + 20);
-  x.textAlign = 'center';
-
-  // "I just matched"
-  x.fillStyle = '#f1cfa6';
-  x.font = `600 44px ${sans}`;
-  if ('letterSpacing' in x) x.letterSpacing = '7px';
-  x.fillText('I JUST MATCHED', W / 2, 420);
-  if ('letterSpacing' in x) x.letterSpacing = '0px';
-
-  // Score ring
-  const cx = W / 2;
-  const cy = 700;
-  const r = 230;
-  x.lineCap = 'round';
-  x.lineWidth = 32;
-  x.strokeStyle = 'rgba(253,246,240,0.12)';
-  x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke();
-  const ring = x.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-  ring.addColorStop(0, '#f6c9a0');
-  ring.addColorStop(1, '#f0848d');
-  x.strokeStyle = ring;
-  x.beginPath(); x.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * score) / 100); x.stroke();
-  x.fillStyle = '#fdf6f0';
-  x.font = `700 ${score >= 100 ? 136 : 168}px ${serif}`;
-  x.textBaseline = 'middle';
-  x.fillText(`${score}%`, cx, cy + 8);
-  x.textBaseline = 'alphabetic';
-
-  // "on someone's Compatible quiz"
-  x.font = `700 76px ${serif}`;
-  wrapLines(x, `on someone’s ${name} quiz`, 700).forEach((l, i) => x.fillText(l, W / 2, 1080 + i * 92));
-  x.fillStyle = 'rgba(253,246,240,0.82)';
-  x.font = `400 42px ${sans}`;
-  wrapLines(x, 'Think we’d match? Make your own quiz and find out who you line up with.', 860)
-    .forEach((l, i) => x.fillText(l, W / 2, 1290 + i * 58));
-
-  // Bottom card: where to make one
-  const bx = 90;
-  const by = 1460;
-  const bw = W - 180;
-  const bh = 190;
-  x.fillStyle = '#fdf6f0';
-  x.beginPath();
-  if (x.roundRect) x.roundRect(bx, by, bw, bh, 48); else x.rect(bx, by, bw, bh);
-  x.fill();
-  x.fillStyle = '#8a4a52';
-  x.font = `600 42px ${sans}`;
-  x.fillText('Make yours, free', W / 2, by + 74);
-  x.fillStyle = '#2d1118';
-  x.font = `700 66px ${sans}`;
-  x.fillText('compatiblequiz.com', W / 2, by + 148);
-
-  return new Promise((resolve, reject) => {
-    c.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('no image'))), 'image/png');
-  });
-}
-
-async function shareScore(score, btn) {
-  if (btn.disabled) return;
-  const text = `I matched ${score}% on a ${CONFIG.APP_NAME} quiz. Make yours at compatiblequiz.com`;
-  const done = sharePic?.score === score ? sharePic.promise : prepareShareImage(score);
-  const blob = await done;
-  if (!blob) { toast('Couldn’t make the picture. Try again.', 'error'); sharePic = null; return; }
-  const file = new File([blob], `compatible-${score}.png`, { type: 'image/png' });
-  try {
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], text });
-      return;
+  const save = (pic) => {
+    const a = document.createElement('a');
+    a.href = pic.url;
+    a.download = `compatible-${score}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    say('Picture saved. Post it to your story!');
+  };
+  $('#share-save', box).onclick = () => withPic(save);
+  $('#share-copy', box).onclick = async () => {
+    say(await copyText('https://compatiblequiz.com') ? 'Link copied.' : 'Couldn’t copy the link.');
+  };
+  $('#share-go', box).onclick = () => withPic(async (pic) => {
+    const file = new File([pic.blob], `compatible-${score}.png`, { type: 'image/png' });
+    const text = `I matched ${score}% on a ${CONFIG.APP_NAME} quiz. Make yours at compatiblequiz.com`;
+    try {
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text });
+        return;
+      }
+    } catch (e) {
+      if (e?.name === 'AbortError') return; // they closed the share sheet
     }
-  } catch (e) {
-    if (e?.name === 'AbortError') return; // they closed the share sheet
-  }
-  // No file sharing here (most computers): save the picture instead.
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = file.name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-  toast('Picture saved. Post it to your story!');
+    save(pic); // no file sharing here (most computers)
+  });
 }
 
 function celebrate() {
   if (typeof window.confetti !== 'function') return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const end = Date.now() + 2500;
-  const colors = ['#c4616c', '#e8929a', '#ff6b7a', '#d4a574', '#fdf6f0'];
+  const colors = ['#e7625d', '#f7ced1', '#f9f6f3', '#a0e2ab', '#fdf0ac'];
   (function frame() {
     window.confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0, y: 0.7 }, colors });
     window.confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1, y: 0.7 }, colors });

@@ -258,7 +258,7 @@ export const ADULT_KEY = 'compatible-adult-confirmed-at';
 // (from the dashboard, or the first time they fill them in on Explore) so
 // Explore doesn't ask on every visit. Kept in the account's metadata. The age
 // is never shown and is saved with the day it was given, so it goes up by
-// itself each year. The gender also shows on their quiz in Explore as M or F
+// itself each year. The gender also puts their quiz under Men or Women in Explore
 // (explore_gender_public), so people can filter by it; Explore's list picks
 // that up within 2 minutes (supabase/explore-list.sql).
 // shown: true / false once they've chosen, null if they saved a gender before
@@ -297,7 +297,7 @@ export async function currentUser() {
   return data?.user || null;
 }
 
-// Explore cards: "M" or "F" for a creator who shows their gender.
+// The words for a saved gender (a letter, then the word).
 export const GENDER_LETTER = { male: ['M', 'Man'], female: ['F', 'Woman'] };
 
 // Common dialling codes. The first match for the visitor's time zone is preselected.
