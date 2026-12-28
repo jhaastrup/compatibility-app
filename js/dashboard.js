@@ -1,14 +1,11 @@
 import {
-  sb, CONFIG, $, $$, escapeHtml, quizLink, waChatLink, waShareLink, xShareLink, copyText, toast, timeAgo,
+  sb, $, $$, escapeHtml, quizLink, waChatLink, waShareLink, xShareLink, copyText, toast, timeAgo,
   requireSession, setupBanner, CONTACT_METHODS, isHandleMethod, profileLink, ADULT_KEY,
   aboutFromUser, saveAboutToAccount, GENDER_LETTER, currentUser,
 } from './lib.js';
+import { bandFor, vennSvg } from './score-card.js';
 
 setupBanner();
-$$('[data-app-name]').forEach((el) => { el.textContent = CONFIG.APP_NAME; });
-
-const session = await requireSession();
-if (session) start();
 
 let quizzes = [];
 let stats = {};
@@ -16,6 +13,36 @@ let matches = [];
 let questionsByQuiz = {};
 let statusFilter = 'new';
 let quizFilter = 'all';
+let openId = null;      // the match being looked at
+let showAll = false;    // the list starts short, so their quizzes stay close
+let answersOpen = false;
+const FIRST = 5;
+const ARROW = '<span class="tl-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
+// On a computer a match opens beside the list; on a phone it gets its own screen.
+const wide = window.matchMedia('(min-width: 900px)');
+
+const session = await requireSession();
+if (session) start();
+
+// ---------------------------------------------------------------- screens
+// home, match (phones only) and about. The browser's Back button moves between them.
+let homeScroll = 0;
+function showView(view) {
+  const app = $('#app');
+  if (app.dataset.view === 'home') homeScroll = window.scrollY;
+  app.dataset.view = view;
+  $('#home').hidden = view === 'about';
+  $('#about').hidden = view !== 'about';
+  window.scrollTo({ top: view === 'home' ? homeScroll : 0 });
+}
+function openView(view) {
+  history.pushState({ view }, '');
+  showView(view);
+  $(view === 'about' ? '#about-title' : '#match-title')?.focus({ preventScroll: true });
+}
+function goHome() {
+  if (history.state?.view) history.back(); else showView('home');
+}
 
 // Google sign-ins can't carry the 18+ confirmation, so the sign-in page
 // keeps it in this browser and we save it to the account here.
@@ -39,11 +66,24 @@ function start() {
   // Country only, for the owner's "Where people are from" stats.
   sb.rpc('record_country').then(() => {}, () => {});
   $('#who').textContent = session.user.email || '';
+  history.replaceState(null, '');
+  window.addEventListener('popstate', (e) => {
+    const from = $('#app').dataset.view;
+    const view = e.state?.view === 'match' && !openId ? 'home' : e.state?.view || 'home';
+    showView(view);
+    if (view !== 'home') return;
+    const back = from === 'about' ? $('#open-about') : $(`#matches [data-open="${openId}"]`);
+    back?.focus({ preventScroll: true });
+  });
+  $('#open-about').addEventListener('click', () => openView('about'));
+  $('#about-edit').addEventListener('click', () => openView('about'));
+  $('#about-back').addEventListener('click', goHome);
+  wide.addEventListener('change', () => { if (quizzes.length) renderMatches(); });
   $('#signout').addEventListener('click', async () => {
     await sb.auth.signOut();
     location.href = '/';
   });
-  $('#quiz-filter').addEventListener('change', (e) => { quizFilter = e.target.value; renderMatches(); });
+  $('#quiz-filter').addEventListener('change', (e) => { quizFilter = e.target.value; freshList(); });
   loadAll();
   // Only the site owner sees the link to the owner dashboard.
   sb.rpc('is_admin').then(({ data }) => { if (data === true) $('#admin-link').hidden = false; });
@@ -73,7 +113,7 @@ async function setupGift() {
 }
 
 // "About you": the age and gender Explore uses, saved on the account (lib.js).
-// The gender also shows on their quiz in Explore as M or F unless they untick it.
+// The gender also lets people find their quiz by Men or Women in Explore, unless they untick it.
 // People who saved a gender before it could be shown are asked once (about-ask).
 function setupAbout() {
   const card = $('#about-card');
@@ -83,7 +123,7 @@ function setupAbout() {
   const show = $('#about-show');
   let saved = aboutFromUser(session.user);
   let gender = null;
-  const letter = (g) => (GENDER_LETTER[g] || ['M'])[0];
+  const group = (g) => (g === 'female' ? 'Women' : 'Men');
   const paint = () => {
     $$('#about-gender [data-gender]').forEach((b) => {
       const on = (b.dataset.gender || null) === gender;
@@ -91,7 +131,7 @@ function setupAbout() {
       b.setAttribute('aria-checked', on);
     });
     $('#about-show-row').hidden = !gender;
-    $('#about-show-letter').textContent = letter(gender);
+    $('#about-show-letter').textContent = group(gender);
   };
   const fill = (about) => {
     saved = about;
@@ -100,9 +140,13 @@ function setupAbout() {
     show.checked = about?.shown === true;
     paint();
     $('#about-clear').hidden = !about;
+    $('#about-edit').textContent = about ? 'Change' : 'Add';
+    $('#about-summary').textContent = about
+      ? [about.age, about.gender ? GENDER_LETTER[about.gender][1].toLowerCase() : ''].filter(Boolean).join(', ')
+      : 'Add your age once, and Explore won’t keep asking.';
     const ask = !!(about?.gender && about.shown === null);
     $('#about-ask').hidden = !ask;
-    if (ask) $('#about-ask-letter').textContent = letter(about.gender);
+    if (ask) $('#about-ask-letter').textContent = group(about.gender);
   };
   fill(saved);
   card.hidden = false;
@@ -140,11 +184,11 @@ function setupAbout() {
     const btn = $('#about-save');
     btn.disabled = true;
     await save({ age: v, gender, shown: show.checked },
-      gender && show.checked ? `Saved. \u201c${letter(gender)}\u201d shows on your quiz in Explore within a few minutes.` : 'Saved. Explore will use this.');
+      gender && show.checked ? `Saved. Your quiz comes up under \u201c${group(gender)}\u201d in Explore within a few minutes.` : 'Saved. Explore will use this.');
     btn.disabled = false;
   });
   $('#about-ask-yes').addEventListener('click', () => saved && save({ ...saved, shown: true },
-    `Done. \u201c${letter(saved.gender)}\u201d shows on your quiz in Explore within a few minutes.`));
+    `Done. Your quiz comes up under \u201c${group(saved.gender)}\u201d in Explore within a few minutes.`));
   $('#about-ask-no').addEventListener('click', () => saved && save({ ...saved, shown: false }, 'OK, your gender stays off your quiz.'));
   $('#about-clear').addEventListener('click', async () => {
     if (!(await saveAboutToAccount(null))) { toast('Couldn\u2019t do that. Try again.', 'error'); return; }
@@ -176,12 +220,14 @@ async function loadAll() {
   ]) : [none, none];
 
   if (qz.error || mt.error || qs.error) {
-    $('#quizzes').innerHTML = `
-      <div class="panel empty">
-        <h2>Couldn’t load your dashboard</h2>
+    $('#home').hidden = true;
+    $('#loading').hidden = false;
+    $('#loading').innerHTML = `
+      <section class="tl-tile tl-tile--pink q-main"><div class="q-text">
+        <h1>Couldn’t load your dashboard</h1>
         <p>Check your connection and try again.</p>
-        <button class="btn btn-primary" id="reload">Try again</button>
-      </div>`;
+        <button type="button" class="tl-btn" id="reload"><span>Try again</span>${ARROW}</button>
+      </div></section>`;
     $('#reload').onclick = loadAll;
     return;
   }
@@ -192,8 +238,28 @@ async function loadAll() {
   questionsByQuiz = {};
   (qs.data || []).forEach((q) => { (questionsByQuiz[q.quiz_id] ||= []).push(q); });
 
+  if (!matches.some((m) => m.status === 'new')) statusFilter = 'all';
+  const name = quizzes[0]?.display_name || session.user.email || '?';
+  $('#open-about').textContent = (Array.from(name.trim())[0] || '?').toUpperCase();
+  $('#loading').hidden = true;
+  $('#home').hidden = $('#app').dataset.view === 'about';
   renderQuizzes();
   renderMatches();
+}
+
+// The heading says what's new.
+function renderHead() {
+  const live = quizzes.some((q) => q.is_published);
+  const fresh = matches.filter((m) => m.status === 'new').length;
+  const [title, sub] = !quizzes.length ? ['Make your first quiz', 'Pick your questions, choose the answers you’d accept, and get a link to share. It takes about three minutes.']
+    : fresh ? [`${fresh} new match${fresh === 1 ? '' : 'es'}`, 'They took your quiz and lined up with you.']
+      : matches.length ? ['Your matches', 'You’re all caught up.']
+        : live ? ['No matches yet', 'Your quiz is live. It just needs people.']
+          : ['Almost there', 'Publish your quiz to get a link you can share.'];
+  $('#title').textContent = title;
+  $('#subtitle').textContent = sub;
+  const state = !quizzes.length ? 'new' : matches.length ? 'matches' : 'waiting';
+  $('#first').dataset.state = state;
 }
 
 // ---------------------------------------------------------------- take another quiz (opt-in)
@@ -206,17 +272,18 @@ function exploreDismissed(id) {
 function exploreNote(q) {
   if (!q.is_published || !('in_explore' in q)) return ''; // database not updated yet
   if (q.in_explore && q.explore_hidden) {
-    return `<div class="explore-note"><p>We&rsquo;ve stopped suggesting this quiz to other people because several of them reported it. Your own link still works.</p></div>`;
+    return `<section class="tl-tile tl-tile--cream"><p>We&rsquo;ve stopped suggesting this quiz to other people because several of them reported it. Your own link still works.</p></section>`;
   }
   if (q.in_explore || exploreDismissed(q.id)) return '';
   return `
-    <div class="explore-note">
-      <p><b>Let people near you find this quiz.</b> It will appear on the Explore page, and we&rsquo;ll suggest it to people in your country when they finish someone else&rsquo;s quiz. You can switch it off any time in Edit quiz.</p>
-      <div class="note-actions">
-        <button type="button" class="btn btn-primary btn-sm" data-explore-on="${q.id}">Show my quiz</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-explore-later="${q.id}">Not now</button>
+    <section class="tl-tile tl-tile--cream">
+      <h3>Let people near you find ${quizzes.length > 1 ? escapeHtml(quizTitle(q)) : 'it'}</h3>
+      <p class="tl-quiet">It will appear on the Explore page, and we&rsquo;ll suggest it to people in your country when they finish someone else&rsquo;s quiz. You can switch it off any time in Edit.</p>
+      <div class="d-pills">
+        <button type="button" class="tl-pill tl-pill--solid" data-explore-on="${q.id}">Show my quiz</button>
+        <button type="button" class="tl-pill" data-explore-later="${q.id}">Not now</button>
       </div>
-    </div>`;
+    </section>`;
 }
 function wireExploreNotes(host) {
   $$('[data-explore-on]', host).forEach((b) => b.addEventListener('click', async () => {
@@ -240,88 +307,91 @@ function wireExploreNotes(host) {
 }
 
 // ---------------------------------------------------------------- quizzes
-function renderQuizzes() {
-  const host = $('#quizzes');
-  $('#new-quiz').hidden = quizzes.length === 0 || quizzes.length >= 5;
+const quizTitle = (q) => (quizzes.length === 1 ? 'Your quiz' : q.headline || `${q.display_name}’s quiz`);
 
-  if (quizzes.length === 0) {
-    host.innerHTML = `
-      <div class="panel empty screen-enter">
-        <img class="logo-hero" src="/img/logo-mark.svg" width="76" height="76" alt="">
-        <h2>Make your first quiz</h2>
-        <p>Pick your questions, tick the answers you’d accept, and get a link to share. It takes about three minutes.</p>
-        <a class="btn btn-primary" href="/builder.html">Create your quiz</a>
-      </div>`;
-    $('#matches-section').hidden = true;
-    return;
-  }
-
-  host.innerHTML = quizzes.map((q) => {
-    const s = stats[q.id] || { views: 0, completions: 0, matched: 0, contacts: 0 };
-    const link = quizLink(q.slug);
-    const qCount = (questionsByQuiz[q.id] || []).length;
-    const share = `Are you a match for me? Take my compatibility quiz \u{1F495} ${link}`;
+// `lead`: nobody has matched yet, so sharing the link is the thing to do.
+function quizCard(q, lead, tone) {
+  const s = stats[q.id] || { views: 0, completions: 0, matched: 0, contacts: 0 };
+  const link = quizLink(q.slug);
+  const n = (questionsByQuiz[q.id] || []).length;
+  const count = `${n} question${n === 1 ? '' : 's'}`;
+  if (!q.is_published) {
     return `
-      <article class="panel screen-enter" data-quiz="${q.id}">
-        <div class="quiz-card-head">
-          <div>
-            <h2>${escapeHtml(q.display_name)}</h2>
-            <p class="fine">${escapeHtml(q.headline || `Are you a match for ${q.display_name}?`)} &middot; ${qCount} question${qCount === 1 ? '' : 's'}</p>
-          </div>
-          ${q.is_published ? '<span class="pill-tag pill-live">● Live</span>' : '<span class="pill-tag pill-draft">Draft</span>'}
+      <section class="tl-tile tl-tile--${lead ? 'coral' : 'cream'}" data-quiz="${q.id}">
+        <div class="d-head"><h2>${escapeHtml(quizTitle(q))}</h2><span class="d-tag d-tag--line">Draft</span></div>
+        <p>${count}. Nobody can open it until you publish it.</p>
+        <div class="d-pills d-push">
+          <a class="tl-pill tl-pill--solid" href="/builder.html?id=${q.id}#publish">Finish and publish</a>
+          <a class="tl-pill" href="/builder.html?id=${q.id}">Edit</a>
         </div>
-        ${q.is_published ? `
-          <div class="link-row">
-            <input class="input" readonly value="${escapeHtml(link)}" aria-label="Your quiz link">
-            <button class="btn btn-secondary btn-sm" data-copy="${escapeHtml(link)}">Copy link</button>
-            <a class="btn btn-x btn-sm" href="${escapeHtml(xShareLink('Are you a match for me? Take my compatibility quiz \u{1F495}', link))}" target="_blank" rel="noopener">Share on X</a>
-            <a class="btn btn-whatsapp btn-sm" href="${escapeHtml(waShareLink(share))}" target="_blank" rel="noopener">Share on WhatsApp</a>
-          </div>
-          ${exploreNote(q)}` : `
-          <div class="draft-note">
-            <p><b>Not live yet.</b> Nobody can open this quiz until you switch on “Make it live”. You’ll get your share link straight after.</p>
-            <a class="btn btn-primary btn-sm" href="/builder.html?id=${q.id}#publish">Make it live</a>
-          </div>`}
-        <div class="stats">
-          <div class="stat" title="Estimated from a sample of visits, to save database space"><b>${s.views}</b><span>Est. views</span></div>
-          <div class="stat"><b>${s.completions}</b><span>Took the quiz</span></div>
-          <div class="stat"><b>${s.matched}</b><span>Matched</span></div>
-          <div class="stat"><b>${s.contacts}</b><span>Left their contact</span></div>
-        </div>
-        <div class="card-actions">
-          <a class="btn ${q.is_published ? 'btn-primary' : 'btn-secondary'} btn-sm" href="/builder.html?id=${q.id}">Edit quiz</a>
-          ${q.is_published ? `<a class="btn btn-secondary btn-sm" href="${escapeHtml(link)}" target="_blank" rel="noopener">Preview</a>` : ''}
-        </div>
-      </article>`;
-  }).join('');
+      </section>`;
+  }
+  const share = `Are you a match for me? Take my compatibility quiz \u{1F495} ${link}`;
+  return `
+    <section class="tl-tile tl-tile--${lead ? 'coral' : tone}" data-quiz="${q.id}">
+      <div class="d-head"><h2>${lead ? 'Send it to someone' : escapeHtml(quizTitle(q))}</h2><span class="d-tag">Live</span></div>
+      <p>${lead ? 'Matches show up here as soon as someone lines up with you.' : `<span title="Estimated from a sample of visits, to save database space">${count}, about ${s.views} view${Number(s.views) === 1 ? '' : 's'}</span>`}</p>
+      <div class="d-link">
+        <input readonly value="${escapeHtml(link)}" aria-label="Your quiz link">
+        <button type="button" class="tl-pill tl-pill--solid" data-copy="${escapeHtml(link)}">Copy</button>
+      </div>
+      <div class="d-pills">
+        <a class="tl-pill" href="${escapeHtml(waShareLink(share))}" target="_blank" rel="noopener" aria-label="Share on WhatsApp">WhatsApp</a>
+        <a class="tl-pill" href="${escapeHtml(xShareLink('Are you a match for me? Take my compatibility quiz \u{1F495}', link))}" target="_blank" rel="noopener" aria-label="Share on X">X</a>
+        <a class="tl-pill" href="${escapeHtml(link)}" target="_blank" rel="noopener">Preview</a>
+        <a class="tl-pill" href="/builder.html?id=${q.id}">Edit</a>
+      </div>
+      <dl class="d-nums">
+        ${[[s.completions, 'took it'], [s.matched, 'matched'], [s.contacts, 'left a contact']].map(([v, t]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('')}
+      </dl>
+    </section>`;
+}
 
-  $$('[data-copy]', host).forEach((b) => b.addEventListener('click', async () => {
+function renderQuizzes() {
+  renderHead();
+  $('#new-quiz').hidden = quizzes.length === 0 || quizzes.length >= 5;
+  // With no matches yet, the quiz to share (or publish) sits beside the heading.
+  const lead = matches.length ? null : quizzes.find((q) => q.is_published) || quizzes[0] || null;
+  $('#lead').innerHTML = lead ? quizCard(lead, true) + exploreNote(lead) : '';
+  const rest = quizzes.filter((q) => q !== lead);
+  const firstLive = rest.find((q) => q.is_published);
+  $('#quizzes').innerHTML = rest.map((q) => quizCard(q, false, q === firstLive ? 'pink' : 'cream') + exploreNote(q)).join('');
+
+  $$('#home [data-copy]').forEach((b) => b.addEventListener('click', async () => {
     toast((await copyText(b.dataset.copy)) ? 'Link copied' : 'Couldn’t copy. Select the link and copy it.');
   }));
-  wireExploreNotes(host);
+  wireExploreNotes($('#home'));
 }
 
 // ---------------------------------------------------------------- matches
+// A different filter starts the list again.
+function freshList() {
+  openId = null;
+  showAll = false;
+  answersOpen = false;
+  renderMatches();
+}
+
 function renderMatches() {
+  renderHead();
   const section = $('#matches-section');
-  section.hidden = quizzes.length === 0;
-  if (section.hidden) return;
+  section.hidden = matches.length === 0;
+  if (section.hidden) { $('#match').innerHTML = ''; return; }
 
   const inQuiz = matches.filter((m) => quizFilter === 'all' || m.quiz_id === quizFilter);
   const counts = { new: 0, contacted: 0, archived: 0 };
   inQuiz.forEach((m) => { counts[m.status] += 1; });
-  const allNew = matches.filter((m) => m.status === 'new').length;
-
-  const badge = $('#new-count');
-  badge.hidden = allNew === 0;
-  badge.textContent = `${allNew} new`;
 
   const filters = [['new', 'New'], ['contacted', 'Contacted'], ['archived', 'Archived'], ['all', 'All']];
   $('#status-filter').innerHTML = filters.map(([key, label]) => {
     const n = key === 'all' ? inQuiz.length : counts[key];
-    return `<button type="button" data-filter="${key}" aria-pressed="${statusFilter === key}">${label} (${n})</button>`;
+    return `<button type="button" data-filter="${key}" aria-pressed="${statusFilter === key}">${label} ${n}</button>`;
   }).join('');
-  $$('[data-filter]').forEach((b) => b.addEventListener('click', () => { statusFilter = b.dataset.filter; renderMatches(); }));
+  $$('[data-filter]').forEach((b) => b.addEventListener('click', () => { 
+    statusFilter = b.dataset.filter;
+    freshList();
+    $(`[data-filter="${statusFilter}"]`).focus();
+  }));
 
   const qf = $('#quiz-filter');
   qf.hidden = quizzes.length < 2;
@@ -331,70 +401,101 @@ function renderMatches() {
   }
 
   const list = inQuiz.filter((m) => statusFilter === 'all' || m.status === statusFilter);
-  const host = $('#matches');
+  // On a computer one match is always open beside the list.
+  if (!matches.some((m) => m.id === openId)) openId = null;
+  if (!openId && wide.matches) openId = list[0]?.id || null;
 
-  if (list.length === 0) {
-    const anyLive = quizzes.some((q) => q.is_published);
-    const msg = matches.length === 0
-      ? (anyLive ? 'No matches yet. Share your link and they’ll show up here.' : 'Publish your quiz and share the link. Matches will show up here.')
-      : 'Nothing here right now.';
-    host.innerHTML = `<div class="panel empty"><p style="margin:0">${msg}</p></div>`;
-    return;
-  }
+  const shown = showAll ? list : list.slice(0, FIRST);
+  $('#matches').innerHTML = list.length === 0 ? '<p class="tl-quiet">Nothing here right now.</p>'
+    : `${shown.map(matchRow).join('')}${list.length > shown.length ? `<button type="button" class="tl-pill d-all" id="show-all">Show all ${list.length}</button>` : ''}`;
+  $$('#matches [data-open]').forEach((b) => b.addEventListener('click', () => {
+    openId = b.dataset.open;
+    answersOpen = false;
+    renderMatches();
+    if (wide.matches) $(`#matches [data-open="${openId}"]`)?.focus({ preventScroll: true });
+    else openView('match');
+  }));
+  $('#show-all')?.addEventListener('click', () => {
+    showAll = true;
+    renderMatches();
+    $$('#matches [data-open]')[FIRST]?.focus();
+  });
 
-  host.innerHTML = list.map(matchCard).join('');
-  wireMatchActions(host);
+  const m = matches.find((x) => x.id === openId);
+  $('#match').innerHTML = m ? matchCard(m) : '';
+  if (m) wireMatchActions($('#match'));
+}
+
+// Two small circles that overlap as much as the score, in its colour.
+function miniVenn(score) {
+  const b = bandFor(score);
+  const off = 3 + ((100 - score) / 100) * 17;
+  return `<span class="d-mini" style="background:${b.bg}" aria-hidden="true"><svg viewBox="0 0 62 44"><circle cx="${31 - off}" cy="22" r="17" fill="${b.ink}" opacity=".45"/><circle cx="${31 + off}" cy="22" r="17" fill="${b.ink}" opacity=".75"/></svg></span>`;
+}
+
+const quizOf = (m) => quizzes.find((q) => q.id === m.quiz_id);
+const fromQuiz = (m) => (quizzes.length > 1 && quizOf(m) ? `${quizOf(m).display_name} (${quizOf(m).slug})` : '');
+
+function matchRow(m) {
+  const about = [timeAgo(m.created_at), CONTACT_METHODS[m.contact_method]?.label, fromQuiz(m)].filter(Boolean).join(', ');
+  return `<button type="button" class="d-row" data-open="${m.id}"${m.id === openId ? ' aria-current="true"' : ''}>
+      ${miniVenn(m.score)}
+      <span class="d-who"><b>${escapeHtml(m.name)}${m.status === 'new' ? '<i class="d-dot"></i><span class="mo-sr"> (new)</span>' : ''}</b><small>${escapeHtml(about)}</small></span>
+      <span class="d-score">${m.score}%</span>
+    </button>`;
 }
 
 function matchCard(m) {
-  const quiz = quizzes.find((q) => q.id === m.quiz_id);
+  const quiz = quizOf(m);
   const creator = quiz ? quiz.display_name : 'me';
   const greeting = `Hi ${m.name}! It’s ${creator} — we matched on my compatibility quiz \u{1F60A}`;
   const method = m.contact_method;
-  const isWa = method === 'whatsapp';
   const isHandle = isHandleMethod(method);
   let contactHref;
   let contactLabel;
-  let contactClass;
+  let copyLabel = 'Copy handle';
   if (isHandle) {
     contactHref = profileLink(method, m.contact_value);
     contactLabel = { instagram: 'View Instagram profile', snapchat: 'Add on Snapchat' }[method] || 'View X profile';
-    contactClass = { instagram: 'btn-instagram', snapchat: 'btn-snapchat' }[method] || 'btn-x';
-  } else if (isWa) {
+  } else if (method === 'whatsapp') {
     contactHref = waChatLink(m.contact_value, greeting);
     contactLabel = 'Say hi on WhatsApp';
-    contactClass = 'btn-whatsapp';
+    copyLabel = 'Copy number';
   } else {
     contactHref = `mailto:${m.contact_value}?subject=${encodeURIComponent('We matched!')}&body=${encodeURIComponent(greeting)}`;
     contactLabel = 'Send an email';
-    contactClass = 'btn-primary';
+    copyLabel = 'Copy email';
   }
   const shownValue = isHandle ? `@${m.contact_value}` : m.contact_value;
-  const initial = escapeHtml((m.name || '?').trim().charAt(0).toUpperCase());
+  const b = bandFor(m.score);
+  const letters = Array.from((m.name || '').trim().split(/\s+/)[0] || 'Them');
+  const short = letters.length > 11 ? `${letters.slice(0, 10).join('')}…` : letters.join('');
 
   return `
-    <article class="panel match-card" data-id="${m.id}">
-      <div class="match-top">
-        <div class="match-who">
-          <div class="avatar" aria-hidden="true">${initial}</div>
-          <div style="min-width:0">
-            <div class="match-name">${escapeHtml(m.name)} ${m.status === 'new' ? '<span class="pill-tag pill-new">New</span>' : ''}</div>
-            <div class="match-meta">${timeAgo(m.created_at)}${quizzes.length > 1 && quiz ? ` &middot; ${escapeHtml(quiz.display_name)} (${escapeHtml(quiz.slug)})` : ''}</div>
-          </div>
+    <section class="tl-tile d-card" data-id="${m.id}" style="background:${b.bg};color:${b.ink};--band:${b.bg};--band-ink:${b.ink}">
+      <div class="q-top">
+        <button type="button" class="tl-disc" data-act="back" aria-label="Back to matches"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+        <span class="d-back">Matches</span>
+        <span class="q-count">${timeAgo(m.created_at)}</span>
+      </div>
+      <div class="d-venn">${vennSvg(m.score, escapeHtml(short))}</div>
+      <div>
+        <h2 id="match-title" tabindex="-1">You and ${escapeHtml(m.name)}</h2>
+        ${m.note ? `<p class="d-note${m.note.length > 110 ? ' d-note--long' : ''}">“${escapeHtml(m.note)}”</p>` : ''}
+        <p class="d-contact">${CONTACT_METHODS[method]?.label || 'Contact'}: <b>${escapeHtml(shownValue)}</b>${fromQuiz(m) ? `<br>From ${escapeHtml(fromQuiz(m))}` : ''}</p>
+      </div>
+      <div>
+        <a class="tl-btn" href="${escapeHtml(contactHref)}" target="_blank" rel="noopener"><span>${contactLabel}</span>${ARROW}</a>
+        <div class="d-pills">
+          <button type="button" class="tl-pill" data-act="copy" data-value="${escapeHtml(shownValue)}">${copyLabel}</button>
+          ${m.status === 'new' ? '<button type="button" class="tl-pill" data-act="status" data-status="contacted">Mark contacted</button>' : ''}
+          ${m.status !== 'archived' ? '<button type="button" class="tl-pill" data-act="status" data-status="archived">Archive</button>' : '<button type="button" class="tl-pill" data-act="status" data-status="new">Restore</button>'}
+          <span class="d-del" data-del-wrap><button type="button" class="tl-pill" data-act="delete">Delete</button></span>
+          ${(questionsByQuiz[m.quiz_id] || []).length ? `<button type="button" class="tl-pill d-answers-btn" data-act="answers" aria-expanded="${answersOpen}">${answersOpen ? 'Hide' : 'See'} their answers</button>` : ''}
         </div>
-        <div class="score-badge">${m.score}%</div>
       </div>
-      ${m.note ? `<p class="match-note">${escapeHtml(m.note)}</p>` : ''}
-      <p class="match-contact">${CONTACT_METHODS[method]?.label || 'Contact'}: <b>${escapeHtml(shownValue)}</b></p>
-      <div class="match-actions">
-        <a class="btn ${contactClass} btn-sm" href="${escapeHtml(contactHref)}" target="_blank" rel="noopener">${contactLabel}</a>
-        <button class="btn btn-secondary btn-sm" data-act="copy" data-value="${escapeHtml(shownValue)}">Copy</button>
-        ${m.status === 'new' ? '<button class="btn btn-secondary btn-sm" data-act="status" data-status="contacted">Mark contacted</button>' : ''}
-        ${m.status !== 'archived' ? '<button class="btn btn-ghost btn-sm" data-act="status" data-status="archived">Archive</button>' : '<button class="btn btn-ghost btn-sm" data-act="status" data-status="new">Restore</button>'}
-        <span data-del-wrap><button class="btn btn-ghost btn-sm" data-act="delete">Delete</button></span>
-      </div>
-      ${answersBlock(m)}
-    </article>`;
+    </section>
+    ${answersBlock(m)}`;
 }
 
 function answersBlock(m) {
@@ -404,13 +505,13 @@ function answersBlock(m) {
   const rows = qs.map((q) => {
     const a = given[q.id];
     if (a === undefined || a === null) {
-      return `<li><span class="q">–</span><span><span class="q">${escapeHtml(q.prompt)}</span><br><span class="a">Not answered (question added later)</span></span></li>`;
+      return `<li><i class="no">–</i><span><b>${escapeHtml(q.prompt)}</b><small>Not answered (question added later)</small></span></li>`;
     }
     const accepted = (q.accepted || []).includes(Number(a));
-    return `<li><span class="${accepted ? 'ok' : 'no'}" aria-label="${accepted ? 'An answer you accept' : 'Not one of your answers'}">${accepted ? '✓' : '✗'}</span>
-      <span><span class="q">${escapeHtml(q.prompt)}</span><br><span class="a">${escapeHtml(q.options[a] ?? 'Answer no longer exists')}</span></span></li>`;
+    return `<li><i class="${accepted ? 'ok' : 'no'}" role="img" aria-label="${accepted ? 'An answer you accept' : 'Not one of your answers'}">${accepted ? '✓' : '×'}</i>
+      <span><b>${escapeHtml(q.prompt)}</b><small>${escapeHtml(q.options[a] ?? 'Answer no longer exists')}</small></span></li>`;
   }).join('');
-  return `<details class="answers"><summary>See their answers</summary><ul class="answer-rows">${rows}</ul></details>`;
+  return `<section class="tl-tile tl-tile--cream d-answers${answersOpen ? ' is-open' : ''}"><h3 id="answers-title" tabindex="-1">${escapeHtml(m.name)}’s answers</h3><ul>${rows}</ul></section>`;
 }
 
 function wireMatchActions(host) {
@@ -418,6 +519,16 @@ function wireMatchActions(host) {
     const card = btn.closest('[data-id]');
     const id = card.dataset.id;
     const act = btn.dataset.act;
+
+    if (act === 'back') { goHome(); return; }
+
+    if (act === 'answers') {
+      answersOpen = !answersOpen;
+      renderMatches();
+      $('#match [data-act="answers"]').focus({ preventScroll: true });
+      if (answersOpen) $('.d-answers').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return;
+    }
 
     if (act === 'copy') {
       toast((await copyText(btn.dataset.value)) ? 'Copied' : 'Couldn’t copy');
@@ -432,15 +543,16 @@ function wireMatchActions(host) {
       const m = matches.find((x) => x.id === id);
       if (m) m.status = status;
       toast(status === 'contacted' ? 'Marked as contacted' : status === 'archived' ? 'Archived' : 'Moved back to New');
-      renderMatches();
+      if (status === 'archived') leaveMatch(); else renderMatches();
       return;
     }
 
     if (act === 'delete') {
       const wrap = btn.closest('[data-del-wrap]');
-      wrap.innerHTML = `<span class="fine">Delete for good?</span>
-        <button class="btn btn-danger btn-sm" data-confirm="yes">Delete</button>
-        <button class="btn btn-ghost btn-sm" data-confirm="no">Keep</button>`;
+      wrap.innerHTML = `<b>Delete for good?</b>
+        <button type="button" class="tl-pill d-danger" data-confirm="yes">Yes, delete</button>
+        <button type="button" class="tl-pill" data-confirm="no">Keep</button>`;
+      wrap.querySelector('[data-confirm="no"]').focus();
       wrap.querySelector('[data-confirm="no"]').onclick = () => renderMatches();
       wrap.querySelector('[data-confirm="yes"]').onclick = async (ev) => {
         ev.currentTarget.disabled = true;
@@ -448,8 +560,19 @@ function wireMatchActions(host) {
         if (error) { toast('Couldn’t delete. Try again.', 'error'); renderMatches(); return; }
         matches = matches.filter((x) => x.id !== id);
         toast('Deleted');
-        renderMatches();
+        if (!matches.length) renderQuizzes();
+        leaveMatch();
       };
     }
   }));
+}
+
+// Archived or deleted: a phone goes back to the list, a computer opens the next one.
+function leaveMatch() {
+  const list = $$('#matches [data-open]').map((b) => b.dataset.open);
+  const next = list[list.indexOf(openId) + 1] || list[list.indexOf(openId) - 1] || null;
+  openId = wide.matches ? next : null;
+  answersOpen = false;
+  renderMatches();
+  if (!wide.matches && $('#app').dataset.view === 'match') goHome();
 }

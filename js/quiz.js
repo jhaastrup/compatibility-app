@@ -342,12 +342,12 @@ function showSuggestions() {
     <p class="explore-sub">${escapeHtml(sub)}</p>
     <div class="explore-list">${list.map((q) => {
       const n = Math.max(1, Number(q.questions) || 1);
-      const mins = Math.max(1, Math.round((n * 10) / 60));
+      const from = regionName(q.country || (q.local && data.country) || null);
       const title = q.headline || `Are you a match for ${q.display_name}?`;
       return `<a class="tl-row" href="${escapeHtml(exploreHref(q.slug))}">
         <span class="tl-avatar" aria-hidden="true">${initialOf(q.display_name)}</span>
         <span class="explore-text"><span class="explore-name">${escapeHtml(title)}</span>
-        <span class="explore-meta">${escapeHtml(q.display_name)} &middot; ${n} questions &middot; about ${mins} min${mixed && q.local ? ' &middot; <span class="explore-near">Near you</span>' : ''}</span></span>
+        <span class="explore-meta">${escapeHtml(q.display_name)}${from ? `, ${escapeHtml(from)}` : ''} &bull; ${n} question${n === 1 ? '' : 's'}</span></span>
       </a>`;
     }).join('')}</div>
     <a class="tl-pill" href="${EXPLORE_URL}">See more quizzes</a>`;
