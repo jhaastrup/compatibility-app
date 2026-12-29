@@ -46,6 +46,42 @@ function noteInstalled(yes) {
   try { if (yes) localStorage.setItem(INSTALLED_KEY, String(Date.now())); else localStorage.removeItem(INSTALLED_KEY); } catch { /* private mode */ }
 }
 
+// Counting installs (supabase/app-installs.sql): anonymous. A random id for this device,
+// kept in its own storage, says when the app was installed (browsers that tell us) and,
+// at most once a day, that it was opened from the home screen. No account is attached.
+const DEVICE_KEY = 'app-device';
+const OPEN_DAY_KEY = 'app-open-day';
+const platform = isIOS ? 'ios' : isAndroid ? 'android' : 'desktop';
+
+function deviceId() {
+  try {
+    let id = localStorage.getItem(DEVICE_KEY);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id || '')) {
+      id = crypto.randomUUID();
+      localStorage.setItem(DEVICE_KEY, id);
+    }
+    return id;
+  } catch { return null; } // private mode, or a browser without randomUUID
+}
+
+async function countInstall(event) {
+  const id = deviceId();
+  if (!id) return;
+  try {
+    const { sb } = await import('./lib.js'); // not imported at the top: lib.js loads this file
+    await sb.rpc('record_app_event', { p_device: id, p_event: event, p_platform: platform });
+  } catch { /* a count missed is fine */ }
+}
+
+function countOpen() {
+  const today = new Date().toISOString().slice(0, 10);
+  try {
+    if (localStorage.getItem(OPEN_DAY_KEY) === today) return;
+    localStorage.setItem(OPEN_DAY_KEY, today);
+  } catch { return; }
+  countInstall('opened');
+}
+
 function laterRecently() {
   try { return Date.now() - Number(localStorage.getItem(LATER_KEY)) < LATER_MS; } catch { return false; }
 }
@@ -132,8 +168,8 @@ if (typeof window !== 'undefined') {
     offer = e;
     wireInstall();
   });
-  window.addEventListener('appinstalled', () => { offer = null; noteInstalled(true); wireInstall(); });
-  if (isInstalled()) noteInstalled(true); // opened as the app
+  window.addEventListener('appinstalled', () => { offer = null; noteInstalled(true); wireInstall(); countInstall('installed'); });
+  if (isInstalled()) { noteInstalled(true); countOpen(); } // opened as the app
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => wireInstall());
   else wireInstall();
 
