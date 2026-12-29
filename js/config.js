@@ -21,7 +21,7 @@ export const CONFIG = {
   GOOGLE_SIGN_IN: true,
 
   // Shown in the privacy notice for data requests.
-  PRIVACY_CONTACT: 'adejoke@kidsthatcode.co',
+  PRIVACY_CONTACT: 'support@compatiblequiz.com',
 
   // Tip links (https://...). There's one tip button: people in Africa get TIP_URL
   // (Bachs; "Tip in ₦" in Nigeria, "Send a tip" elsewhere in Africa), everyone

@@ -532,6 +532,12 @@ export function createDemoClient() {
     push_status({ p_endpoint }, db, me) {
       return ok((db.push || []).some((p) => p.endpoint === p_endpoint && p.user_id === me));
     },
+    // Install counting (supabase/app-installs.sql). Demo: kept in this browser.
+    record_app_event({ p_device, p_event, p_platform }, db) {
+      db.appEvents = (db.appEvents || []).concat({ device: p_device, event: p_event, platform: p_platform, at: new Date().toISOString() });
+      save(db);
+      return ok(null);
+    },
     delete_push_subscription({ p_endpoint }, db, me) {
       db.push = (db.push || []).filter((p) => !(p.endpoint === p_endpoint && p.user_id === me));
       save(db);
