@@ -4,9 +4,12 @@
 // the unlock-checkout function opens the Bachs checkout, bachs-webhook marks it
 // paid, and redeem_unlock() adds the quizzes when they come back. The prices
 // and Bachs products are in app_private_settings (unlock_price_5, unlock_product_5, ...).
+// Outside Africa the packs are in dollars ($2 / $3 / $5: unlock_price_usd_5,
+// unlock_product_usd_5, ...) once unlock_usd_mode is 'on' (supabase/usd-unlocks.sql),
+// with a tip (Selar) offered as the alternative.
 // Shown only while unlock_mode is 'on', or 'test' for the accounts listed in
 // unlock_testers (they also get it at the top of Explore). Used by explore.js and quiz.js.
-import { sb, CONFIG, storage, isDemo, toast, clockTime } from './lib.js';
+import { sb, CONFIG, storage, isDemo, toast, clockTime, escapeHtml, tipChoice } from './lib.js';
 
 const local = storage();
 const session = storage('session');
@@ -23,6 +26,9 @@ const count = (kind) => sb.rpc('count_explore', { p_kind: kind }).then(() => {},
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`;
+const dollars = (n) => `$${Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+// A pack's price in its own currency: naira in Africa, dollars elsewhere.
+const money = (t) => (t.currency === 'USD' ? dollars(t.price) : naira(t.price));
 
 function storedCode() {
   const s = local.get(CODE_KEY);
@@ -201,10 +207,10 @@ const getInfo = () => {
 };
 async function getOffer() {
   const data = await getInfo();
-  // Outside Africa: no top-up (Bachs only takes naira for now). They get more
-  // quizzes a day instead, and the limit screens keep their tip ask
-  // (supabase/tips-abroad.sql).
-  if (!data || data.abroad || data.used_today || !Array.isArray(data.tiers) || !data.tiers.length) return null;
+  // Outside Africa: the dollar packs once they're on (supabase/usd-unlocks.sql).
+  // Until then no top-up: they get more quizzes a day instead, and the limit
+  // screens keep their tip ask (supabase/tips-abroad.sql).
+  if (!data || (data.abroad && data.currency !== 'USD') || data.used_today || !Array.isArray(data.tiers) || !data.tiers.length) return null;
   if (data.mode === 'on' || (data.mode === 'test' && data.tester)) return data;
   return null;
 }
@@ -232,23 +238,32 @@ export async function earlyOffer() {
   return { offer: !!(await getOffer()), left: Number.isFinite(left) ? left : null, limit: Number(info?.limit) || null };
 }
 
-const tierHtml = (t) => `<span class="unlock-n">${Number(t.quizzes)}</span><span class="unlock-word">more quizzes</span><span class="unlock-price">${naira(t.price)}</span>`;
+const tierHtml = (t) => `<span class="unlock-n">${Number(t.quizzes)}</span><span class="unlock-word">more quizzes</span><span class="unlock-price">${money(t)}</span>`;
 const timesWord = (n) => (n === 1 ? 'once more' : `${n} more times`);
 const offerHtml = (offer, early) => {
+  const usd = offer.currency === 'USD';
+  // Abroad, the tip (Selar) stays on offer as the other way to help: the limit
+  // screens hide their own tip card while this shows.
+  const tip = usd && !early ? tipChoice() : null;
   const done = Number(offer.topups_today) || 0;
   const left = Number(offer.topups_left);
   const max = Number(offer.topups_max) || 1;
   const quizzesLeft = Number(offer.left_today) || 0;
   return `
-  ${offer.mode === 'test' ? '<p class="unlock-testnote">Test mode: only your account can see this</p>' : ''}
+  ${offer.mode === 'test' ? '<p class="unlock-testnote">Test mode: only your account can see this</p>'
+    : usd && offer.usd_mode === 'test' ? '<p class="unlock-testnote">Test mode: only your account sees the dollar prices</p>' : ''}
   <p class="unlock-title" tabindex="-1">${early ? 'Get more quizzes for today' : done > 0 ? 'Want to keep going?' : 'Want to take more today?'}</p>
   <p class="unlock-text">${early
     ? `The extra quizzes are added to the ${quizzesLeft === 1 ? 'one' : quizzesLeft} you have left, so you can keep going.`
     : done > 0 && left > 0
       ? `You can top up ${timesWord(left)} today.`
       : 'Get more quizzes today and help keep Compatible running.'}</p>
-  <div class="unlock-tiers">${offer.tiers.map((t) => `<button type="button" class="unlock-tier" data-tier="${Number(t.quizzes)}" aria-label="${Number(t.quizzes)} more quizzes for ${naira(t.price)}">${tierHtml(t)}</button>`).join('')}</div>
-  <p class="unlock-fine">Paid securely through Bachs by card or bank transfer. A transfer can take a while to confirm. ${max === 1 ? 'One top-up a day.' : `Up to ${max} top-ups a day.`}</p>
+  <div class="unlock-tiers">${offer.tiers.map((t) => `<button type="button" class="unlock-tier" data-tier="${Number(t.quizzes)}" aria-label="${Number(t.quizzes)} more quizzes for ${money(t)}">${tierHtml(t)}</button>`).join('')}</div>
+  <p class="unlock-fine">${usd
+    ? 'Paid securely through Bachs.'
+    : 'Paid securely through Bachs by card or bank transfer. A transfer can take a while to confirm.'} ${max === 1 ? 'One top-up a day.' : `Up to ${max} top-ups a day.`}${tip
+    ? `<br>Not today? <a class="unlock-again" href="${escapeHtml(tip.url)}" target="_blank" rel="noopener" data-tip-place="${tip.place}">Leave a tip instead</a> and come back after ${escapeHtml(resetAt())} for ${Number(offer.limit) || 5} more free.`
+    : ''}</p>
   <p class="unlock-error" role="alert" hidden></p>`;
 };
 
@@ -343,6 +358,10 @@ export async function mountOffer(slot, opts = {}, tries = 0) {
   if (!offer || !slot.isConnected) return;
   show(offerHtml(offer, early));
   count('unlock_shown');
+  slot.querySelector('a[data-tip-place]')?.addEventListener('click', () => {
+    local.set('tipped-at', Date.now());
+    count('tip_sent');
+  });
   const error = slot.querySelector('.unlock-error');
   slot.querySelectorAll('[data-tier]').forEach((btn) => btn.addEventListener('click', async () => {
     const buttons = slot.querySelectorAll('[data-tier]');

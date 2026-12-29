@@ -19,10 +19,17 @@ const QUIZ_UPDATABLE = ['slug', 'display_name', 'headline', 'intro', 'min_age', 
 const fresh = () => ({ users: [], session: null, quizzes: [], questions: [], attempts: [], matches: [], daily: {}, unlocks: [] });
 // Like the live site: 5 quizzes a visitor a day (UTC), and paying for more (supabase/unlocks.sql).
 const VISITOR_LIMIT = 5;
-// Outside Africa (supabase/tips-abroad.sql): 15 a day and a tip ask after 5, no top-up.
-// Demo: set db.abroad = true in the demo db to try it.
+// Outside Africa (supabase/tips-abroad.sql): 15 a day and a tip ask after 5, no top-up,
+// until the dollar packs are on (supabase/usd-unlocks.sql): then 5 a day and $2 / $3 / $5 packs.
+// Demo: set db.abroad = true in the demo db to try it, and db.usd = true as well for the dollar packs.
 const ABROAD_LIMIT = 15;
-const visitorLimit = (db) => (db.abroad ? ABROAD_LIMIT : VISITOR_LIMIT);
+const tipBatches = (db) => !!db.abroad && !db.usd;
+const visitorLimit = (db) => (tipBatches(db) ? ABROAD_LIMIT : VISITOR_LIMIT);
+const TIERS = {
+  NGN: [{ quizzes: 5, price: 300 }, { quizzes: 8, price: 800 }, { quizzes: 15, price: 1000 }],
+  USD: [{ quizzes: 5, price: 2 }, { quizzes: 8, price: 3 }, { quizzes: 15, price: 5 }],
+};
+const currencyFor = (db) => (db.abroad && db.usd ? 'USD' : 'NGN');
 const utcDay = () => new Date().toISOString().slice(0, 10);
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const nowIso = () => new Date().toISOString();
@@ -287,7 +294,7 @@ export function createDemoClient() {
         contact_methods: [...quiz.contact_methods],
         is_published: quiz.is_published,
         visitor_limit: visitorLimit(db),
-        tip_at: db.abroad ? VISITOR_LIMIT : null,
+        tip_at: tipBatches(db) ? VISITOR_LIMIT : null,
         preview: false, // in demo you play the visitor, so you can see the whole flow
         questions: quizQuestions(db, quiz.id).map((q) => ({ id: q.id, prompt: q.prompt, options: [...q.options] })),
       });
@@ -552,7 +559,8 @@ export function createDemoClient() {
       const used = done >= max;
       const waiting = (db.unlocks || []).some((u) => u.status === 'pending' && u.pay_at && Date.now() >= u.pay_at && u.lost);
       const left = Math.max(0, visitorLimit(db) - ((db.daily || {})[utcDay()] || 0));
-      return ok({ mode: 'on', abroad: !!db.abroad, tiers: [{ quizzes: 5, price: 300 }, { quizzes: 8, price: 800 }, { quizzes: 15, price: 1000 }], used_today: used, topups_today: done, topups_max: max, topups_left: Math.max(0, max - done), paid_waiting: waiting, limit: visitorLimit(db), left_today: left });
+      const currency = currencyFor(db);
+      return ok({ mode: 'on', abroad: !!db.abroad, currency, usd_mode: db.usd ? 'on' : 'off', tiers: TIERS[currency].map((t) => ({ ...t, currency })), used_today: used, topups_today: done, topups_max: max, topups_left: Math.max(0, max - done), paid_waiting: waiting, limit: visitorLimit(db), left_today: left });
     },
     create_unlock({ p_tier }, db) {
       db.unlocks = db.unlocks || [];
