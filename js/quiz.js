@@ -70,6 +70,10 @@ const backBtn = (label = 'Back') => `<button type="button" class="tl-disc" id="b
 const btnHtml = (label, { id = '', cls = '', type = 'button', off = false } = {}) =>
   `<button type="${type}" class="tl-btn ${cls}"${id ? ` id="${id}"` : ''}${off ? ' disabled' : ''}><span>${label}</span>${ICON_GO}</button>`;
 const linkHtml = (label, href, cls = '') => `<a class="tl-btn ${cls}" href="${href}"><span>${label}</span>${ICON_GO}</a>`;
+// "Make your own quiz": straight to signing up (signed in, the sign-in page sends them on to
+// their dashboard), counted as make_own (supabase/growth-dec30.sql).
+const MAKE_OWN = '/login.html';
+const makeOwnHtml = (label, cls = '') => `<a class="tl-btn ${cls}" href="${MAKE_OWN}" data-make-own><span>${label}</span>${ICON_GO}</a>`;
 const ICON_SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>';
 const ICON_GIFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H8a2.5 2.5 0 1 1 0-5c2.8 0 4 5 4 5zM12 7h4a2.5 2.5 0 1 0 0-5c-2.8 0-4 5-4 5z"/></svg>';
 
@@ -293,7 +297,7 @@ const ownQuiz = () => `<section class="tl-tile tl-tile--cream q-own">
     <div>
       <h2>Create your own quiz</h2>
       <p>Ask what matters to you. Only people who match can leave you a way to reach them.</p>
-      ${linkHtml('Create your quiz', '/', 'tl-btn--line')}
+      ${makeOwnHtml('Create your quiz', 'tl-btn--line')}
     </div>
   </section>`;
 
@@ -308,6 +312,14 @@ const fromParam = new URLSearchParams(location.search).get('from');
 const sourceKind = fromParam === 'browse' ? 'browse' : fromParam === 'explore' ? 'suggest' : null;
 const EXPLORE_URL = ['localhost', '127.0.0.1', ''].includes(location.hostname) ? '/explore.html' : '/explore';
 const countExplore = (kind) => sb.rpc('count_explore', { p_kind: kind }).then(() => {}, () => {});
+// "Make your own quiz": counted before leaving (waiting at most a moment for it).
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[data-make-own]');
+  if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;
+  e.preventDefault();
+  Promise.race([countExplore('make_own'), new Promise((r) => { setTimeout(r, 400); })])
+    .then(() => { location.href = a.href; });
+});
 
 // Quizzes this visitor has already taken in this browser, so they aren't suggested again.
 function takenSlugs() {
@@ -465,7 +477,7 @@ function renderMessage(title, text, { retry, cta, explore = false, side = '', be
       <p id="message">${escapeHtml(text)}</p>
       ${retry ? btnHtml('Try again', { id: 'retry' }) : ''}
       ${explore ? linkHtml('See other quizzes', EXPLORE_URL) : ''}
-      ${cta ? linkHtml('Make your own quiz', '/', explore ? 'tl-btn--line' : '') : ''}
+      ${cta ? makeOwnHtml('Make your own quiz', explore ? 'tl-btn--line' : '') : ''}
     </div>`, { side, below, tone });
   if (retry) $('#retry').onclick = retry;
   afterRender();
@@ -654,7 +666,7 @@ function renderLimit() {
     <div class="q-text">
       <h1>That’s it for today</h1>
       <p id="message">${paid ? usedExtra : `You’ve taken as many quizzes as you can today. Come back ${back} to take more.`}</p>
-      ${linkHtml('Make your own quiz', '/', 'tl-btn--line')}
+      ${makeOwnHtml('Make your own quiz', 'tl-btn--line')}
     </div>`, {
     tone: 'coral', side: `<div class="unlock tl-tile tl-tile--cream" id="unlock" hidden></div>${tip}`,
     below: sponsor('quiz-visitor-limit'),
@@ -1108,12 +1120,13 @@ function renderNoMatch(reason, previewReason) {
       <h1>${reason === 'age' && ageRange() ? `${nameHtml()} is looking for ${ageRange()}` : 'Not this time'}</h1>
       <p>${escapeHtml(text)}</p>
       ${reason === 'age' && !quiz.preview ? `${linkHtml('See other quizzes', EXPLORE_URL)}<p class="tl-small">Not ${age}? <a class="link" href="#" id="fix-age">Change your age</a></p>` : ''}
+      ${reason !== 'age' && !quiz.preview ? `${makeOwnHtml('Make your own quiz')}<p class="tl-small">See who lines up with what you want. It takes about three minutes.</p>` : ''}
       ${previewReason ? `<p class="tl-small">Preview only: no match because ${PREVIEW_REASONS[previewReason] || 'of the answers'}. Visitors don’t see this reason.</p>` : ''}
       ${quiz.preview ? btnHtml('Try again', { id: 'again' }) : ''}
       ${isDemo ? '<button type="button" class="tl-pill" id="demo-again" style="margin-top:16px">Demo: take it again</button>' : ''}
     </div>`, quiz.preview ? {} : {
     side: tipAskHtml() + exploreSlot({ more: true }),
-    below: `<section class="q-note"><h3>Make your own quiz</h3><p>Build yours in a couple of minutes and see who matches with you.</p>${linkHtml('Create your quiz', '/', 'tl-btn--light')}</section>
+    below: `${reason === 'age' ? `<section class="q-note"><h3>Make your own quiz</h3><p>Build yours in a couple of minutes and see who matches with you.</p>${makeOwnHtml('Create your quiz', 'tl-btn--light')}</section>` : ''}
       ${sponsor('quiz-no-match')}${reportBlock()}`,
   });
   wireTipAsk();
@@ -1397,7 +1410,7 @@ function showSent(method) {
       <h1>Sent to ${nameHtml()}</h1>
       <p>${nameHtml()} has your details now. If it feels right, they’ll reach out on ${CONTACT_METHODS[method]?.via || 'the details you left'}.${method === 'snapchat' ? ' Keep an eye on your friend requests too.' : isHandleMethod(method) ? ' Keep an eye on your message requests too.' : ''} Good luck!</p>
       <p><b>Want to know if ${nameHtml()} matches you too?</b> Make your own quiz, and send it back when they get in touch.</p>
-      ${isDemo ? linkHtml('Demo: see this match', '/dashboard.html') : linkHtml('Make your own quiz', '/')}
+      ${isDemo ? linkHtml('Demo: see this match', '/dashboard.html') : makeOwnHtml('Make your own quiz')}
     </div>`, {
     tone: 'coral',
     side: exploreSlot({ more: true }),

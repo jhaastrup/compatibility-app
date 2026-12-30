@@ -9,9 +9,12 @@ export const isConfigured =
 // Until Supabase is set up, the app runs in demo mode: everything is stored
 // in this browser only, so it can be tried locally with no setup.
 export const isDemo = !isConfigured;
-// "Delete my account" and "Report" on a match need delete_account() and
-// report_match() in the database. Until they're live, only demo mode shows them.
+// "Report" on a match needs report_match() in the database. Until it's live, only
+// demo mode shows it.
 export const SAFETY_READY = isDemo;
+// "Delete my account" (About you) uses delete_account(), live since 30 Dec 2026
+// (supabase/delete-account.sql).
+export const DELETE_READY = true;
 
 // "Support Compatible": one tip button. In Africa it opens Bachs (naira, or the
 // local currency Bachs offers); everywhere else Selar (dollars). Only plain https

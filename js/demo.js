@@ -521,8 +521,11 @@ export function createDemoClient() {
       });
     },
 
-    count_explore() {
-      return ok(null); // demo: nothing is counted
+    count_explore({ p_kind }, db) {
+      // Demo: nothing leaves the browser; a tally is kept here so the counters can be checked.
+      db.counted = { ...(db.counted || {}), [p_kind]: ((db.counted || {})[p_kind] || 0) + 1 };
+      save(db);
+      return ok(null);
     },
 
     // Notifications (supabase/push-notifications.sql). Demo: a made-up key, and the
@@ -814,6 +817,19 @@ export function createDemoClient() {
           created_at: q.created_at,
         })).sort((a, b) => b.attempts - a.attempts || b.views - a.views).slice(0, 10),
       });
+    },
+
+    // Which dealbreakers rule out the most takers (supabase/growth-dec30.sql), from the demo's attempts.
+    my_dealbreaker_misses({ p_quiz }, db, me) {
+      const quiz = db.quizzes.find((q) => q.id === p_quiz && me && q.owner_id === me);
+      if (!quiz) return ok([]);
+      const takers = db.attempts.filter((a) => a.quiz_id === quiz.id).slice(-300);
+      const out = db.questions.filter((x) => x.quiz_id === quiz.id && x.importance === 'dealbreaker').map((x) => {
+        const answered = takers.filter((a) => a.answers && x.id in a.answers);
+        const missed = answered.filter((a) => !(x.accepted || []).includes(Number(a.answers[x.id])));
+        return { question_id: x.id, position: x.position, prompt: x.prompt, answered: answered.length, missed: missed.length };
+      });
+      return ok(out.sort((a, b) => b.missed - a.missed || a.position - b.position));
     },
 
     my_quiz_stats(_args, db, me) {
