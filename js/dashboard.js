@@ -1,7 +1,7 @@
 import {
   sb, $, $$, escapeHtml, quizLink, waChatLink, waShareLink, xShareLink, copyText, toast, timeAgo,
   requireSession, setupBanner, CONTACT_METHODS, isHandleMethod, profileLink, ADULT_KEY,
-  aboutFromUser, saveAboutToAccount, GENDER_LETTER, currentUser, SAFETY_READY,
+  aboutFromUser, saveAboutToAccount, GENDER_LETTER, currentUser, SAFETY_READY, DELETE_READY,
   inNigeria, stateFromUser, saveStateToAccount, stateOptions, stateName, clockTime,
 } from './lib.js';
 import { bandFor, vennSvg } from './score-card.js';
@@ -13,12 +13,29 @@ setupBanner();
 // On phones the install card sits right under the header, where people see it, and in the
 // installed app so does the notifications card while notifications are off. On wide
 // screens, and once notifications are on, they stay in the grid lower down.
+// Once someone has a match, notifications matter most, so while they're off (or need the
+// app installed, on an iPhone) the card asks for them: on a phone right after the matches,
+// on a wide screen first thing below them. The install card then waits lower down.
 const phoneWidth = window.matchMedia('(max-width: 899.98px)');
 let pushOff = false;
+let pushState = null;
+let pushAsked = false;    // counted once a visit
+const pushAsks = () => matches.length > 0 && (pushState === 'off' || pushState === 'needs-install');
 function placePrompts() {
   const head = $('#head'); const install = $('.d-install'); const push = $('#push-card'); const about = $('#about-card');
   if (!head || !install || !push || !about) return;
-  if (phoneWidth.matches) {
+  const ask = pushAsks();
+  push.classList.toggle('d-push--ask', ask);
+  push.classList.toggle('tl-tile--coral', ask);
+  push.classList.toggle('tl-tile--cream', !ask);
+  $('#push-title').textContent = ask ? 'Know the moment someone matches' : 'Notifications';
+  // An iPhone in the browser: the ask already explains installing, so not twice.
+  $('#app').classList.toggle('d-ask-install', ask && pushState === 'needs-install');
+  if (ask) {
+    if (phoneWidth.matches) $('#matches-section').after(push); else $('.d-grid').prepend(push);
+    about.before(install);
+    if (!pushAsked) { pushAsked = true; tally('push_ask_shown'); }
+  } else if (phoneWidth.matches) {
     head.after(install);
     if (isInstalled() && pushOff) install.after(push); else about.before(push);
   } else {
@@ -26,6 +43,17 @@ function placePrompts() {
     about.before(install);
   }
 }
+// What the ask says, with their matches in it.
+function pushTexts() {
+  if (!pushAsks()) return null;
+  const n = matches.length;
+  const have = `You have ${n} match${n === 1 ? '' : 'es'}.`;
+  return {
+    off: [`${have} Turn on notifications to hear the moment someone new matches, so nobody waits on you.`, 'Turn on notifications'],
+    'needs-install': [`${have} On iPhone, notifications work in the app: add Compatible to your home screen, open it from there and turn them on.`, 'How to add it'],
+  };
+}
+const tally = (kind) => sb.rpc('count_explore', { p_kind: kind }).then(() => {}, () => {});
 phoneWidth.addEventListener?.('change', placePrompts);
 
 let quizzes = [];
@@ -89,7 +117,15 @@ function start() {
   setupAbout();
   placePrompts();
   // notifications about new matches (js/push.js)
-  setupPush($('#push-card'), { onState: (now) => { pushOff = now === 'off'; placePrompts(); } });
+  setupPush($('#push-card'), {
+    texts: pushTexts,
+    onState: (now) => {
+      if (now === 'on' && pushAsks()) tally('push_ask_on'); // turned on from the ask
+      pushState = now;
+      pushOff = now === 'off';
+      placePrompts();
+    },
+  });
   // Country only, for the owner's "Where people are from" stats.
   sb.rpc('record_country').then(() => {}, () => {});
   $('#who').textContent = session.user.email || '';
@@ -113,7 +149,7 @@ function start() {
     await sb.auth.signOut();
     location.href = '/';
   });
-  $('#leave-row').hidden = !SAFETY_READY;
+  $('#leave-row').hidden = !DELETE_READY;
   $('#open-leave').addEventListener('click', () => { renderLeave(); openView('leave'); });
   $('#quiz-filter').addEventListener('change', (e) => { quizFilter = e.target.value; freshList(); });
   loadAll();
@@ -390,6 +426,8 @@ async function loadAll() {
   $('#home').hidden = ['about', 'leave'].includes($('#app').dataset.view);
   renderQuizzes();
   renderMatches();
+  placePrompts();
+  refreshPushText();
 }
 
 // The heading says what's new.
@@ -439,7 +477,7 @@ function helpNote(q) {
   const breakers = qs.filter((x) => x.importance === 'dealbreaker').length;
   const strict = qs.filter((x) => (x.accepted || []).length === 1 && x.options.length > 2).length;
   const tips = [
-    breakers && [`You have ${breakers} dealbreaker${breakers === 1 ? '' : 's'}`, 'Missing even one rules someone out, whatever their score.', 'questions'],
+    breakers && s.completions < BREAKER_MIN && [`You have ${breakers} dealbreaker${breakers === 1 ? '' : 's'}`, 'Missing even one rules someone out, whatever their score.', 'questions'],
     q.threshold >= 70 && [`People need ${q.threshold}% to match`, 'A lower number lets in people who agree with you on most things.', 'matches'],
     strict > 1 && [`${strict} questions accept only one answer`, 'Tick any other answers you’d be happy with.', 'questions'],
     q.max_age - q.min_age < 8 && [`You’re only open to ages ${q.min_age} to ${q.max_age}`, 'A wider range gives you more people.', 'who'],
@@ -493,17 +531,23 @@ function quizCard(q, lead, tone) {
       </section>`;
   }
   const share = `Are you a match for me? Take my compatibility quiz \u{1F495} ${link}`;
+  // Live for 2 days or more with nobody matched yet: share it again.
+  const days = Math.floor((Date.now() - Date.parse(q.created_at)) / 86400000);
+  const nudge = lead && days >= 2 && !Number(s.matched);
+  const leadText = nudge
+    ? `It’s been ${days} days and nobody has matched yet. Share it again: put it on your WhatsApp status and post it on X, where most people find quizzes.`
+    : 'Matches show up here as soon as someone lines up with you.';
   return `
     <section class="tl-tile tl-tile--${lead ? 'coral' : tone}" data-quiz="${q.id}">
-      <div class="d-head"><h2>${lead ? 'Send it to someone' : escapeHtml(quizTitle(q))}</h2><span class="d-tag">Live</span></div>
-      <p>${lead ? 'Matches show up here as soon as someone lines up with you.' : `<span title="Estimated from a sample of visits, to save database space">${count}, about ${s.views} view${Number(s.views) === 1 ? '' : 's'}</span>`}</p>
+      <div class="d-head"><h2>${lead ? (nudge ? 'Share it again' : 'Send it to someone') : escapeHtml(quizTitle(q))}</h2><span class="d-tag">Live</span></div>
+      <p>${lead ? leadText : `<span title="Estimated from a sample of visits, to save database space">${count}, about ${s.views} view${Number(s.views) === 1 ? '' : 's'}</span>`}</p>
       <div class="d-link">
         <input readonly value="${escapeHtml(link)}" aria-label="Your quiz link">
         <button type="button" class="tl-pill tl-pill--solid" data-copy="${escapeHtml(link)}">Copy</button>
       </div>
       <div class="d-pills">
-        <a class="tl-pill" href="${escapeHtml(waShareLink(share))}" target="_blank" rel="noopener" aria-label="Share on WhatsApp">WhatsApp</a>
-        <a class="tl-pill" href="${escapeHtml(xShareLink('Are you a match for me? Take my compatibility quiz \u{1F495}', link))}" target="_blank" rel="noopener" aria-label="Share on X">X</a>
+        <a class="tl-pill${nudge ? ' tl-pill--solid' : ''}" href="${escapeHtml(waShareLink(share))}" target="_blank" rel="noopener" aria-label="Share on WhatsApp"${nudge ? ' data-share-nudge' : ''}>WhatsApp</a>
+        <a class="tl-pill${nudge ? ' tl-pill--solid' : ''}" href="${escapeHtml(xShareLink('Are you a match for me? Take my compatibility quiz \u{1F495}', link))}" target="_blank" rel="noopener" aria-label="Share on X"${nudge ? ' data-share-nudge' : ''}>X</a>
         <a class="tl-pill" href="${escapeHtml(link)}" target="_blank" rel="noopener">Preview</a>
         <a class="tl-pill" href="/builder.html?id=${q.id}">Edit</a>
       </div>
@@ -518,15 +562,65 @@ function renderQuizzes() {
   $('#new-quiz').hidden = quizzes.length === 0 || quizzes.length >= 5;
   // With no matches yet, the quiz to share (or publish) sits beside the heading.
   const lead = matches.length ? null : quizzes.find((q) => q.is_published) || quizzes[0] || null;
-  $('#lead').innerHTML = lead ? quizCard(lead, true) + helpNote(lead) + exploreNote(lead) : '';
+  $('#lead').innerHTML = lead ? quizCard(lead, true) + breakerSlot(lead) + helpNote(lead) + exploreNote(lead) : '';
   const rest = quizzes.filter((q) => q !== lead);
   const firstLive = rest.find((q) => q.is_published);
-  $('#quizzes').innerHTML = rest.map((q) => quizCard(q, false, q === firstLive ? 'pink' : 'cream') + helpNote(q) + exploreNote(q)).join('');
+  $('#quizzes').innerHTML = rest.map((q) => quizCard(q, false, q === firstLive ? 'pink' : 'cream') + breakerSlot(q) + helpNote(q) + exploreNote(q)).join('');
 
   $$('#home [data-copy]').forEach((b) => b.addEventListener('click', async () => {
     toast((await copyText(b.dataset.copy)) ? 'Link copied' : 'Couldn’t copy. Select the link and copy it.');
   }));
+  $$('#home [data-share-nudge]').forEach((a) => a.addEventListener('click', () => tally('share_nudge')));
   wireExploreNotes($('#home'));
+  fillBreakers();
+}
+
+// ---------------------------------------------------------------- the dealbreaker that turns people away
+// Once BREAKER_MIN people have taken a quiz, my_dealbreaker_misses (supabase/growth-dec30.sql)
+// says how many of its last 300 takers each dealbreaker ruled out. If one rules out half
+// of them or more, the dashboard says so and offers to make it a nice-to-have.
+const BREAKER_MIN = 10;
+const BREAKER_SHARE = 0.5;
+const breakerKeepKey = (quizId, questionId) => `dealbreaker-keep:${quizId}:${questionId}`;
+const breakerFor = {};    // quiz id -> its worst dealbreaker, or null; looked up once a visit
+function breakerSlot(q) {
+  const s = stats[q.id];
+  const has = (questionsByQuiz[q.id] || []).some((x) => x.importance === 'dealbreaker');
+  return q.is_published && has && s && s.completions >= BREAKER_MIN ? `<div data-breaker="${q.id}" hidden></div>` : '';
+}
+function breakerHtml(q, b) {
+  const pct = Math.round((100 * b.missed) / b.answered);
+  return `<section class="tl-tile tl-tile--cream d-help d-breaker">
+      <h3>Question ${Number(b.position) + 1} turns most people away</h3>
+      <p class="tl-quiet">${pct}% of the last ${b.answered} people who took ${quizzes.length > 1 ? escapeHtml(quizTitle(q)) : 'your quiz'} answered &ldquo;${escapeHtml(b.prompt)}&rdquo; in a way your dealbreaker rules out, however well the rest lined up. As a nice-to-have, it would still count towards their score without ruling them out.</p>
+      <div class="d-pills">
+        <a class="tl-pill tl-pill--solid" href="/builder.html?id=${q.id}#questions">Make it a nice-to-have</a>
+        <button type="button" class="tl-pill" data-breaker-keep="${q.id}:${b.question_id}">Keep it</button>
+      </div>
+    </section>`;
+}
+async function fillBreakers() {
+  for (const slot of $$('#home [data-breaker]')) {
+    const id = slot.dataset.breaker;
+    if (!(id in breakerFor)) {
+      const { data } = await sb.rpc('my_dealbreaker_misses', { p_quiz: id }).then((r) => r, () => ({ data: null }));
+      const worst = (Array.isArray(data) ? data : [])
+        .filter((b) => b.answered >= BREAKER_MIN && b.missed / b.answered >= BREAKER_SHARE)[0] || null;
+      breakerFor[id] = worst;
+    }
+    const b = breakerFor[id];
+    const q = quizzes.find((x) => x.id === id);
+    let kept = false;
+    try { kept = !!(b && localStorage.getItem(breakerKeepKey(id, b.question_id))); } catch { /* ignore */ }
+    if (!b || !q || kept || !slot.isConnected) continue;
+    slot.innerHTML = breakerHtml(q, b);
+    slot.hidden = false;
+    slot.querySelector('[data-breaker-keep]').addEventListener('click', () => {
+      try { localStorage.setItem(breakerKeepKey(id, b.question_id), '1'); } catch { /* ignore */ }
+      slot.hidden = true;
+      slot.innerHTML = '';
+    });
+  }
 }
 
 // ---------------------------------------------------------------- matches
@@ -566,6 +660,7 @@ function renderMatches() {
       `<option value="${q.id}" ${quizFilter === q.id ? 'selected' : ''}>${escapeHtml(q.display_name)} (${escapeHtml(q.slug)})</option>`).join('')}`;
   }
 
+  renderNextStep();
   const list = inQuiz.filter((m) => statusFilter === 'all' || m.status === statusFilter);
   // On a computer one match is always open beside the list.
   if (!matches.some((m) => m.id === openId)) openId = null;
@@ -593,6 +688,50 @@ function renderMatches() {
   if (m) wireMatchActions($('#match'));
 }
 
+// On a phone, above the list: the best new match and the one thing to do, so nobody has
+// to open each match to find out what's next. (On a computer one is always open beside it.)
+function renderNextStep() {
+  const host = $('#next-step');
+  if (!host) return;
+  const fresh = matches.filter((m) => m.status === 'new');
+  const best = fresh.slice().sort((a, b) => b.score - a.score || Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+  if (!best || wide.matches) { host.hidden = true; host.innerHTML = ''; return; }
+  const c = contactFor(best);
+  host.innerHTML = `
+    <p class="d-next-label">${fresh.length === 1 ? 'Your new match' : `Start with your best new match (of ${fresh.length})`}</p>
+    <div class="d-next-who">${miniVenn(best.score)}<span class="d-who"><b>${escapeHtml(best.name)}</b><small>${escapeHtml([timeAgo(best.created_at), CONTACT_METHODS[best.contact_method]?.label].filter(Boolean).join(', '))}</small></span><span class="d-score">${best.score}%</span></div>
+    <a class="tl-btn" href="${escapeHtml(c.href)}" target="_blank" rel="noopener" data-reach="${best.id}"><span>${escapeHtml(c.label)}</span>${ARROW}</a>
+    <button type="button" class="tl-text-btn" data-open-next="${best.id}">See their answers first</button>`;
+  host.hidden = false;
+  host.querySelector('[data-reach]').addEventListener('click', () => reached(best.id));
+  host.querySelector('[data-open-next]').addEventListener('click', () => {
+    openId = best.id;
+    answersOpen = true;
+    renderMatches();
+    openView('match');
+  });
+}
+
+// They tapped the button to get in touch: that match counts as contacted.
+async function reached(id) {
+  tally('match_reach');
+  const m = matches.find((x) => x.id === id);
+  if (!m || m.status !== 'new') return;
+  const { error } = await sb.from('matches').update({ status: 'contacted' }).eq('id', id);
+  if (error) return;
+  m.status = 'contacted';
+  // A moment later, so the chat or profile opens first.
+  setTimeout(() => { renderMatches(); refreshPushText(); toast(`Moved ${m.name} to Contacted`); }, 600);
+}
+function refreshPushText() {
+  // The ask's "You have N matches" line: setupPush paints it from pushTexts().
+  const card = $('#push-card');
+  const t = pushTexts();
+  if (!card || !t || !t[pushState]) return;
+  const text = card.querySelector('[data-push-text]');
+  if (text) text.textContent = t[pushState][0];
+}
+
 // Two small circles that overlap as much as the score, in its colour.
 function miniVenn(score) {
   const b = bandFor(score);
@@ -612,28 +751,41 @@ function matchRow(m) {
     </button>`;
 }
 
-function matchCard(m) {
+// How to reach a match: the link, what its button says, and what Copy copies.
+// Button labels use the first name, cut short, so they fit on a phone.
+const firstName = (name) => {
+  const first = Array.from(String(name || '').trim().split(/\s+/)[0] || 'them');
+  return first.length > 14 ? `${first.slice(0, 13).join('')}…` : first.join('');
+};
+function contactFor(m) {
+  const who = firstName(m.name);
   const quiz = quizOf(m);
   const creator = quiz ? quiz.display_name : 'me';
   const greeting = `Hi ${m.name}! It’s ${creator} — we matched on my compatibility quiz \u{1F60A}`;
   const method = m.contact_method;
   const isHandle = isHandleMethod(method);
-  let contactHref;
-  let contactLabel;
-  let copyLabel = 'Copy handle';
   if (isHandle) {
-    contactHref = profileLink(method, m.contact_value);
-    contactLabel = { instagram: 'View Instagram profile', snapchat: 'Add on Snapchat' }[method] || 'View X profile';
-  } else if (method === 'whatsapp') {
-    contactHref = waChatLink(m.contact_value, greeting);
-    contactLabel = 'Say hi on WhatsApp';
-    copyLabel = 'Copy number';
-  } else {
-    contactHref = `mailto:${m.contact_value}?subject=${encodeURIComponent('We matched!')}&body=${encodeURIComponent(greeting)}`;
-    contactLabel = 'Send an email';
-    copyLabel = 'Copy email';
+    return {
+      href: profileLink(method, m.contact_value),
+      label: { instagram: `Message ${who} on Instagram`, snapchat: `Add ${who} on Snapchat` }[method] || `Message ${who} on X`,
+      copyLabel: 'Copy handle',
+      shownValue: `@${m.contact_value}`,
+    };
   }
-  const shownValue = isHandle ? `@${m.contact_value}` : m.contact_value;
+  if (method === 'whatsapp') {
+    return { href: waChatLink(m.contact_value, greeting), label: `Message ${who} on WhatsApp`, copyLabel: 'Copy number', shownValue: m.contact_value };
+  }
+  return {
+    href: `mailto:${m.contact_value}?subject=${encodeURIComponent('We matched!')}&body=${encodeURIComponent(greeting)}`,
+    label: `Email ${who}`,
+    copyLabel: 'Copy email',
+    shownValue: m.contact_value,
+  };
+}
+
+function matchCard(m) {
+  const method = m.contact_method;
+  const { href: contactHref, label: contactLabel, copyLabel, shownValue } = contactFor(m);
   const b = bandFor(m.score);
   const letters = Array.from((m.name || '').trim().split(/\s+/)[0] || 'Them');
   const short = letters.length > 11 ? `${letters.slice(0, 10).join('')}…` : letters.join('');
@@ -653,7 +805,7 @@ function matchCard(m) {
       </div>
       <div>
         <p class="d-care">Take your time getting to know them. Meet somewhere public the first time, and never send money.</p>
-        <a class="tl-btn" href="${escapeHtml(contactHref)}" target="_blank" rel="noopener"><span>${contactLabel}</span>${ARROW}</a>
+        <a class="tl-btn" href="${escapeHtml(contactHref)}" target="_blank" rel="noopener" data-reach="${m.id}"><span>${escapeHtml(contactLabel)}</span>${ARROW}</a>
         ${reporting && reporting.id === m.id ? reportPanel(m) : `<div class="d-pills">
           <button type="button" class="tl-pill" data-act="copy" data-value="${escapeHtml(shownValue)}">${copyLabel}</button>
           ${m.status === 'new' ? '<button type="button" class="tl-pill" data-act="status" data-status="contacted">Mark contacted</button>' : ''}
@@ -714,6 +866,7 @@ function answersBlock(m) {
 }
 
 function wireMatchActions(host) {
+  $$('[data-reach]', host).forEach((a) => a.addEventListener('click', () => reached(a.dataset.reach)));
   $$('[data-act]', host).forEach((btn) => btn.addEventListener('click', async () => {
     const card = btn.closest('[data-id]');
     const id = card.dataset.id;

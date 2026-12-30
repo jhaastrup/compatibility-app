@@ -157,3 +157,20 @@
 .d-push p[data-push-text] { margin: 6px 0 14px; }
 .d-push [data-push-note]:empty { display: none; }
 .d-push [data-push-note] { margin-top: 10px; color: var(--error); }
+/* On a phone, above the list of matches: the best new match and the one thing to do */
+.d-next { display: flex; flex-direction: column; gap: 12px; margin: -4px 0 16px; padding-bottom: 18px; border-bottom: 1px solid var(--hairline); }
+.d-next[hidden] { display: none; }
+.d-next-label { color: var(--quiet); font-size: 14px; font-weight: 500; }
+.d-next-who { display: flex; align-items: center; gap: 14px; }
+.d-next .tl-btn { justify-content: space-between; }
+.d-next .tl-text-btn { align-self: flex-start; margin: -6px 0 -10px; padding: 0; color: var(--quiet); }
+/* Notifications, asked for once someone has a match */
+.d-push.d-push--ask { margin-top: 0 !important; padding-top: var(--pad); }
+@media (min-width: 900px) {
+  .d-grid > .d-push--ask { flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; align-items: center; }
+  .d-push--ask h3, .d-push--ask [data-push-text] { grid-column: 1; }
+  .d-push--ask [data-push-text] { margin-bottom: 0; }
+  .d-push--ask .d-pills { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+  .d-push--ask [data-push-note] { grid-column: 1 / -1; }
+}
+.d-ask-install .d-install { display: none !important; }

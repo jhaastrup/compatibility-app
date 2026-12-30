@@ -66,7 +66,8 @@ const TEXT = {
 };
 
 // onState(now) is told each state the card shows, so the page can place the card.
-export async function setupPush(card, { onState } = {}) {
+// texts(): the page's own wording for some states ({ off: [line, button] }), or null.
+export async function setupPush(card, { onState, texts } = {}) {
   if (!card) return;
   const { data: key } = await sb.rpc('push_public_key').then((r) => r, () => ({ data: null }));
   if (!key && !isDemo) return; // the keys aren't made yet: nothing to offer
@@ -79,7 +80,7 @@ export async function setupPush(card, { onState } = {}) {
     card.hidden = now === 'unsupported';
     onState?.(now);
     if (card.hidden) return;
-    const [line, label] = TEXT[now];
+    const [line, label] = texts?.()?.[now] || TEXT[now];
     text.textContent = line;
     btn.hidden = !label;
     btn.textContent = label;
