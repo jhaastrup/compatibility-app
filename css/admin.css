@@ -98,12 +98,20 @@
 .data-table td small { display: block; color: var(--quiet); font-size: 13px; }
 
 .kpis--1 { grid-template-columns: 1fr; }
+/* Money made: one under another on phones; side by side, the amounts shrink to fit their tiles. */
+.kpis--3 { grid-template-columns: 1fr; }
+.kpis--3 .kpi { container-type: inline-size; }
+.kpis--3 .kpi-value { font-size: clamp(22px, 14cqi, 38px); white-space: nowrap; }
+.kpi--static { cursor: default; }
+.kpi.kpi--static:hover { background: var(--cream); }
+#content > .a-tile-note { padding-top: 0; }
 @media (max-width: 359px) { .a-menu { display: grid; grid-template-columns: 1fr 1fr; } .kpi .kpi-value { font-size: 31px; } }
 @media (min-width: 640px) {
   .a-menu { justify-content: flex-start; gap: 6px; }
   .kpis { grid-template-columns: repeat(4, 1fr); }
   .kpis--2 { grid-template-columns: 1fr 1fr; }
   .kpis--1 { grid-template-columns: 1fr; }
+  .kpis--3 { grid-template-columns: repeat(3, 1fr); }
   .bar-row { grid-template-columns: minmax(130px, 34%) 1fr; }
   .facts { grid-template-columns: repeat(4, 1fr); }
 }
