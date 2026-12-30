@@ -25,6 +25,8 @@ const flag = (code) => (/^[A-Z]{2}$/.test(code)
   ? String.fromCodePoint(...[...code].map((ch) => 0x1F1E6 + ch.charCodeAt(0) - 65))
   : '');
 const pct = (part, whole) => (whole > 0 ? Math.round((100 * part) / whole) : 0);
+const naira = (n) => `₦${Math.round(Number(n) || 0).toLocaleString('en-GB')}`;
+const dollars = (n) => `$${(Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 const periodName = () => (days === 7 ? 'last 7 days' : `last ${days} days`);
 const dayLabel = (iso, opts = { day: 'numeric', month: 'short' }) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' });
@@ -65,7 +67,13 @@ async function load() {
   loading = true;
   if (stats) content.classList.add('refreshing');
   $('#refresh').disabled = true;
-  const { data, error } = await sb.rpc('admin_stats', { p_days: days });
+  // Money made and app installs (admin_revenue, admin_installs) come separately,
+  // so the rest still shows if either fails.
+  const [{ data, error }, revenue, installs] = await Promise.all([
+    sb.rpc('admin_stats', { p_days: days }),
+    sb.rpc('admin_revenue').then((r) => r.data || null, () => null),
+    sb.rpc('admin_installs').then((r) => r.data || null, () => null),
+  ]);
   loading = false;
   $('#refresh').disabled = false;
   content.classList.remove('refreshing');
@@ -82,7 +90,7 @@ async function load() {
     }
     return;
   }
-  stats = data;
+  stats = { ...data, revenue, installs };
   $('#updated').textContent = `Updated ${new Date(data.generated_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
   render();
 }
@@ -120,8 +128,53 @@ window.addEventListener('hashchange', () => {
   window.scrollTo(0, 0);
 });
 
+// Money made from quiz packs: naira, dollars, and both together in naira. Each
+// shows what's been made since sales began, with today (Lagos time) under it.
+function moneyToday(r) {
+  return Number(r.ngn_today) + Number(r.usd_today) * (Number(r.rate) || 0);
+}
+function moneySection() {
+  const r = stats.revenue;
+  if (!r) return '';
+  const rate = Number(r.rate) || 0;
+  const sales = (today, all) => `${fmt(today)} sale${Number(today) === 1 ? '' : 's'} today · ${fmt(all)} in all`;
+  return `
+    <section class="kpis kpis--3" aria-label="Money made">
+      ${staticTile('Made in naira', naira(r.ngn_total), `${naira(r.ngn_today)} today`, sales(r.ngn_sales_today, r.ngn_sales))}
+      ${staticTile('Made in dollars', dollars(r.usd_total), `${dollars(r.usd_today)} today`, sales(r.usd_sales_today, r.usd_sales))}
+      ${staticTile('Total, in naira', naira(Number(r.ngn_total) + Number(r.usd_total) * rate), `${naira(moneyToday(r))} today`, `Dollars counted at ${naira(rate)} to $1`)}
+    </section>
+    <p class="fine a-tile-note">Quiz packs paid through Bachs, as buyers paid them, since sales began on 24 December. Today is Lagos time. Tips aren’t included: they go straight to Bachs and Selar.</p>`;
+}
+// The installed app (js/install.js counts each device once: supabase/app-installs.sql).
+function appSection() {
+  const a = stats.installs;
+  if (!a) return '';
+  const kinds = [[a.ios, 'iPhone'], [a.android, 'Android'], [a.desktop, 'computer']]
+    .filter(([n]) => Number(n) > 0).map(([n, name]) => `${fmt(n)} ${name}`).join(' · ');
+  const since = a.since ? new Date(a.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Africa/Lagos' }) : null;
+  return `
+    <section class="kpis kpis--2" aria-label="The app">
+      ${staticTile('App installs', fmt(a.total), `+${fmt(a.today)} today`, kinds || 'None counted yet')}
+      ${staticTile('Opened the app today', fmt(a.opened_today), `${fmt(a.opened_7d)} in the last 7 days`, `${fmt(a.push_devices)} ${Number(a.push_devices) === 1 ? 'device has' : 'devices have'} match notifications on`)}
+    </section>
+    <p class="fine a-tile-note">Installs are counted from ${since ? escapeHtml(since) : 'when the counter went live'}: anyone who installed before then is counted the next time they open the app. Each phone or computer counts once.</p>`;
+}
+// A number with nothing more to open (money made, the app).
+function staticTile(label, value, sub, more) {
+  return `
+    <div class="panel kpi kpi--static">
+      <span class="kpi-label">${escapeHtml(label)}</span>
+      <span class="kpi-value">${escapeHtml(value)}</span>
+      <span class="kpi-sub">${escapeHtml(sub)}</span>
+      <span class="kpi-delta">${escapeHtml(more)}</span>
+    </div>`;
+}
+
 function overviewPage(t, p) {
   return `
+    ${moneySection()}
+    ${appSection()}
     <section class="kpis" aria-label="Headline numbers">
       ${kpi('takers', 'Quiz takers', t.attempts, p.attempts, p.prev_attempts, 'took a quiz')}
       ${kpi('matches', 'Matches', t.matched, p.matched, p.prev_matched, 'matched')}
@@ -288,7 +341,7 @@ function todayHtml() {
   ].filter(Boolean);
   return `
     <h2>Today</h2>
-    ${facts('', [['Took a quiz', fmt(d.attempts)], ['Matched', fmt(d.matched)], ['Left a contact', fmt(d.contacts)], ['New creators', fmt(d.signups)], ['Creators active', fmt(t.active_today)], ['Creators who came back', fmt(t.returning_today)]])}
+    ${facts('', [...(stats.revenue ? [['Money made', naira(moneyToday(stats.revenue))]] : []), ...(stats.installs ? [['New app installs', fmt(stats.installs.today)]] : []), ['Took a quiz', fmt(d.attempts)], ['Matched', fmt(d.matched)], ['Left a contact', fmt(d.contacts)], ['New creators', fmt(d.signups)], ['Creators active', fmt(t.active_today)], ['Creators who came back', fmt(t.returning_today)]])}
     ${notes.length ? `<div class="a-notes"><h3>Worth a look</h3>${notes.map((n) => `<p>${escapeHtml(n)}</p>`).join('')}</div>` : ''}`;
 }
 

@@ -567,7 +567,7 @@ export function createDemoClient() {
       if (![5, 8, 15].includes(p_tier)) return ok({ ok: false, error: 'bad_tier' });
       if (db.unlocks.filter((u) => u.used_day === utcDay()).length >= 3) return ok({ ok: false, error: 'already_today' });
       const code = (uuid() + uuid()).replace(/-/g, '');
-      db.unlocks.push({ code, tier: p_tier, quizzes: p_tier, status: 'pending', pay_at: null, used_day: null });
+      db.unlocks.push({ code, tier: p_tier, quizzes: p_tier, status: 'pending', pay_at: null, used_day: null, currency: currencyFor(db) });
       save(db);
       return ok({ ok: true, code });
     },
@@ -659,6 +659,35 @@ export function createDemoClient() {
 
     is_admin(_args, _db, me) {
       return ok(!!me); // in demo mode, whoever is signed in is the owner
+    },
+
+    // Money made (supabase/admin-revenue.sql). Demo: the paid top-ups, at the demo prices.
+    admin_revenue(_args, db, me) {
+      if (!me) return fail('not_allowed', '42501');
+      const price = { NGN: { 5: 300, 8: 800, 15: 1000 }, USD: { 5: 2, 8: 3, 15: 5 } };
+      const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+      const out = { rate: 1525, ngn_today: 0, ngn_total: 0, ngn_sales_today: 0, ngn_sales: 0, usd_today: 0, usd_total: 0, usd_sales_today: 0, usd_sales: 0, other_sales: 0, first_sale: null };
+      (db.unlocks || []).filter((u) => u.used_day || (u.pay_at && Date.now() >= u.pay_at)).forEach((u) => {
+        const cur = u.currency || 'NGN';
+        const k = cur === 'USD' ? 'usd' : 'ngn';
+        const amount = price[cur]?.[u.tier] || 0;
+        const today = new Date(u.pay_at || Date.now()).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }) === day;
+        out[`${k}_total`] += amount; out[`${k}_sales`] += 1;
+        if (today) { out[`${k}_today`] += amount; out[`${k}_sales_today`] += 1; }
+      });
+      return ok(out);
+    },
+
+    // App installs (supabase/admin-installs.sql). Demo: the devices this browser recorded.
+    admin_installs(_args, db, me) {
+      if (!me) return fail('not_allowed', '42501');
+      const ev = db.appEvents || [];
+      const devices = new Set(ev.map((e) => e.device));
+      const by = (p) => new Set(ev.filter((e) => e.platform === p).map((e) => e.device)).size;
+      return ok({ total: devices.size, today: devices.size, ios: by('ios'), android: by('android'), desktop: by('desktop'),
+        opened_today: new Set(ev.filter((e) => e.event === 'opened').map((e) => e.device)).size,
+        opened_7d: new Set(ev.filter((e) => e.event === 'opened').map((e) => e.device)).size,
+        since: ev[0]?.at || null, push_devices: (db.push || []).length, push_people: new Set((db.push || []).map((x) => x.user_id)).size });
     },
 
     // Mirrors admin_stats() in supabase/admin.sql.
