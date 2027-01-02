@@ -97,7 +97,7 @@ const count = (kind) => sb.rpc('count_explore', { p_kind: kind }).then(() => {},
 // third quiz and never more than one shows. A view counts once a page load, when half
 // the card is on screen; a click counts when its button is pressed.
 const AD_KEY = 'explore-ad';
-let ad = null;      // { id, brand, headline?, line, button, url } or null
+let ad = null;      // { id, brand, headline?, line, button, url, button_bg?, button_fg? } or null
 let adSeen = false; // its view is counted for this page load
 
 async function loadAd() {
@@ -114,11 +114,15 @@ const adCount = (kind) => { if (ad) sb.rpc('count_sponsored', { p_card: ad.id, p
 // headline is the big line; without one, the brand is the big line, as on the rate card.
 function adHtml() {
   const label = ad.headline ? `Sponsored · ${escapeHtml(ad.brand)}` : 'Sponsored';
+  // The brand's own button colours, when the card has them (two #rrggbb values).
+  const hex = (c) => (/^#[0-9a-f]{6}$/i.test(String(c || '')) ? c : null);
+  const bg = hex(ad.button_bg), fg = hex(ad.button_fg);
+  const brand = bg && fg ? ` x-ad-btn-brand" style="--ad-btn-bg:${bg};--ad-btn-fg:${fg}` : '';
   return `<div class="x-ad" data-ad>
       <small>${label}</small>
       <h3>${escapeHtml(ad.headline || ad.brand)}</h3>
       <p>${escapeHtml(ad.line)}</p>
-      <a class="x-ad-btn" href="${escapeHtml(ad.url)}" target="_blank" rel="sponsored noopener" data-ad-link>${escapeHtml(ad.button)}</a>
+      <a class="x-ad-btn${brand}" href="${escapeHtml(ad.url)}" target="_blank" rel="sponsored noopener" data-ad-link>${escapeHtml(ad.button)}</a>
     </div>`;
 }
 

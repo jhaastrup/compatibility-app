@@ -107,6 +107,9 @@
 .x-ad p { margin-top: 4px; color: var(--quiet); font-size: 15.5px; line-height: 1.4; overflow-wrap: anywhere; }
 .x-ad-btn { display: inline-flex; align-items: center; min-height: 44px; margin-top: 16px; padding: 0 20px; border: 1px solid #fdf6f0cc; border-radius: 999px; color: var(--ink); font-size: 16px; font-weight: 500; text-decoration: none; }
 .x-ad-btn:hover { background: #fdf6f014; }
+/* A brand's own colours (sponsored_cards.button_bg / button_fg) */
+.x-ad-btn.x-ad-btn-brand { border-color: var(--ad-btn-bg); background: var(--ad-btn-bg); color: var(--ad-btn-fg); font-weight: 600; }
+.x-ad-btn.x-ad-btn-brand:hover { background: var(--ad-btn-bg); filter: brightness(1.06); }
 .x-ad-btn:focus-visible { outline: 2px solid var(--rose-light); outline-offset: 2px; }
 @media (min-width: 1200px) {
   /* Two columns of quizzes: the card takes a whole row, button on the right */
