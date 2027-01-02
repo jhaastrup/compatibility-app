@@ -532,7 +532,7 @@ export function createDemoClient() {
     // and its views and clicks tallied here like the counters above.
     active_sponsored_card({ p_placement }) {
       if (p_placement !== 'explore') return ok(null);
-      return ok({ id: 'demo-card', brand: 'Mama Tee\u2019s Kitchen', headline: 'Found your match? Bring them to dinner.', line: 'Dinner for two on Fridays, \u20a618,000.', button: 'Book a table', url: 'https://example.com/' });
+      return ok({ id: 'demo-card', brand: 'Mama Tee\u2019s Kitchen', headline: 'Found your match? Bring them to dinner.', line: 'Dinner for two on Fridays, \u20a618,000.', button: 'Book a table', url: 'https://example.com/', button_bg: '#e4dccb', button_fg: '#233d32' });
     },
     count_sponsored({ p_kind }, db) {
       db.counted = { ...(db.counted || {}), [`ad_${p_kind}`]: ((db.counted || {})[`ad_${p_kind}`] || 0) + 1 };
