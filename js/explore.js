@@ -91,6 +91,59 @@ function onInterested(then) {
 
 const count = (kind) => sb.rpc('count_explore', { p_kind: kind }).then(() => {}, () => {});
 
+// ---------------------------------------------------------------- sponsored card
+// One brand's card in the list (sponsored_cards, supabase/sponsored-cards.sql), as on
+// the rate card: "Sponsored", the brand, one line and a button. It sits after the
+// third quiz and never more than one shows. A view counts once a page load, when half
+// the card is on screen; a click counts when its button is pressed.
+const AD_KEY = 'explore-ad';
+let ad = null;      // { id, brand, headline?, line, button, url } or null
+let adSeen = false; // its view is counted for this page load
+
+async function loadAd() {
+  const saved = session.get(AD_KEY);
+  if (saved && Date.now() - saved.at < LIST_MS) { ad = saved.card; return; }
+  const { data } = await sb.rpc('active_sponsored_card', { p_placement: 'explore' }).then((r) => r, () => ({ data: null }));
+  ad = data && data.id && /^https:\/\//.test(String(data.url || '')) ? data : null;
+  session.set(AD_KEY, { at: Date.now(), card: ad });
+}
+
+const adCount = (kind) => { if (ad) sb.rpc('count_sponsored', { p_card: ad.id, p_kind: kind }).then(() => {}, () => {}); };
+
+// With a headline, the brand moves into the small label ("Sponsored · Brand") and the
+// headline is the big line; without one, the brand is the big line, as on the rate card.
+function adHtml() {
+  const label = ad.headline ? `Sponsored · ${escapeHtml(ad.brand)}` : 'Sponsored';
+  return `<div class="x-ad" data-ad>
+      <small>${label}</small>
+      <h3>${escapeHtml(ad.headline || ad.brand)}</h3>
+      <p>${escapeHtml(ad.line)}</p>
+      <a class="x-ad-btn" href="${escapeHtml(ad.url)}" target="_blank" rel="sponsored noopener" data-ad-link>${escapeHtml(ad.button)}</a>
+    </div>`;
+}
+
+// Puts the card into the list on screen, if there is one and it isn't there yet.
+function placeAd() {
+  const ul = app.querySelector('.x-list ul');
+  if (!ad || !ul || ul.querySelector('[data-ad]')) return;
+  const li = document.createElement('li');
+  li.className = 'x-ad-item';
+  li.innerHTML = adHtml();
+  ul.insertBefore(li, ul.children[3] || null);
+  li.querySelector('[data-ad-link]').addEventListener('click', () => adCount('click'));
+  if (adSeen) return;
+  if (!('IntersectionObserver' in window)) { adSeen = true; adCount('view'); return; }
+  const seen = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting) || adSeen) return;
+    adSeen = true;
+    seen.disconnect();
+    adCount('view');
+  }, { threshold: 0.5 });
+  seen.observe(li.firstElementChild);
+}
+
+loadAd().then(placeAd);
+
 // ---------------------------------------------------------------- step 1: about you
 function renderAboutYou(focus = false) {
   setHead('about', 'Find your kind of person', 'Take someone&rsquo;s quiz. If you match, you can leave them a way to reach you.');
@@ -368,6 +421,7 @@ function render(data) {
       </div>`);
   app.innerHTML = `${tester ? '<div class="unlock tl-tile tl-tile--cream" id="unlock-test" hidden></div>' : ''}${body}`;
   wireInstall(app);
+  placeAd();
   if (keep) $(keep)?.focus();
   if (tester) mountOffer($('#unlock-test'), { onUnlocked: () => { tester = false; $('#unlock-test')?.remove(); } });
   $('#country').addEventListener('change', (e) => { country = e.target.value; setState(null); load(true); });

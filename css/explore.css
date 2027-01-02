@@ -99,3 +99,20 @@
 .x-install { padding-bottom: 4px; }
 .x-install > div:last-child { display: flex; flex: none; align-items: center; gap: 2px; }
 .x-install .tl-text-btn { padding: 0 8px; color: var(--on-ground-quiet); font-size: 15px; }
+/* A brand's card in the list (js/explore.js placeAd): one at most, marked "Sponsored" */
+.x-ad-item { padding: 14px 0; border-top: 1px solid var(--hairline); }
+.x-ad { display: flex; flex-direction: column; align-items: flex-start; padding: 20px 22px 22px; border: 1px solid #f4c6cca6; border-radius: 24px; background: var(--ground); color: var(--ink); }
+.x-ad small { color: var(--rose-light); font-size: 14px; font-weight: 500; }
+.x-ad h3 { margin-top: 8px; font: 500 24px/1.15 var(--font-serif); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.x-ad p { margin-top: 4px; color: var(--quiet); font-size: 15.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.x-ad-btn { display: inline-flex; align-items: center; min-height: 44px; margin-top: 16px; padding: 0 20px; border: 1px solid #fdf6f0cc; border-radius: 999px; color: var(--ink); font-size: 16px; font-weight: 500; text-decoration: none; }
+.x-ad-btn:hover { background: #fdf6f014; }
+.x-ad-btn:focus-visible { outline: 2px solid var(--rose-light); outline-offset: 2px; }
+@media (min-width: 1200px) {
+  /* Two columns of quizzes: the card takes a whole row, button on the right */
+  .x-list ul { grid-auto-flow: row dense; }
+  .x-ad-item { grid-column: 1 / -1; }
+  .x-ad { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 28px; align-items: center; }
+  .x-ad > :not(.x-ad-btn) { grid-column: 1; }
+  .x-ad-btn { grid-column: 2; grid-row: 1 / span 3; margin-top: 0; }
+}
