@@ -528,6 +528,18 @@ export function createDemoClient() {
       return ok(null);
     },
 
+    // The brand card in Explore (supabase/sponsored-cards.sql). Demo: a made-up brand,
+    // and its views and clicks tallied here like the counters above.
+    active_sponsored_card({ p_placement }) {
+      if (p_placement !== 'explore') return ok(null);
+      return ok({ id: 'demo-card', brand: 'Mama Tee\u2019s Kitchen', headline: 'Found your match? Bring them to dinner.', line: 'Dinner for two on Fridays, \u20a618,000.', button: 'Book a table', url: 'https://example.com/' });
+    },
+    count_sponsored({ p_kind }, db) {
+      db.counted = { ...(db.counted || {}), [`ad_${p_kind}`]: ((db.counted || {})[`ad_${p_kind}`] || 0) + 1 };
+      save(db);
+      return ok(null);
+    },
+
     // Notifications (supabase/push-notifications.sql). Demo: a made-up key, and the
     // devices kept in this browser; nothing is ever sent.
     push_public_key() {
